@@ -109,7 +109,7 @@ hs = [habilidades.crear_habilidad("Cortar")]; hs[0].asignar_tecla(pygame.K_2, "2
 config = {"nombre": "Juego", "color": (0, 150, 255), "tamano": 1.0, "velocidad": 3, "vida": 100,
           "fuerza": 10, "energia": 100, "escudo": 10, "escudo_magico": 10,
           "habilidades": hs, "herramienta": herramientas.crear_herramienta("Espada Larga")}
-mundo.iniciar_mundo(config)
+mundo.iniciar_mundo(dict(config, npc=False))
 j = st["j"]
 # XP: oso 15 + orbe vida 2 + orbe XP 5 = 22 en total -> desde nivel 1 (1+2+4+8=15 -> nv5 con 7)
 check((j.nivel, round(j.xp, 1)) == (5, 7.0), "oso 15 + orbe de vida 2 + orbe de XP 5 = 22 XP (nivel %d, xp %s)" % (j.nivel, j.xp))

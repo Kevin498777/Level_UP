@@ -71,7 +71,7 @@ pygame.event.get = falso
 config = {"nombre": "Juego", "color": (0, 150, 255), "tamano": 1.0, "velocidad": 1, "vida": 30,
           "fuerza": 2, "energia": 100, "escudo": 0, "escudo_magico": 0,
           "habilidades": [], "herramienta": herramientas.crear_herramienta("Espada Larga")}
-mundo.iniciar_mundo(config)
+mundo.iniciar_mundo(dict(config, npc=False))
 v = st["vistos"]
 print("      entidades que parpadearon:", {k: len(x) for k, x in v.items()}, "| sombras:", st.get("n_sombras"))
 check("Personaje" in v and max(v["Personaje"]) > 40, "el jugador parpadea en rojo")

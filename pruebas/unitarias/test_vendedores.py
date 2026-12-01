@@ -93,8 +93,11 @@ for a, d in TL.ANILLOS.items():
     if d["rareza"] != TL.COMUN:
         j.talismanes.anillos[a] = d["nivel_max"]
 stock = V.generar_stock(j, rng)
-comprobar(all(TL.ANILLOS[s["anillo"]]["rareza"] == TL.COMUN for s in stock) and len(stock) == 4,
-          "solo ofrece anillos que puedes subir (con el resto al máximo: los 4 comunes)")
+comunes = len(TL.anillos_de_rareza(TL.COMUN))
+comprobar(all(TL.ANILLOS[s["anillo"]]["rareza"] == TL.COMUN for s in stock)
+          and len(stock) == min(comunes, V.ANILLOS_POR_VENDEDOR),
+          "solo ofrece anillos que puedes subir (con el resto al máximo: %d de los %d comunes)"
+          % (len(stock), comunes))
 
 # 4. Compra
 j = jugador()

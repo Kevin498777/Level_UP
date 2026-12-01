@@ -65,7 +65,7 @@ for i, h in enumerate(habs):
 config = {"nombre": "Prueba", "color": (0, 150, 255), "tamano": 1.0, "velocidad": 3, "vida": 100,
           "fuerza": 10, "energia": 100, "escudo": 10, "escudo_magico": 10,
           "habilidades": habs, "herramienta": herramientas.crear_herramienta("Espada Ligera")}
-mundo.iniciar_mundo(config)
+mundo.iniciar_mundo(dict(config, npc=False))
 v = st["vis"]; zv = st["zvis"]
 check(v[5] == 1.0, "visible antes de Paso 0")
 check(0 < v[10] < 1 and v[8] > v[10] > v[14], "el personaje se desvanece poco a poco (%.2f -> %.2f -> %.2f)" % (v[8], v[10], v[14]))

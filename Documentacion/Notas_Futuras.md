@@ -3,11 +3,22 @@
 ### DOMINIO (Vacio infinito)
 Acticar el dominio sin cd para ninguna habilidad
 las estadisicas basicas(vida,defensa,energia) * 9 
-Daño instantaneo al quien atrape en el dominio 9999 por segundo mientras este activo el dominio
+Despues de 1s paraliza a quien este dentro del domino no puede atacar ni moverse
+
+Despues de 1s activo el domino genera daño instantaneo al quien atrape en el dominio 99 por segundo mientras este activo el dominio
 coste 1 de energia por 1s lo que dure activo el dominio si dura 10s gasta 10 de eneriga
 Barrea creada
 Cuando el dominio se desactiva tus habilidaes [2][3][4][5] quedan inabiilitadas por 199 segundos
 Se activa y descativa con la misma tecla la expancion de dominio
+
+El dominio desde afuera se ve como una esfera oscura pequeña de unos 150px de diametro
+Desde dentro un un cuadrante circular que abarca la pantalla que mira el jugador con la tematica del dominio
+Tematica 
+Es como si estubiera en el espacio con estrellas y en medio un abujero negro con difuninacion oscura y morada en los laterales
+No se puede escapar del nominio hasta que se desactive
+Solo quien lo activo lo puede desactivar o a menos que muera el usuario se desactiva
+Al activar el dominio atrapa a todos los que esten en su alrededor en una area de 500px
+
 
 Energia del infinito
 Habilidades
@@ -46,7 +57,7 @@ Habilidades
 
 -Barrera infinita
     coste 0.5 de energia por segundo 
-    sin cd 
+    cd 0
     Una barrera igual que de diseño que reforzamiento pero con un color mas azul(cian)
     dureza 9999 no se regenera, cuando se vuelve a activar vuelve a la duraza 9999
     Esta funciona como un campo de repulcion donde nada puede atravez su rango que es ligeramente mas grande que la habilidad reforzamiento
@@ -96,6 +107,27 @@ Aumenta la energia base un 77% y regenera un 177% de energia por segundo
 Aumenta la cadencia un 77% 
 Puede disparar disparo veloz al nivel 20 con un 77% de probabilidad de que salga rafaga veloz nv30
 Aun en el estado de afortunado puedes seguir utilizando la habilidad afortunado sumando las estadisticas que da afortunado mas jackPot
+y aumentando las probabiliad de salir de nuevo jackPot
+
+Cuando el dominio se desactiva tus habilidaes [2][3][4][5] quedan inabiilitadas por 199 segundos
+Se activa y descativa con la misma tecla la expancion de dominio
+
+
+### DOMINIO Templo del mal
+Dominio sin barrera
+Genera una area de 1000 px donde todo lo que esta dentro de ella sufrira los siguiente
+Un segundo despues de activarse el dominio saldran 10 con un intervalo de 0.5s por ondas sonoras y cada una de estas tendra las propiedades de desmantelar al maximo pero las cargar de comnustible no se eliminaran asta que el domino se termine una vez que las dies cargar hayan salido tardara 3 segundos en cargar al maximo estrella ignea despues de esos 3s explotara en una onda sonora con las propiedades de estrella ignea cargada al maximo destroyendo todo a su paso(rocas,lagos,arboles,cuevas de oso(todo)), oviamente si alguna entiedad esta dentro del dominio resivira el daño en el momento que la onda sonora lo golpee si tiene cargas de combustible estas implementaras su misma mecanica de explorar y potenciar el daño 
+El rango de las ondas sonoras seran de 1000px igual que el dominio
+No hay barrera asi que si sales del dominio puedes escapar del daño
+La onda sonora de la explocion final dejara un hueco negro quemado.
+
+costara entre 200 de energia
+
+Cuando el dominio se desactiva tus habilidaes [2][3][4][5] quedan inabiilitadas por 199 segundos
+Se activa y descativa con la misma tecla la expancion de dominio
+
+Que exista una circunferencia de color rojo para mostrar el final del dominio  
+En medio de donde saldran las ondas sera 5 tumbas amontonadas grotescas de color rojo y negro
 
 
 
@@ -103,7 +135,93 @@ Aun en el estado de afortunado puedes seguir utilizando la habilidad afortunado 
 
 
 
+### DOMINIO El unico
+Dominio sin barrera
 
+Al activar el domino comienza un temporizador de 420 segundos donde se genera los sigueintes estadisticas
+Segundo 1 al 60
+Vida x 0.2
+Fuerza x 0.2
+velocidad x 0.2
+Cadencia x 0.1
+Escudo Físico x 0.2
+Escudo Mágico x 0.2
+energia x 0.2
+Regen. de Energía x 0.2
+Tamaño = 1.2
+
+Segundo 60 al 120
+Vida x 0.4
+Fuerza x 0.4
+velocidad x 0.4
+Cadencia x 0.2
+Escudo Físico x 0.4
+Escudo Mágico x 0.4
+energia x 0.4
+Regen. de Energía x 0.4
+Tamaño = 1.4
+Empieza una aura naranja
+
+Segundo 120 al 180
+Vida x 0.6
+Fuerza x 0.6
+velocidad x 0.6
+Cadencia x 0.6
+Escudo Físico x 0.6
+Escudo Mágico x 0.6
+energia x 0.6
+Regen. de Energía x 0.6
+Tamaño = 1.6
+La aura es color naraja y comienza a hacer 1 de daño por segundo 
+
+Segundo 180 al 240 ### El UNICO
+Vida x 99
+Fuerza x 10
+velocidad x 10
+Cadencia x 10
+Escudo Físico x 10
+Escudo Mágico x 10
+energia x 10
+Regen. de Energía x 10
+Tamaño = 3
+La aura es color naraja y rojo y hacer 3 de daño por segundo y es as grande
+
+Segundo 240 al 300
+Vida x 0.6
+Fuerza x 0.6
+velocidad x 0.6
+Cadencia x 0.6
+Escudo Físico x 0.6
+Escudo Mágico x 0.6
+energia x 0.6
+Regen. de Energía x 0.6
+Tamaño = 1.6
+La aura es color naraja y comienza a hacer 1 de daño por segundo (vuelve a este estado)
+
+Segundo 300 al 360
+Vida x 0.4
+Fuerza x 0.4
+velocidad x 0.4
+Cadencia x 0.2
+Escudo Físico x 0.4
+Escudo Mágico x 0.4
+energia x 0.4
+Regen. de Energía x 0.4
+Tamaño = 1.4
+Empieza una aura naranja
+
+Segundo 360 al 420
+Vida x 0.2
+Fuerza x 0.2
+velocidad x 0.2
+Cadencia x 0.1
+Escudo Físico x 0.2
+Escudo Mágico x 0.2
+energia x 0.2
+Regen. de Energía x 0.2
+Tamaño = 1.2
+
+La habilidad como tal es un escalado 
 
 
 
@@ -270,6 +388,196 @@ las 4 flecas aparecen en los 4 puntos cardinales siempre apuntando hacia el no l
 
 
 
+Fauna magica
+S
+Demonios de rango superior
+Utiliza Dagas del tirano
+    |1000 HP|D=100(M)|V=150|XP=200|Di=150|CM=1|E=30|DF=100/DM=100
+    activas
+    Palabras malditas al maximo sin debuff de vida 
+    Espectro al maximo
+    Maldad
+
+    Dis
+    pasivas
+    Regenera 10 de vida por segundo
+    regenera 1 de defensa fisica y magica por segundo
+    Tiene corrocion en disparos cada 5s (no acumulable)
+    
+
+
+Vestia Mitica
+
+### A
+Demonios de rango bajo
+    |500 HP|D=50(M)|V=100|XP=100|Di=60|CM=1|E=30|DF=70/DM=70
+    activas
+    Palabras malditas al maximo 
+    pasivas
+    Regeneracion 1 de vida por segundo 
+
+
+Dragones
+    |700 HP|D=70(M)|V=120|XP=150|Di=100|CM=1|E=40|DF=100/DM=100
+    activas
+    pasivas
+Golems del infinito
+    |500 HP|D=50(M)|V=50|XP=100|Di=60|CM=1|E=20|DF=500/DM=500
+    activas
+    pasivas
+
+### B
+Ogro General
+    Utiliza una hacha de batalla 
+    |250 HP|D=30(F)|V=60|XP=30|Di=30|CM=4 grupos|E=20|DF=50
+    Tienen de mascota a un lobo normal y atacan el lobo y el ogro general
+    Primero atacan los ogros normales y si muere alguno el ataca 
+Minutauros
+    |300 HP|D=35(M)|V=80|XP=40|Di=40|CM=5|E=20|DF=50/DM=50
+    activa
+    {Rugido feroz cada 10 s: 35 de daño mágico y 20% de ralentización.}
+    {Taurus: Se ponen su ojos rojos y empieza a empestir con las siguietes estadisticas D=40(M)|V=100 }
+    pasiva
+    {20% probabilidad de aplicar Desangrado.} 
+    {Si su vida baja del 50% activa modo Taurus}   
+Tigre blanco
+    |350 HP|D=40(M)|V=120|XP=50|Di=60|CM=3|E=20|
+    Activa
+    {Ilucion: Genera 2 clones de si mismo con un 25% de sus estadisticas que atacan al objetivo}
+    pasiva
+    {30% probabilidad de aplicar Desangrado.}
+    {Rugido intimidante cada 15 s: 1 de daño mágico y 20% de ralentización, ademas este te bloquea tu habilidad 4 por 10s.}
+
+Espiritus elementales  (Fuego,Agua,Tierra,Viento)
+
+### C
+Ogros
+    Utiliza un mandoble 
+    |120 HP|D=25(F)|V=50|XP=20|Di=20|CM=4 grupos|E=15|DF=30
+    Tienen de mascota a un lobo normal y atacan el lobo y el ogro
+    Hay grupos de 2 ogros y un ogro general
+Goblin General
+    Utiliza un mazo
+    |100 HP|D=20(F)|V=70|XP=15|Di=15|CM=5 madrigera|E=20|DF=25
+    {Golpe brutal:Realiza un golpe al suelo generando una onda sonora que hace 40 de daño mágico y 20% de ralentización.}
+Oso blanco
+    |200 HP|D=30(F)|V/H=100/130|XP=25|Di=20|CM=10|E=30 fijo|
+    activa
+    {Rugido feroz cada 10 s: 35 de daño mágico y 20% de ralentización.}
+    Se cura en combate 1 de vida cada 2 segundos
+
+Goblin magico
+    |30 HP|Carga de fuego a nivel 20|V=50|XP=10|Di=10|CM=5 manadas|E=20|DM=15
+    {Dispara carga de fuego a nivel 15 la carga por 3 a 5 segundos}
+
+- *Lobo Solitario*
+    |50 HP|D=18(F)|V/H=40/165|XP=10|Di=10|CM=6|E=10|
+    activa
+    {Onda Sonora cada 10 s: 5 de daño mágico y 10% de ralentización.}
+    pasiva
+    {20% probabilidad de aplicar Desangrado.}
+
+### D
+Goblins (manada)
+    golins normal (con espada corta)
+    |40 HP|D=10(F)|V=60|XP=6|Di=7|CM=5 madrigera|E=10|DF=5
+    golins ARQUEROS (tardan 3 segundos en disparar)
+    |30 HP|D=8(F)|V=40|XP=6|Di=7|CM=5 madrigera|E=20|DM=10
+    pasiva
+    {30% de probabilidad de tirar una flecha envenenada}
+    [La flecha envenada quita 1 de daño por segundo por 10s]
+    Estos estan en lo mas oscuro del bosque y hay 3 pequeñas cabañas simulado sus nidos
+    las cabañas se pueden detruir y dan 1 moneda por madrigera si no se destruye la madrigera despues de 3 minutos reaparecen ahi
+    Por madrigera siempre hay lo sigueinte
+    goblin general 50%
+    goblin magico 30%
+    Goblin normal 2 a 3
+    goblin arquero 2 a 3
+    Maximo goblins por madrigera 6
+    Si se destruye una madrigera tarda 3 minutos en aparecer otra en otro bosque aleatorio
+
+*Lobo Alfa*
+    |40 HP|D=15(F)|V/H=40/165|XP=8|Di=7–10|CM=1 por manada|E=1/daño|
+    pasiva
+    {30% probabilidad de aplicar Desangrado. Lidera la manada y otorga +3 XP al eliminarla completa.}
+Ranas venenosas (color verde y en la espalda morado esta es diferente y mas grande a las ranas normales)
+    |30 HP|D=5(M)|V=50|XP=8|Di=8|CM=20|E=10|
+    pasiva
+    {Veneno: Si te golpea te aplica veneno el cual dura 30s y quita 1 de daño magico por segundo}
+    Esta solo aparece 1 o 2 en los lagos de cualquier tipo de lago y reapacere 1 cada minuto sin pasar el maximo
+*Oso*
+    |150 HP|D=15–25(F)|V/H=90/120|XP=15|Di=8–12|CM=12|E=25 fijo|
+    activa
+    {Rugido cada 10 s: 10 de daño mágico y 30% de ralentización.}
+    pasiva
+    {Resta 30% extra directamente al escudo. Habita en cuevas indestructibles.}
+Armadillo magico
+    |100 HP|D=20(M)|V=80|XP=10|Di=8|CM=15|E=25 fijo|EM=50/EF=50|CM=30
+    activa
+    {Coraza Dual: Genera un escudo adicional cuando su vida baja del 50% = EM=150/EF=150 }
+    pasiva
+    {Caparazon de acero: Si su vida baja del 10% genera 3 parpadeos azules cada segundo despues activa caparazon de acero el cual se vuelve invulnerable lo cual comienza a curarse 5 puntos de vida por segundo y sale hasta que este al maximo de vida, la habildiad cortar o desmantelar cancela esta pasiva}
+    Este aparece mas en la zona montañosa y reaparece 1 cada minuto sin pasar el maximo
+
+Gran Slime
+    |80 HP|D=22(M)|V=50|XP=5|Di=6(100%)|CM=10|E=40|R=1 cada 1 minuto mientras exista 1
+    activa
+    {Cada 5 segundos da un gran salto que genera daño en area (D=10) en una onda pequeña y relentiza un 15%}
+    pasiva
+    {Se divide en dos slimes}
+
+### F
+*Jabalí*
+    |40–70 HP|D=10–18(F)|V/H=30/195/175|XP=5|Di=2–5(70%)|CM=40|E=40|
+    pasiva
+    {Al recibir daño entra en Rabia durante 6 s y embiste al agresor con empuje masivo.}
+*Lobos (Manada)*
+    |25 HP|D=8(F)|V/H=40/165/210|XP=5|Di=5–10|CM=8 manadas (4 c/u)|E=1/daño|
+    pasiva
+    {10% probabilidad de aplicar Desangrado. Huyen si queda solo 1.}
+*Cocodrilo*
+    |70 HP + 30 Escudo(F)|D=18–30(F)|V/H=210/65|XP=10|Di=6–12|CM=2–3 por lago|E=20 fijo|
+    pasiva
+    {Emboscada sumergida: intocable hasta entrar en zona profunda del lago. Escudo físico regenerable.}
+*Jabalí*
+    |40–70 HP|D=10–18(F)|V/H=30/195/175|XP=5|Di=2–5(70%)|CM=40|E=40|
+    pasiva
+    {Al recibir daño entra en Rabia durante 6 s y embiste al agresor con empuje masivo.}
+*Zorro*
+    |15–30 HP|D=5–10(F)|V/H=42/150(x1.3 cazando)/150|XP=3|Di=1–3(40%)|CM=30|E=1/daño|
+    pasiva
+    {Roba 30% de velocidad al objetivo fijado. Caza conejos. 30% de activar Paso 0 (invisibilidad 5 s).}
+*Venado*
+    |20–40 HP|D=0|V/H=40/235|XP=2|Di=1–2(25%)|CM=70|
+    pasiva
+    {Muy tímido (huye a 160 px). Regenera +1 HP cada 2 s después de recibir daño.}
+*Conejo Salvaje*
+    |5–20 HP|D=0|V/H=45/160|XP=0.5|Di=1(5%)|CM=15 madrigueras (2–10 c/u)|
+    pasiva
+    {Huye a su madriguera al detectar peligro a 100 px y se oculta durante 60 s.}
+
+- Slimes 
+    |40 HP|D=16(M)|V=40|XP=3|Di=4(100%)|CM=20|E=20|R=1 cada 1 minuto mientras exista 1
+    pasiva
+    {Se divide en 4 slime pequeños}
+
+- Slimes pequeños
+    |10 HP|D=4(M)|V=20|XP=0.5|Di=2(50%)|CM=40|E=10|R=2 cada 1 minuto mientras exista cualquier tipo de slime
+
+HP = Vida
+D  = Daño
+F  = Físico
+M  = Mágico
+V  = Velocidad
+H  = Huida
+E  = Empuje
+XP = Experiencia
+Di = Dinero (recompensa)
+CM = Cantidad en todo el mapa
+R  = Tiempo de reaparición
+nv = Nivel
+EM=Escudo Magico
+EF=Escudo Fisico
 
 
 
@@ -287,67 +595,4 @@ las 4 flecas aparecen en los 4 puntos cardinales siempre apuntando hacia el no l
 
 
 
-
-
-
-
-
-
-
-
-
-### Anillos
-
-Legendario
-- Anillo(Cadencia) [Legendario], (nv1(+0.3)|nv3(+1.5) golpes/s)
-- Anillo(Regeneración inversa) [Legendario], (nv1(+0.3)|nv3(+0.9) vida/s)
-
-Épico
-- Anillo(Sombra lobo) [Épico], (daño(nv1(4)|nv10(30))), (reaparece(nv1(8s)|nv10(4s)))
-- Anillo(Vida) [Épico], (nv1(+4)|nv5(+20) de vida máxima)
-
-Especial
-- Anillo(Defensa física) [Especial], (nv1(+2.86)|nv7(+20) de escudo físico), +10 % de regeneración del escudo
-- Anillo(Defensa mágica) [Especial], (nv1(+2.86)|nv7(+20) de escudo mágico), +10 % de regeneración del escudo
-
-Común
-- Anillo(Fuerza) [Común], (nv1(+1 %)|nv10(+10 %) de daño del arma)
-- Anillo(Viento) [Común], (nv1(+1 %)|nv10(+10 %) de velocidad base)
-- Anillo(Energía) [Común], (nv1(+2.5)|nv10(+25) de energía máxima)
-- Anillo(Sombra conejo) [Común], (daño(nv1(0.5)|nv10(5))), (reaparece(nv1(10s)|nv10(5s)))
-
-Nuevos anillos
-Anillo de regeneracion de energia
-Calidad(x)
-- Anillo(Regeneracion vital) [x], (nv1(+5%)|nvx(+20%), +x % de regeneración de energia
-Unico anillo con durabilidad nv1(1000)|nvx(3000) cada segundo activo pierde 1 punto de durabilidad
-Color azul marino y talvez con amarillo lima
-
-Anillo de brujula 
-Calidad(x)
-- Este anillo busca la tumba y te indica exactamente donde moriste con una flecha hacia ella es el unico anillo que no se puede perder cuando mueres.
-(nv1(+10%)|nvx(+30%), +x % de velocidad de movimiento mientras sigas la flecha de la tumba si cambias de direcion se pierde este aumento de velocidad 
-
-Anillo mapa
-Aparece un minimapa arriba a la dereche en tiempo real mostrandote tu ubicacion
-Color verde menta
-
-Anillo potenciador
-Aumenta el daño magico 
-(nv1(+0.2%)|nvx(+0.4%)
-Color Rojo y gris
-
-Anillo cd
-Disminuye el cd de las habilidades
-(nv1(-5%)|nvx(-10%)
-Color amarillo y gris
-
-Anillo de sacrificio
-Desminuye la vida -50% 
-Aumenta las sigueinte estadisticas
-Defensa magica y fisica(nv1(+8)|nvx(+18)
-Velocidad de movimento(nv1(+2%)|nvx(+8%)
-Aumento de daño magico(nv1(+0.1%)|nvx(+0.2%)
-Aumento de daño (nv1(+1%)|nvx(+5%)
-Color morado y dorado
 

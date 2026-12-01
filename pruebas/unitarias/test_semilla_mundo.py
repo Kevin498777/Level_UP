@@ -61,7 +61,8 @@ def huella_en_proceso(semilla=None):
 
 print("--- Semilla fija del terreno")
 comprobar(isinstance(mundo.SEMILLA_MUNDO, int), "SEMILLA_MUNDO definida (%s)" % mundo.SEMILLA_MUNDO)
-comprobar(mundo.NPC_ACTIVOS is False, "NPC_ACTIVOS existe y esta apagado")
+comprobar(isinstance(mundo.NPC_ACTIVOS, bool), "existe el interruptor NPC_ACTIVOS (%s; encendido desde la Fase 4)"
+          % mundo.NPC_ACTIVOS)
 a = huella_en_proceso()
 b = huella_en_proceso()
 comprobar(len(a) == 64 and a == b, "dos arranques dan exactamente el mismo terreno")

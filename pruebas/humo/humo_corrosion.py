@@ -83,6 +83,6 @@ def eventos():
 
 
 pygame.event.get = eventos
-res = mundo.iniciar_mundo({"nombre": "humo", "habilidades": [d], "energia": 500})
+res = mundo.iniciar_mundo(dict({"nombre": "humo", "habilidades": [d], "energia": 500}, npc=False))
 print("salida:", res, "| frames:", frame[0], "| max corroidos a la vez:", vistos["corroidos_max"])
 sys.exit(0 if vistos["corroidos_max"] > 0 else 1)

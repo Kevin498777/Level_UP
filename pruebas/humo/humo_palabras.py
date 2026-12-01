@@ -95,7 +95,7 @@ def eventos():
 
 
 pygame.event.get = eventos
-res = mundo.iniciar_mundo({"nombre": "humo", "habilidades": [h], "energia": 300})
+res = mundo.iniciar_mundo(dict({"nombre": "humo", "habilidades": [h], "energia": 300}, npc=False))
 print("salida:", res, "| frames:", frame[0])
 for accion, estado, cd in lanzadas:
     print(f"  {accion:13s} -> {estado} (recarga {cd} s)")

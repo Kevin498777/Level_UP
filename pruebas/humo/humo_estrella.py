@@ -104,6 +104,6 @@ for i, h in enumerate(hs): h.asignar_tecla([pygame.K_2, pygame.K_3, pygame.K_4][
 config = {"nombre": "Juego", "color": (0, 150, 255), "tamano": 1.0, "velocidad": 1, "vida": 300,
           "fuerza": 2, "energia": 300, "escudo": 0, "escudo_magico": 0,
           "habilidades": hs, "herramienta": herramientas.crear_herramienta("Espada Larga")}
-mundo.iniciar_mundo(config)
+mundo.iniciar_mundo(dict(config, npc=False))
 print("\nRESULTADO:", "TODO OK" if not fallos else "%d FALLOS" % len(fallos))
 sys.exit(1 if fallos else 0)

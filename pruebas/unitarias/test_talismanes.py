@@ -26,9 +26,12 @@ def subir(j, a, n):
 # --- rarezas y niveles maximos
 esperado = dict(viento=(TL.COMUN, 10), fuerza=(TL.COMUN, 10), energia=(TL.COMUN, 10), sombra_conejo=(TL.COMUN, 10),
                 def_magica=(TL.ESPECIAL, 7), def_fisica=(TL.ESPECIAL, 7),
-                vida=(TL.EPICO, 5), cadencia=(TL.EPICO, 5), sombra_lobo=(TL.EPICO, 10), regeneracion=(TL.LEGENDARIO, 3))
+                vida=(TL.EPICO, 5), cadencia=(TL.LEGENDARIO, 3), sombra_lobo=(TL.EPICO, 10), regeneracion=(TL.LEGENDARIO, 3),
+                # anillos nuevos del 27/11/2026
+                regen_vital=(TL.COMUN, 10), brujula=(TL.COMUN, 5), mapa=(TL.ESPECIAL, 3), potenciador=(TL.ESPECIAL, 7),
+                recarga=(TL.EPICO, 5), sacrificio=(TL.LEGENDARIO, 3))
 check({a: (d["rareza"], d["nivel_max"]) for a, d in TL.ANILLOS.items()} == esperado,
-      "rarezas y niveles: 4 comunes (10), 2 especiales (7), 3 epicos (5/5/10), legendario (3)")
+      "rarezas y niveles: 6 comunes, 4 especiales, 3 epicos (vida, sombra lobo, recarga), 3 legendarios (cadencia, regeneracion, sacrificio)")
 c = TL.ColeccionTalismanes()
 check(c.agregar_anillo("fuerza") == "nuevo" and c.agregar_anillo("fuerza") == "mejorado", "nuevo y repetido")
 for _ in range(20): c.agregar_anillo("fuerza")
@@ -39,8 +42,8 @@ check(c.totems == 5 and c.agregar_totem() == "maximo", "totem hasta 5")
 # --- limites de equipo
 c = TL.ColeccionTalismanes()
 for a in TL.ANILLOS: c.agregar_anillo(a)
-check(c.equipar("vida")[0] and c.equipar("cadencia")[0], "2 epicos equipados")
-ok, m = c.equipar("sombra_lobo")
+check(c.equipar("vida")[0] and c.equipar("sombra_lobo")[0], "2 epicos equipados")
+ok, m = c.equipar("recarga")
 check(not ok and "épico" in m, "un tercer epico no: " + str(m))
 c.quitar(1)
 check(c.equipar("regeneracion")[0] and c.equipar("def_fisica")[0], "legendario + especial")
@@ -82,8 +85,8 @@ for n in (1, 2, 3):
 
 # --- anillos de sombra
 s1 = TL.stats_sombra("conejo", 1); s10 = TL.stats_sombra("conejo", 10)
-check(s1["dano"] == 1.0 and s10["dano"] == 7.7 and s1["reaparicion"] == 10 and s10["reaparicion"] == 5,
-      "conejo: dano 1 -> 7.7, reaparece 10 s -> 5 s")
+check(s1["dano"] == 0.5 and s10["dano"] == 5.0 and s1["reaparicion"] == 10 and s10["reaparicion"] == 5,
+      "conejo: dano 0.5 -> 5, reaparece 10 s -> 5 s")
 hc = H.InvocacionConejos()
 check(s1["vida"] == hc.vida_conejo, "conejo nv1 = vida de la habilidad nv1")
 l1 = TL.stats_sombra("lobo", 1); l10 = TL.stats_sombra("lobo", 10)

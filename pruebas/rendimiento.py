@@ -1,14 +1,16 @@
 """Medidor de rendimiento sin ventana (Fase 0 del plan de NPC).
 
 Arranca el mundo real (mundo.iniciar_mundo) sin ventana, con el terreno fijo (SEMILLA_MUNDO) y el
-resto del azar sembrado (SEMILLA_RENDIMIENTO), y recorre 4 escenarios midiendo cuanto tarda cada
+resto del azar sembrado (SEMILLA_RENDIMIENTO), y recorre sus escenarios midiendo cuanto tarda cada
 fotograma (logica + dibujo) en una pantalla de 1920x1080:
 - centro: dentro de la casa del spawn, sin combate.
 - bosque: junto a una manada de lobos, peleando con arma y habilidades.
 - lago:   en la orilla de un lago con cocodrilos.
 - caos:   muchas habilidades a la vez (Palabras Malditas, Estrella Ignea, invocaciones) entre lobos.
 - npc_lejos / npc_cerca: como "centro" con 19 NPC de prueba lejos de la camara (simulacion
-  resumida) o con 8 paseando alrededor del jugador (Fase 3; sin inteligencia todavia).
+  resumida) o con 8 paseando alrededor del jugador (Fase 3; sin inteligencia).
+- pelea4 / pelea6 / pelea8: 4, 6 u 8 humanos de verdad (Fase 4, con cerebro, nivel 15) en pantalla
+  cazando lobos solitarios que se reponen; presupuesto del p95 del Anexo B.
 El reloj del juego se simula a 60 fps (dt fijo de 16 ms), asi cada ejecucion hace exactamente el
 mismo trabajo y solo cambia lo que tarda tu equipo en hacerlo.
 
@@ -36,6 +38,9 @@ import mundo
 import fauna as F
 import habilidades
 import herramientas
+import cerebro as CB
+import humanos as HU
+from navegacion import Navegador
 from personaje import Personaje
 
 ARCHIVO_BASE = os.path.join(CARPETA, "rendimiento_base.json")
@@ -43,10 +48,16 @@ SEMILLA_RENDIMIENTO = 2026          # fauna, cofres y botin repetibles entre eje
 ANCHO, ALTO = 1920, 1080
 DT_MS = 16
 CALENTAMIENTO = 60                  # fotogramas que no se miden al empezar cada escenario
-ESCENARIOS = ("centro", "npc_lejos", "npc_cerca", "bosque", "lago", "caos")
+ESCENARIOS = ("centro", "npc_lejos", "npc_cerca", "bosque", "lago", "pelea0", "pelea4", "pelea6", "pelea8", "caos")
 # Fase 3: NPC de prueba (sin inteligencia, solo pasean) y su presupuesto frente a "centro"
 NPC_LEJOS, NPC_CERCA = 19, 8
 PRESUPUESTO_NPC = {"npc_lejos": 1.0, "npc_cerca": 3.0}       # ms de mas como mucho (Anexo B)
+# Fase 4: humanos de verdad (con cerebro) peleando en pantalla contra lobos; presupuesto del p95
+HUMANOS_PELEA = {"pelea0": 0, "pelea4": 4, "pelea6": 6, "pelea8": 8}    # pelea0: el mismo sitio sin humanos
+PRESUPUESTO_PELEA_P95 = {"pelea4": 16.0, "pelea6": 16.7, "pelea8": 16.7}   # ms (Anexo B)
+NIVEL_HUMANOS_PELEA = 15
+LOBOS_POR_HUMANO = 1                # se reponen lobos solitarios para que la pelea no pare
+REPONER_CADA = 60                   # fotogramas entre reposiciones
 NOMBRE_JUGADOR = "Medidor"
 VIDA_INMORTAL = 100000              # el jugador no muere durante la medicion
 MARGEN_AVISO = 0.10                 # +10 % sobre la linea base se marca como empeora
@@ -75,7 +86,9 @@ class Guion:
         self.tiempos = {e: [] for e in ESCENARIOS}
         # Comprobacion de que cada escenario hace lo que dice (combate, habilidades, invocaciones)
         self.actividad = {e: {"enemigos_heridos": 0, "proyectiles_max": 0, "criaturas_max": 0,
-                              "habilidades": []} for e in ESCENARIOS}
+                              "habilidades": [], "npc_peleando_max": 0, "npc_vivos_min": None}
+                          for e in ESCENARIOS}
+        self.rng_pelea = random.Random(7)
         self.mantenidas = set()
         self.j = self.fauna = self.camara = None
 
@@ -131,9 +144,44 @@ class Guion:
                 c.mover_a(c.casa_npc + pygame.Vector2(rng.uniform(-120, 120), rng.uniform(-120, 120)))
             self.ctx.agregar_combatiente(npc, pasear)
 
+    def punto_libre_cerca(self, centro, radio, rng):
+        """Punto a 'radio' px de 'centro' en una celda libre (sin rocas ni agua profunda)."""
+        rej = self.ctx.rejilla_paso
+        for _ in range(60):
+            p = centro + pygame.Vector2(radio, 0).rotate(rng.uniform(0, 360))
+            if rej.libre(*rej.celda_de(p)):
+                return p
+        return pygame.Vector2(centro)
+
+    def poner_humanos_peleando(self, cantidad):
+        """Humanos de verdad (crear_humano + CerebroBot) de nivel NIVEL_HUMANOS_PELEA alrededor del
+        jugador, junto a una manada, con lobos solitarios cerca para que cacen y se defiendan."""
+        manada = self.manada_viva(2)            # todos en el mismo sitio: comparables con pelea0
+        lobo = next(l for l in manada.lobos if l.vivo)
+        self.colocar(lobo.posicion + pygame.Vector2(160, 0))
+        self.reponer_lobos(cantidad, random.Random(100 + cantidad))
+
+    def reponer_lobos(self, cantidad, rng):
+        """Repone los humanos caidos (siempre 'cantidad' en pantalla) y los lobos solitarios."""
+        vivos = [c for c in self.ctx.combatientes if getattr(c, "raza", None) == "Humanos" and c.vida > 0]
+        for k in range(len(vivos), cantidad):
+            h = HU.crear_humano(k, self.punto_libre_cerca(self.j.posicion, rng.uniform(150, 350), rng), rng)
+            cb = CB.CerebroBot(Navegador(self.ctx.cola_rutas), random.Random(rng.random()))
+            for _ in range(NIVEL_HUMANOS_PELEA - 1):
+                h.subir_nivel()
+            cb._gastar_puntos(h)
+            self.ctx.agregar_combatiente(h, cb)
+        zona = self.vista()
+        vivos = sum(1 for ls in self.fauna.lobos_solitarios if ls.vivo and zona.collidepoint(ls.posicion))
+        for _ in range(max(0, max(cantidad, 4) * LOBOS_POR_HUMANO - vivos)):
+            p = self.punto_libre_cerca(self.j.posicion, rng.uniform(350, 600), rng)
+            self.fauna.lobos_solitarios.append(F.LoboSolitario(p.x, p.y))
+
     def iniciar_escenario(self, nombre):
         self.ctx.combatientes.clear()
-        if nombre in ("centro", "npc_lejos", "npc_cerca"):
+        if nombre in HUMANOS_PELEA:
+            self.poner_humanos_peleando(HUMANOS_PELEA[nombre])
+        elif nombre in ("centro", "npc_lejos", "npc_cerca"):
             self.colocar(mundo.CENTRO_MUNDO)
             if nombre == "npc_lejos":
                 self.poner_npc(NPC_LEJOS, 5000)
@@ -171,6 +219,8 @@ class Guion:
                 ev += [self.tecla(pygame.K_3), self.tecla(pygame.K_3, False)]
             if f % 200 == 30:                      # Invocar Lobos
                 ev += [self.tecla(pygame.K_4), self.tecla(pygame.K_4, False)]
+        elif nombre in HUMANOS_PELEA and f % REPONER_CADA == 0:
+            self.reponer_lobos(HUMANOS_PELEA[nombre], self.rng_pelea)     # que la pelea no pare
         return ev
 
     def vista(self):
@@ -184,6 +234,12 @@ class Guion:
         heridos = sum(1 for e in self.fauna.animales_con_vida(self.vista()) if e.vida < e.vida_max or not e.vivo)
         a["enemigos_heridos"] = max(a["enemigos_heridos"], heridos)
         a["habilidades"] = [h.nombre_mostrado for h in self.j.habilidades]
+        if nombre in HUMANOS_PELEA:
+            humanos = [c for c in self.ctx.combatientes if getattr(c, "raza", None) == "Humanos" and c.vida > 0]
+            peleando = sum(1 for c in humanos if c.cerebro.estado in (CB.CAZAR, CB.DEFENDERSE, CB.HUIR))
+            a["npc_peleando_max"] = max(a["npc_peleando_max"], peleando)
+            if a["npc_vivos_min"] is None or (len(humanos) < a["npc_vivos_min"] and self.ctx.combatientes):
+                a["npc_vivos_min"] = len(humanos)
 
     # --- gancho del bucle
     def __call__(self, real_get):
@@ -198,13 +254,13 @@ class Guion:
         if indice >= len(ESCENARIOS):
             return [pygame.event.Event(pygame.QUIT)]
         nombre = ESCENARIOS[indice]
-        self.anotar_actividad(nombre)
         if f == 0:
             for k in list(self.mantenidas):
                 self.mantenidas.discard(k)
             self.iniciar_escenario(nombre)
         elif f > CALENTAMIENTO:
             self.tiempos[nombre].append((ahora - self.t_previo) * 1000.0)
+        self.anotar_actividad(nombre)
         self.recargar()
         eventos = self.eventos_escenario(nombre, f)
         # El tiempo del fotograma se cuenta desde aqui: lo que hace este guion no entra en la medida
@@ -227,7 +283,7 @@ def medir(segundos):
     hab = [habilidades.crear_habilidad(n) for n in ("Carga de Fuego", "Onda Sonora", "Invocar Lobos")]
     for i, h in enumerate(hab):
         h.asignar_tecla((pygame.K_2, pygame.K_3, pygame.K_4)[i], "234"[i])
-    config = {"nombre": NOMBRE_JUGADOR, "color": (0, 150, 255), "tamano": 1.0, "velocidad": 3,
+    config = {"npc": True, "semilla_npc": SEMILLA_RENDIMIENTO, "nombre": NOMBRE_JUGADOR, "color": (0, 150, 255), "tamano": 1.0, "velocidad": 3,
               "vida": VIDA_INMORTAL, "fuerza": 5, "energia": 500, "escudo": 0, "escudo_magico": 0,
               "habilidades": hab, "herramienta": herramientas.crear_herramienta("Espada Larga")}
     t0 = time.perf_counter()
@@ -257,10 +313,18 @@ def main():
         a = resultados[e]["actividad"]
         print("  %-7s enemigos heridos %d, proyectiles %d, invocaciones %d | %s" % (
             e, a["enemigos_heridos"], a["proyectiles_max"], a["criaturas_max"], ", ".join(a["habilidades"])))
+        if e in HUMANOS_PELEA:
+            print("          humanos peleando a la vez (max) %d de %d, vivos como minimo %s (se reponen)" % (
+                a["npc_peleando_max"], HUMANOS_PELEA[e], a["npc_vivos_min"]))
     base_npc = resultados["centro"]["media_ms"]
     for e, maximo in PRESUPUESTO_NPC.items():
         extra = resultados[e]["media_ms"] - base_npc
         print("  %-9s %+.2f ms frente a centro (presupuesto <= +%.0f ms): %s" % (e, extra, maximo, "OK" if extra <= maximo else "EXCEDE"))
+    for e, maximo in PRESUPUESTO_PELEA_P95.items():
+        p95 = resultados[e]["p95_ms"]
+        extra = resultados[e]["media_ms"] - resultados["pelea0"]["media_ms"]
+        print("  %-9s p95 %.2f ms (presupuesto <= %.1f ms): %s   (%+.2f ms de media frente a pelea0)" % (
+            e, p95, maximo, "OK" if p95 <= maximo else "EXCEDE", extra))
     print("Duracion total: %.0f s" % total)
     if "--base" in args:
         datos = {"fecha": time.strftime("%Y-%m-%d"), "segundos_por_escenario": segundos,

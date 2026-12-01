@@ -106,7 +106,8 @@ for _ in range(N):
         leg += r["rareza"] == TL.LEGENDARIO
 check(abs(anillos / N - p_anillo) < 0.01, "el %.1f %% de las tiradas da anillo (%.2f %%)" % (100 * p_anillo, 100 * anillos / N))
 check(abs(leg / N - p_leg) < 0.0015, "legendario en el %.2f %% de las tiradas (medido %.3f %%)" % (100 * p_leg, 100 * leg / N))
-check(TL.anillos_de_rareza(TL.LEGENDARIO) == ["regeneracion"], "solo hay un legendario: Regeneracion inversa")
+check(sorted(TL.anillos_de_rareza(TL.LEGENDARIO)) == ["cadencia", "regeneracion", "sacrificio"],
+      "legendarios: cadencia, regeneracion inversa y sacrificio (27/11)")
 # probabilidad de que salga en las 2 primeras tiradas de una partida nueva
 rng = random.Random(9); P2 = 0; M = 200000
 for _ in range(M):

@@ -1212,13 +1212,16 @@ FACTOR_PENSAR_INTERMEDIO = 3    # un NPC intermedio piensa 3 veces menos a menud
 RESUMEN_CADA = 2.0              # s entre dos pasos de la simulacion resumida (lejos de la camara)
 ALCANCE_MATERIALIZAR = 1500     # px que busca hueco libre un NPC que se materializa dentro de algo
                                 # (en una montaña el hueco puede quedar lejos)
-# XP por minuto segun el nivel en la simulacion resumida: sacada de la simulacion de progresion
-# del 24/11/2026 (sistema_xp.md: nivel 10 a los 48 min, 15 a los 77, 20 a los 134 y ~14.5 XP/min
-# despues). Provisional: se calibra en la Fase 7 con los NPC reales.
-XP_POR_MINUTO_RESUMEN = ((1, 2.46), (10, 10.34), (15, 11.05), (20, 14.5))
-# Muertes por minuto en la simulacion resumida: 5.9 muertes en 134 min (misma simulacion), mas
-# en el borde del mapa (animales mas peligrosos) que en el centro. Provisional (Fase 7).
-MUERTES_POR_MINUTO_RESUMEN = 5.9 / 134
+# XP por minuto segun el nivel en la simulacion resumida. Calibrada el 01/12/2026 con los humanos
+# reales en simulacion completa (pruebas/resistencia_npc.py: 30 min desde el nivel 1 y 10 min desde
+# los niveles 10, 15 y 20), para que un NPC gane lo mismo lejos que cerca de la camara. Antes era la
+# del jugador simulado (2.46 / 10.34 / 11.05 / 14.5): hasta el nivel 9 los bots ya cazan al ritmo
+# del jugador, despues ganan menos de la mitad. Se revisa en la Fase 7 (balance).
+XP_POR_MINUTO_RESUMEN = ((1, 2.56), (10, 5.55), (15, 5.25), (20, 5.14))
+# Muertes por minuto en la simulacion resumida (x el peligro de la zona: mas en el borde del mapa).
+# Medido igual: 1 muerte en ~350 minutos de humano (antes 5.9 / 134, las del jugador simulado).
+# Pocos datos: provisional hasta la Fase 7.
+MUERTES_POR_MINUTO_RESUMEN = 1 / 350
 PELIGRO_CENTRO, PELIGRO_BORDE = 0.5, 1.5
 
 
@@ -1292,7 +1295,13 @@ def simular_resumido(c, t, rng=random):
         nav.puntos = []
     c.posicion = LIMITE.acotar(c.posicion + hacia, c.radio)
     c.destino = pygame.Vector2(c.posicion)
-    c.ganar_xp(xp_por_minuto_resumen(c.nivel) * t / 60.0)
+    # ganar_xp redondea a centesimas: se acumula y se da en centesimas enteras (si no, con poca XP
+    # por paso se perderia hasta un 6 % por el redondeo)
+    acumulada = getattr(c, "_xp_resumen", 0.0) + xp_por_minuto_resumen(c.nivel) * t / 60.0
+    entera = math.floor(acumulada * 100) / 100
+    c._xp_resumen = acumulada - entera
+    if entera > 0:
+        c.ganar_xp(entera)
     if getattr(c, "cerebro", None) is not None:
         regenerar_fuera_de_pelea(c, t)          # lejos no pelea: se regenera como fuera de pelea
         if hasattr(c.cerebro, "_gastar_puntos"):

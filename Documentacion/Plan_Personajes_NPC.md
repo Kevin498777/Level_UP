@@ -1,6 +1,6 @@
 # Plan por fases — Personajes NPC (razas) en el mundo
 
-Documento de planificación (26/11/2026; añadida la Fase 2 del mundo fijo, cuadrado de 17 700 px y el personaje de inspección ShadowGOD). **Estado: Fases 0, 1 y 2 terminadas y comprobadas (27/11/2026; mapa principal v2 aprobado); Fase 3 hecha por Claude el 27/11/2026, pendiente de tu comprobación**; el resto aún no está implementado. Describe cómo añadir al mundo personajes controlados por la máquina (humanos, semihumanos, elfos, enanos y el guardián) que suben de nivel, usan armas y habilidades y pelean entre ellos, con la fauna y con el jugador, **sin romper lo que ya funciona y sin hundir el rendimiento**.
+Documento de planificación (26/11/2026; añadida la Fase 2 del mundo fijo, cuadrado de 17 700 px y el personaje de inspección ShadowGOD). **Estado: Fases 0, 1 y 2 terminadas y comprobadas (27/11/2026; mapa principal v2 aprobado); Fases 3 y 4 hechas y probadas por Claude (27/11 y 01/12/2026), pendientes de tu comprobación**; el resto aún no está implementado. Describe cómo añadir al mundo personajes controlados por la máquina (humanos, semihumanos, elfos, enanos y el guardián) que suben de nivel, usan armas y habilidades y pelean entre ellos, con la fauna y con el jugador, **sin romper lo que ya funciona y sin hundir el rendimiento**.
 
 Cada fase se entrega por separado, con sus pruebas automáticas (las hace Claude), su lista de comprobación manual (la haces tú jugando), su medición de rendimiento y su commit. No se empieza una fase hasta que la anterior esté probada por los dos.
 
@@ -292,6 +292,21 @@ Medición previa (26/11): mover 19 personajes con sus choques cuesta **~10 ms po
 
 **Terminada cuando:** los humanos viven en el mapa de forma creíble y el rendimiento aguanta.
 
+### Resultado (27/11 y 01/12/2026)
+- **Código** (27/11): `navegacion.py` (rejilla de paso de 40 px cargada del mapa, A\* con ruta parcial, cola de 2 rutas por fotograma, antiatascos), `cerebro.py` (`CerebroBot`: Explorar, Cazar, Huir, Curarse, Defenderse; reglas por habilidad; puntos con 4 estilos; una potenciada en el nivel 20; regeneración fuera de pelea) y `humanos.py` (6 humanos, reaparecen a los 5 min al nivel 1, recompensa y "asesino"). `NPC_ACTIVOS` encendido. Lo que remata un NPC da la XP al NPC y su especie se repone 5 veces más rápido.
+- **Arreglos del 01/12** (salieron al medir):
+  - **Los bots golpeaban al aire:** su alcance de arma (55/70/85/40 px más el radio de la presa) era casi el doble del real. Medido con las hitboxes del golpe: Ligera 31, Larga 41, Mandoble 53, Dagas 25 px hasta el borde de la presa. Ahora aciertan.
+  - **Niveles de presa medidos con duelos** (`pruebas/duelos_npc.py`, humanos reales contra un animal): el jabalí les gana casi siempre hasta el nivel 16, el lobo solitario se gana desde el 8 cuerpo a cuerpo y desde el 3 a distancia, zorros y venados solo a distancia desde el 1. Antes la tabla dejaba a los humanos sin arco ni habilidades a distancia **sin nada que cazar** en los niveles 1–9.
+  - **Explorar rastrea presas** de su nivel a 4000 px (el 75 % de las veces; antes siempre al azar) y **hambre**: sin ganar XP se atreve con presas 1 nivel más fuertes por minuto (hasta +10), para que nadie se quede atascado en el nivel 1.
+  - Las **invocaciones cazan** con él las presas que huyen; Carga de Fuego y los disparos apuntan solos al usarse (antes solo al llegar al alcance del arma); mientras carga el Arco o la Carga de Fuego sigue usando el resto de habilidades; recorre sus habilidades en orden al azar.
+  - **Energía:** guarda la de su habilidad de huida (Destello, Paso 0, Reforzamiento) y, con arma cuerpo a cuerpo, la de sus habilidades de cerca (Aura, Burst, Onda) mientras se acerca. Huyendo canaliza Regeneración Inversa si nadie está a 250 px. Con eso usan Regeneración Inversa y Paso 0, que antes nunca usaban.
+  - La XP de la simulación resumida se acumula en centésimas (con poca XP por paso se perdía hasta un 6 % por redondeo).
+- **Pruebas:** `test_fase4.py` (fauna rematada por NPC, humanos, cerebro, asesino), `test_navegacion.py` (200 rutas: ≥ 98 % llegan, ninguno atascado más de 3 s, nunca pisan rocas) y `humo_bots.py` (6 armas y 15 habilidades usadas por bots, normales y potenciadas, pasando por Defenderse, Huir y Curarse). Las pruebas de humo anteriores arrancan con `npc=False`.
+- **Rendimiento** (`pruebas/rendimiento.py`, escenarios nuevos `pelea0/4/6/8`: humanos de nivel 15 con cerebro cazando lobos que se reponen, todos en el mismo sitio; `pelea0` es el mismo sitio sin humanos): **4 humanos peleando p95 12,4 ms** (≤ 16), **6 → 12,4 ms** y **8 → 15,3 ms** (≤ 16,7); de media +0,1 / +0,8 / +2,9 ms frente a `pelea0`. El resto sigue por debajo de la línea base (centro −31 %, bosque −29 %, caos −31 %). Batería completa: 62/62.
+- **Resistencia** (`pruebas/resistencia_npc.py`, bucle real, 6 humanos con simulación completa en todo el mapa): **30 min de juego sin errores**, memoria estable (+3 MB en la segunda mitad), el fotograma no se vuelve más lento (8,2 → 8,4 ms), 41 subidas de nivel (del 3 al 13). Desde los niveles 10, 15 y 20: sin errores ni fugas; un humano muere y reaparece a los 5 min.
+- **XP lejos ≈ cerca (pendiente de la Fase 3):** con simulación completa los humanos ganan 2,56 XP/min hasta el nivel 9 (el jugador simulado 2,46), 5,55 en el 10–14, 5,25 en el 15–19 y 5,14 desde el 20 (el jugador 10–14,5). `XP_POR_MINUTO_RESUMEN` usa ya esas cifras y `MUERTES_POR_MINUTO_RESUMEN` pasa a 1 cada 350 min (lo medido); la resistencia comprueba el ±20 % en cada tramo con datos. Se revisan en la Fase 7.
+- **Para la Fase 5:** las habilidades de área de un humano (Onda Sonora, Estrella Ígnea, Explota…) también dañan a otros humanos cercanos, que entonces se defienden de él: en las peleas de prueba un humano mató a otro así. Lo resuelven las facciones (`enemigos_de`).
+
 ---
 
 ## Fase 5 — Facciones, odio y relación con la fauna
@@ -422,11 +437,11 @@ Si una fase se pasa del presupuesto: primero se optimiza (rejillas, pensar menos
 
 1. **Semihumano oso, velocidad −1:** con velocidad base 1 quedaría en 0 (no se movería). ¿Es "−1 respecto al normal" (es decir, 0.5?), o un modificador del −10 %?
 2. **Cadencia +4** (oso semihumano, guardián): es mucho (el máximo del jugador al nivel 30 todo en cadencia es +12). ¿Se queda así?
-3. **Humanos y enanos, potenciadas:** ¿los humanos pueden conseguir potenciadas (como el jugador, con el Gacha) o ninguna? ¿Y los enanos, que suben al 30?
-4. **Nivel máximo de los humanos:** ¿40 como el jugador?
-5. **Economía de los NPC:** ¿usan monedas, el Gacha o los vendedores? ¿Recogen cofres, frutales y orbes?
-6. **Recompensa por matar a un NPC:** ¿cuánta XP y monedas te dan (según su nivel)? *(Resuelto el 27/11: lo que mata un NPC no te da XP ni monedas. Sigue abierto cuánto te da matar a un NPC.)*
-7. **Tiempo de reaparición** de los NPC (los vendedores tardan 5 min).
+3. **Humanos y enanos, potenciadas:** ¿los humanos pueden conseguir potenciadas (como el jugador, con el Gacha) o ninguna? ¿Y los enanos, que suben al 30? *(Humanos resuelto en la Fase 4: una sola potenciada, elegida al azar al llegar al nivel 20. Enanos: abierto, Fase 6.)*
+4. **Nivel máximo de los humanos:** ¿40 como el jugador? *(Resuelto en la Fase 4: 40.)*
+5. **Economía de los NPC:** ¿usan monedas, el Gacha o los vendedores? ¿Recogen cofres, frutales y orbes? *(Resuelto en la Fase 4 para los humanos: no usan monedas, Gacha ni vendedores y no tocan frutales, cofres ni orbes.)*
+6. **Recompensa por matar a un NPC:** ¿cuánta XP y monedas te dan (según su nivel)? *(Resuelto el 27/11: lo que mata un NPC no te da XP ni monedas. Humanos, Fase 4: matar a uno te da 2 × su nivel de XP, 5 + su nivel de monedas y +10 de "asesino". El resto de razas, en la Fase 6.)*
+7. **Tiempo de reaparición** de los NPC (los vendedores tardan 5 min). *(Humanos, Fase 4: 5 min, al nivel 1, en uno de sus puntos de aparición.)*
 8. **¿Los NPC atacan a tus invocaciones y anillos de sombra?** ¿Y al maniquí, a los vendedores y a tu tumba?
 9. **Guardián "se defiende":** ¿cuánto tiempo te persigue después de un golpe? Con 999 de vida y escudos, ¿se puede matar (y qué da)?
 10. **Elfos ocultos:** dentro de un arbusto, ¿atacan desde ahí (emboscada) o solo se esconden para huir?

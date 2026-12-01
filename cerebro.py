@@ -30,19 +30,32 @@ UMBRAL_HUIR = 0.30              # fraccion de vida para huir
 UMBRAL_CURADO = 0.80            # fraccion de vida para volver a explorar
 VISION = 700                    # px a los que ve presas
 DISTANCIA_EXPLORAR = (900, 2500)    # px del siguiente punto al que camina explorando
+RASTREO = 4000                  # px a los que "rastrea" presas de su nivel al elegir hacia donde explorar
+PROB_RASTREAR = 0.75            # el resto de las veces explora al azar
+# Hambre: sin ganar XP se arriesga con presas mas fuertes (+1 nivel por minuto, hasta +MARGEN_MAX)
+HAMBRE_CADA = 60.0
+HAMBRE_MAX = 10
 DISTANCIA_A_SALVO = 650         # px sin amenazas cerca para dejar de huir
 TIEMPO_MAX_CAZA = 20.0          # s persiguiendo una presa sin herirla: la deja (se escapa)
 IGNORAR_PRESA = 40.0            # s que no vuelve a por una presa que se le escapo
 OLVIDAR_AGRESOR = 900           # px a los que deja de perseguir a quien le ataco
 NIVEL_POTENCIADA = 20
-# Nivel minimo para que una presa le parezca ganable (duelos de Balance_Estado.md: la manada se
-# gana desde el nivel 5 y el oso desde el 15). Si una especie le mato, la evita EVITAR_SI_MATO
+# Nivel minimo para que una presa le parezca ganable. Medido el 01/12/2026 con duelos de humanos
+# reales (arma y 3 habilidades al azar, cerebro) contra cada especie: el jabali (40-70 de vida,
+# 10-18 de dano con empuje fuerte) les gana casi siempre hasta el nivel 16; el lobo solitario se
+# gana desde el nivel 8 cuerpo a cuerpo y desde el 3 con ataques a distancia; zorros y venados solo
+# se cazan a distancia (huyen) y desde el nivel 1. La manada (5), el cocodrilo (12) y el oso (15)
+# siguen con los duelos de Balance_Estado.md. Si una especie le mato, la evita EVITAR_SI_MATO
 # niveles mas.
-NIVEL_PRESA = {"ConejoSalvaje": 1, "Venado": 1, "Zorro": 2, "Jabali": 2, "Lobo": 5,
-               "LoboSolitario": 10, "Cocodrilo": 12, "Oso": 15}
+NIVEL_PRESA = {"ConejoSalvaje": 1, "Venado": 1, "Zorro": 1, "Jabali": 16, "Lobo": 8,
+               "LoboSolitario": 8, "Cocodrilo": 12, "Oso": 15}
+NIVEL_PRESA_A_DISTANCIA = {"LoboSolitario": 3, "Lobo": 5}       # con Arco o habilidades a distancia
 EVITAR_SI_MATO = 5
-# Alcance de cada arma (px desde su centro) para empezar a golpear
-ALCANCE_ARMA = {"Espada Ligera": 55, "Espada Larga": 70, "Mandoble": 85, "Dagas Simples": 40, "Escudo": 45}
+# Alcance de cada arma para empezar a golpear: px desde el centro del personaje (tamano 1) hasta el
+# borde de la presa. Medido con las hitboxes del golpe (01/12/2026: Ligera 31, Larga 41, Mandoble
+# 53, Dagas 25) y con un margen del ~10 % porque la presa se mueve. Antes eran 55/70/85/40: los bots
+# golpeaban al aire desde demasiado lejos y casi nunca acertaban.
+ALCANCE_ARMA = {"Espada Ligera": 28, "Espada Larga": 37, "Mandoble": 48, "Dagas Simples": 22, "Escudo": 30}
 DISTANCIA_ARCO = 220            # px a los que el Arco se pone a disparar
 CARGA_ARCO = (2.0, 3.5)         # s que tensa el arco (mas carga = mas alcance y dano)
 CARGA_ARCO_LEJOS = (3.5, 4.5)   # contra presas huidizas: mas carga para llegar desde lejos
@@ -52,6 +65,8 @@ DISTANCIA_CAZA_A_DISTANCIA = 300    # px a los que se queda para disparar habili
 DISTANCIA_ESCUDO = 110          # px a los que se planta con el Escudo (Aura, Burst, Onda al alcance)
 DISTANCIA_SACAR_ARMA = 150      # px antes del alcance en los que desenfunda
 HABILIDADES_A_DISTANCIA = ("Disparo Veloz", "Disparo Venenoso", "Cortar", "Carga de Fuego")
+# Invocaciones: sus sombras persiguen a la presa (tambien a las que huyen)
+INVOCACIONES = ("Invocar Conejos", "Invocar Lobos")
 CARGA_FUEGO = (1.2, 3.0)        # s que carga la Carga de Fuego / Estrella Ignea
 RANGO_DISPARO = 450             # px para Disparo Veloz, Disparo Venenoso y Cortar
 RANGO_ONDA = 260                # px para Onda Sonora
@@ -68,6 +83,10 @@ ESTILOS = {
 FUERA_DE_PELEA_TRAS = 5.0       # s sin recibir dano ni pelear
 REGEN_VIDA_FUERA = 0.03         # fraccion de la vida maxima por segundo
 REGEN_EXTRA_FUERA = 2.0         # energia y escudos se regeneran este numero de veces mas rapido
+# Huida: guarda energia para escapar y se cura huyendo si la amenaza queda lejos
+HABILIDADES_HUIDA = ("Destello", "Paso 0", "Reforzamiento Mágico")
+HABILIDADES_CERCA = ("Aura Electrica", "Burst de Fuerza", "Onda Sonora")
+DISTANCIA_CURARSE_HUYENDO = 250 # px: sin amenazas mas cerca, canaliza Regeneracion Inversa al huir
 
 
 class CerebroBot:
@@ -88,6 +107,8 @@ class CerebroBot:
         self.t_caza = 0.0               # s persiguiendo la presa actual sin herirla
         self.vida_presa = None
         self.ignoradas = {}             # id(animal) -> segundos que la ignora
+        self.t_sin_xp = 0.0             # s sin ganar XP (hambre)
+        self._xp_previa = None
 
     # ------------------------------------------------------------ percepcion
     def _animales_cerca(self, c, ctx, radio=VISION):
@@ -95,9 +116,13 @@ class CerebroBot:
         zona.center = (round(c.posicion.x), round(c.posicion.y))
         return [a for a in ctx.fauna.animales_con_vida(zona) if (a.posicion - c.posicion).length() <= radio]
 
-    def nivel_presa(self, animal):
+    def nivel_presa(self, animal, c=None):
+        """Nivel que necesita para cazar 'animal' (con 'c', segun pueda atacar a distancia o no)."""
         especie = type(animal).__name__
-        return NIVEL_PRESA.get(especie, 99) + EVITAR_SI_MATO * self.temidos.get(especie, 0)
+        base = NIVEL_PRESA.get(especie, 99)
+        if c is not None and especie in NIVEL_PRESA_A_DISTANCIA and puede_atacar_a_distancia(c):
+            base = NIVEL_PRESA_A_DISTANCIA[especie]
+        return base + EVITAR_SI_MATO * self.temidos.get(especie, 0)
 
     def recordar_muerte(self, asesino):
         """Lo mato 'asesino': esa especie le parecera mas dificil a partir de ahora."""
@@ -187,15 +212,23 @@ class CerebroBot:
             self.nav.parar(c)
 
     # ------------------------------------------------------------ explorar y cazar
+    def hambre(self):
+        """Niveles de mas que se atreve a cazar tras un rato sin ganar XP."""
+        return min(HAMBRE_MAX, int(self.t_sin_xp // HAMBRE_CADA))
+
+    def _cazable(self, c, a, a_distancia):
+        if self.nivel_presa(a, c) > c.nivel + self.hambre() or not getattr(a, "apuntable", True):
+            return False
+        # huye mas rapido que el: sin ataques a distancia, no
+        return a_distancia or type(a).__name__ not in PRESAS_HUIDIZAS
+
     def _elegir_presa(self, c, ctx):
         """La presa ganable que mas XP da por distancia (como el simulador: XP esperada / tiempo)."""
         mejor, valor = None, 0.0
         a_distancia = puede_atacar_a_distancia(c)
         for a in self._animales_cerca(c, ctx):
-            if self.nivel_presa(a) > c.nivel or not getattr(a, "apuntable", True) or id(a) in self.ignoradas:
+            if id(a) in self.ignoradas or not self._cazable(c, a, a_distancia):
                 continue
-            if type(a).__name__ in PRESAS_HUIDIZAS and not a_distancia:
-                continue                        # huye mas rapido que el: sin ataques a distancia, no
             d = (a.posicion - c.posicion).length()
             v = getattr(a, "xp", 1.0) / (60.0 + d)
             if v > valor:
@@ -203,7 +236,18 @@ class CerebroBot:
         return mejor
 
     def _nuevo_destino(self, c, ctx):
+        """Explorar: casi siempre hacia una presa de su nivel que "rastrea" (a RASTREO px como
+        mucho); si no hay, o el resto de las veces, a un punto al azar."""
         limite = ctx.limite
+        if self.rng.random() < PROB_RASTREAR:
+            a_distancia = puede_atacar_a_distancia(c)
+            presas = [a for a in self._animales_cerca(c, ctx, RASTREO)
+                      if id(a) not in self.ignoradas and self._cazable(c, a, a_distancia)]
+            if presas:
+                presas.sort(key=lambda a: (a.posicion - c.posicion).length_squared())
+                destino = self.rng.choice(presas[:3]).posicion
+                self.nav.ir_a(c, limite.acotar(pygame.Vector2(destino), 400), forzar=True)
+                return
         for _ in range(12):
             ang = self.rng.uniform(0, math.tau)
             d = self.rng.uniform(*DISTANCIA_EXPLORAR)
@@ -225,7 +269,8 @@ class CerebroBot:
             # Se asusta si se acerca: se caza desde lejos (arco o habilidades a distancia)
             alcance = DISTANCIA_ARCO if es_arco else DISTANCIA_CAZA_A_DISTANCIA
         else:
-            alcance = DISTANCIA_ARCO if es_arco else ALCANCE_ARMA.get(arma.nombre if arma else "", 50) + getattr(objetivo, "radio", 15)
+            alcance = DISTANCIA_ARCO if es_arco else \
+                ALCANCE_ARMA.get(arma.nombre if arma else "", 30) * c.radio / 20.0 + getattr(objetivo, "radio", 15)
         # el arma desenfundada frena: se saca solo al llegar cerca
         if arma and arma.activa != (d <= alcance + DISTANCIA_SACAR_ARMA):
             c.alternar_arma()
@@ -249,7 +294,7 @@ class CerebroBot:
     # ------------------------------------------------------------ huir y curarse
     def _amenazas(self, c, ctx, radio):
         hostiles = [a for a in self._animales_cerca(c, ctx, radio) if getattr(a, "estado", "") in ("ataca", "rabia", "caza")
-                    or self.nivel_presa(a) > c.nivel]
+                    or self.nivel_presa(a, c) > c.nivel]
         if self.agresor is not None and (self.agresor.posicion - c.posicion).length() <= radio:
             hostiles.append(self.agresor)
         return hostiles
@@ -264,10 +309,18 @@ class CerebroBot:
                 lejos = pygame.Vector2(1, 0)
             destino = ctx.limite.acotar(c.posicion + lejos.normalize() * 900, 400)
             self.nav.ir_a(c, destino)
+        cerca = [a for a in amenazas if (a.posicion - c.posicion).length() <= DISTANCIA_CURARSE_HUYENDO]
         for h in c.habilidades:
+            if h.nombre == "Regeneración Inversa":
+                if getattr(h, "canalizando", False):
+                    if cerca:
+                        c.soltar_habilidad(h)       # le alcanzan: deja de canalizar para correr
+                elif h.estado == "LISTA" and not cerca:
+                    c.pulsar_habilidad(h)           # se cura mientras se aleja (algo mas lento)
+                continue
             if h.estado != "LISTA":
                 continue
-            if h.nombre in ("Destello", "Paso 0", "Reforzamiento Mágico"):
+            if h.nombre in HABILIDADES_HUIDA:
                 c.pulsar_habilidad(h)
                 c.soltar_habilidad(h)
             elif h.nombre == "Onda Sonora" and getattr(h, "cargable", False) and amenazas:
@@ -281,22 +334,56 @@ class CerebroBot:
                 c.pulsar_habilidad(h)               # se mantiene hasta curarse (fotograma suelta)
 
     # ------------------------------------------------------------ habilidades
+    def _reserva_huida(self, c):
+        """Energia que guarda para escapar: el coste de su habilidad de huida mas cara que pueda usar."""
+        return max((h.obtener_costo_base(c) for h in c.habilidades
+                    if h.nombre in HABILIDADES_HUIDA and h.estado == "LISTA"), default=0)
+
+    @staticmethod
+    def _apuntar(c, objetivo):
+        """Fija el autoapuntado en 'objetivo' para disparar (antes solo se fijaba al llegar al
+        alcance del arma: un bot cuerpo a cuerpo no usaba sus habilidades a distancia hasta estar
+        pegado). True si queda apuntado."""
+        if c.objetivo_apuntado is not objetivo:
+            c.apuntar(objetivo)
+        return c.objetivo_apuntado is objetivo
+
+    def _reserva_cerca(self, c, d):
+        """Con arma cuerpo a cuerpo y aun lejos: energia que guarda para sus habilidades de cerca
+        (Aura, Burst, Onda Sonora) en vez de gastarla toda en disparos al acercarse."""
+        arma = c.herramienta
+        if arma is None or hasattr(arma, "iniciar_carga") or d <= RANGO_ONDA:
+            return 0
+        return max((h.obtener_costo_base(c) for h in c.habilidades
+                    if h.nombre in HABILIDADES_CERCA and h.estado == "LISTA"), default=0)
+
     def _usar_habilidades(self, c, ctx, objetivo, d, herido):
-        for h in c.habilidades:
+        huida = self._reserva_huida(c)
+        cerca = self._reserva_cerca(c, d)
+        # en orden al azar: si no, la primera habilidad de la lista se gastaria siempre la energia
+        for h in self.rng.sample(c.habilidades, len(c.habilidades)):
             n = h.nombre
+            if h.estado == "LISTA" and n not in HABILIDADES_HUIDA and n != "Regeneración Inversa":
+                reserva = huida + (cerca if n not in HABILIDADES_CERCA else 0)
+                if reserva and c.energia - h.obtener_costo_base(c) < reserva:
+                    continue                # guarda energia para escapar o para pelear de cerca
             if n in ("Invocar Conejos", "Invocar Lobos", "Sombra Araña"):
-                if h.estado == "LISTA" and self.estado == DEFENDERSE:
+                # cazando solo si la presa huye (sus sombras la alcanzan); si no, gasta su energia
+                # en el resto de habilidades
+                caza_huidiza = n in INVOCACIONES and type(objetivo).__name__ in PRESAS_HUIDIZAS
+                if h.estado == "LISTA" and (self.estado == DEFENDERSE or caza_huidiza):
                     c.pulsar_habilidad(h)
                     c.soltar_habilidad(h)
                 continue
-            if h.estado != "LISTA" or self.carga is not None:
+            # mientras carga (Arco o Carga de Fuego) no empieza otra carga, pero si usa lo demas
+            if h.estado != "LISTA" or (self.carga is not None and n == "Carga de Fuego"):
                 continue
             if n == "Carga de Fuego":
-                if 150 <= d <= 500 and c.objetivo_apuntado is objetivo:
+                if 150 <= d <= 500 and self._apuntar(c, objetivo):
                     c.pulsar_habilidad(h)
                     self.carga = (h, self.rng.uniform(*CARGA_FUEGO))
             elif n in ("Disparo Veloz", "Disparo Venenoso", "Cortar"):
-                if d <= RANGO_DISPARO and c.objetivo_apuntado is objetivo:
+                if d <= RANGO_DISPARO and self._apuntar(c, objetivo):
                     c.pulsar_habilidad(h)
             elif n == "Onda Sonora":
                 if getattr(h, "cargable", False):          # Palabras Malditas
@@ -327,6 +414,8 @@ class CerebroBot:
     def _ordenar_sombras(self, c, ctx):
         """Sombras como los anillos: atacan a quien ataca a su dueno o a ellas."""
         objetivo = self._agresor_valido(c)
+        if objetivo is None and self.estado == CAZAR and self.presa is not None and self.presa.vivo:
+            objetivo = self.presa               # sus sombras cazan con el
         for h in c.fuentes_criaturas():
             for cr in getattr(h, "criaturas", ()):
                 previa = self.vida_criaturas.get(id(cr), cr.vida)
@@ -361,10 +450,13 @@ class CerebroBot:
                 self.carga = (que, falta)
         for h in c.habilidades:
             if h.nombre == "Regeneración Inversa" and getattr(h, "canalizando", False) and \
-                    (c.vida >= c.vida_max * UMBRAL_CURADO or self.estado in (CAZAR, DEFENDERSE, HUIR)):
+                    (c.vida >= c.vida_max * UMBRAL_CURADO or self.estado in (CAZAR, DEFENDERSE)):
                 c.soltar_habilidad(h)
         if self.estado == CAZAR:
             self.t_caza += dt
+        marca = (c.nivel, c.xp)
+        self.t_sin_xp = 0.0 if marca != self._xp_previa else self.t_sin_xp + dt
+        self._xp_previa = marca
         for k in list(self.ignoradas):
             self.ignoradas[k] -= dt
             if self.ignoradas[k] <= 0:
@@ -404,7 +496,7 @@ def puede_atacar_a_distancia(c):
     """Lleva el Arco o alguna habilidad que dana desde lejos."""
     if c.herramienta is not None and hasattr(c.herramienta, "iniciar_carga"):
         return True
-    return any(h.nombre in HABILIDADES_A_DISTANCIA for h in c.habilidades)
+    return any(h.nombre in HABILIDADES_A_DISTANCIA or h.nombre in INVOCACIONES for h in c.habilidades)
 
 
 def regenerar_fuera_de_pelea(c, dt):

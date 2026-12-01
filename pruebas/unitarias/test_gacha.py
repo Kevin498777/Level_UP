@@ -111,7 +111,9 @@ while True:
     res = G.tirar_anillo(j, random.Random(len(j.talismanes.anillos)))
     if res.get("rareza") == TL.LEGENDARIO or j.tiradas_sin_legendario != 50: break
 check(j.tiradas_sin_legendario in (0, 50), "el orbe del oso no suma a la garantía y la reinicia si da legendario")
-j = nuevo(); j.talismanes.anillos["regeneracion"] = TL.ANILLOS["regeneracion"]["nivel_max"]; j.tiradas_sin_legendario = 89; j.monedas = 15
+j = nuevo(); j.tiradas_sin_legendario = 89; j.monedas = 15
+for a in TL.anillos_de_rareza(TL.LEGENDARIO):          # todos los legendarios al maximo
+    j.talismanes.anillos[a] = TL.ANILLOS[a]["nivel_max"]
 res = G.tirar(j, random.Random(0))
 check(not res["garantia"], "con el legendario al máximo no hay garantía (tirada normal)")
 

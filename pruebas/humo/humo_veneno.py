@@ -33,7 +33,7 @@ golpes=[]
 def rd(self,c,tp='fisico',d=None):
     golpes.append((round(c,2),tp)); return orig(self,c,tp,d)
 mundo.Maniqui.recibir_dano=rd
-r=mundo.iniciar_mundo({"nombre":"t","habilidades":[p0],"herramienta":crear_herramienta("Espada Ligera")})
+r=mundo.iniciar_mundo(dict({"nombre":"t","habilidades":[p0],"herramienta":crear_herramienta("Espada Ligera")}, npc=False))
 print(r, estados, "estado final", p0.estado, "golpes", golpes[:6], len(golpes))
 assert r == "salir" and estados and estados[0][1] == "COOLDOWN", "Disparo Venenoso no se lanzo"
 assert any(tp == "magico" for _, tp in golpes), "el veneno no hizo dano magico al maniqui"

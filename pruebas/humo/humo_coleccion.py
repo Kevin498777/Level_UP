@@ -160,5 +160,5 @@ for i, h in enumerate(hs):
 config = {"nombre": "Juego", "color": (0, 150, 255), "tamano": 1.0, "velocidad": 3, "vida": 100,
           "fuerza": 10, "energia": 100, "escudo": 10, "escudo_magico": 10,
           "habilidades": hs, "herramienta": herramientas.crear_herramienta("Espada Larga")}
-mundo.iniciar_mundo(config)
+mundo.iniciar_mundo(dict(config, npc=False))
 print("\nRESULTADO:", "TODO OK" if not fallos else "%d FALLOS" % len(fallos))

@@ -104,6 +104,9 @@ def ronda(potenciadas, semilla):
     vista = pygame.Rect(0, 0, 1, 1)
     fases = {CB.DEFENDERSE: set(), CB.CAZAR: set(), CB.HUIR: set(), CB.CURARSE: set()}
     for f in range(int(SEGUNDOS / DT)):
+        if f == int(SEGUNDOS * 0.3 / DT):
+            for c in ctx.combatientes:          # energia llena otra vez: la regeneracion es lenta y una
+                c.energia = c.energia_max       # invocacion cara (90) la gasta casi toda en 45 s
         if f == int(SEGUNDOS * 0.6 / DT):
             for c in ctx.combatientes:          # mitad de la pelea: muy heridos (huir y curarse)
                 c.vida = max(1, c.vida_max * 0.2)
