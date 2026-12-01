@@ -1,6 +1,6 @@
 # Plan por fases — Personajes NPC (razas) en el mundo
 
-Documento de planificación (26/11/2026; añadida la Fase 2 del mundo fijo, cuadrado de 17 700 px y el personaje de inspección ShadowGOD). **Estado: Fases 0, 1 y 2 terminadas y comprobadas (27/11/2026; mapa principal v2 aprobado); Fases 3 y 4 hechas y probadas por Claude (27/11 y 01/12/2026), pendientes de tu comprobación**; el resto aún no está implementado. Describe cómo añadir al mundo personajes controlados por la máquina (humanos, semihumanos, elfos, enanos y el guardián) que suben de nivel, usan armas y habilidades y pelean entre ellos, con la fauna y con el jugador, **sin romper lo que ya funciona y sin hundir el rendimiento**.
+Documento de planificación (26/11/2026; añadida la Fase 2 del mundo fijo, cuadrado de 17 700 px y el personaje de inspección ShadowGOD). **Estado: Fases 0, 1 y 2 terminadas y comprobadas (27/11/2026; mapa principal v2 aprobado); Fases 3, 4 y 5 hechas y probadas por Claude (27/11 y 01/12/2026), pendientes de tu comprobación**; el resto aún no está implementado. Describe cómo añadir al mundo personajes controlados por la máquina (humanos, semihumanos, elfos, enanos y el guardián) que suben de nivel, usan armas y habilidades y pelean entre ellos, con la fauna y con el jugador, **sin romper lo que ya funciona y sin hundir el rendimiento**.
 
 Cada fase se entrega por separado, con sus pruebas automáticas (las hace Claude), su lista de comprobación manual (la haces tú jugando), su medición de rendimiento y su commit. No se empieza una fase hasta que la anterior esté probada por los dos.
 
@@ -340,6 +340,15 @@ Se implementa con dos filtros: "¿a quién puede atacar este personaje?" y "¿a 
 
 **Terminada cuando:** las relaciones se comportan según la matriz.
 
+### Resultado (01/12/2026)
+- **`facciones.py`** reúne todo lo ajustable: la matriz `ODIO` (los semihumanos odian según su tipo; el odio "hacia semihumanos" de elfos y enanos vale igual para los 4 tipos), `ODIO_CADA` (5 s), `ODIO_DISTANCIA` (400 px), los animales hostiles y los dos filtros: `puede_atacar_animal` (elfos solo hostiles, enanos nunca osos) y `animal_puede_atacar` (nadie al guardián, el oso no a los enanos). El jugador cuenta como humano.
+- **Encuentros** (`mundo.actualizar_odio`, cada 5 s): un NPC que no pelea y ve a alguien de otra raza que tampoco pelea tira su odio; si sale, lo toma por agresor y va a por él (el otro se defiende al recibir el golpe). Mientras le sigue golpeando no lo olvida; si deja de alcanzarlo, a los 6 s (`AGRESION_MEMORIA`) lo deja.
+- **Sin fuego amigo** (tu respuesta): las armas y habilidades de un NPC no hieren a los de su raza; al jugador sí (y un humano se defiende de él).
+- **Tus sombras** (tu respuesta): un NPC solo las ataca si le atacan. Si te hiere en tu turno una sombra tuya pegada a él y tú estás a más de 120 px, se defiende de la sombra; si la sombra lo remata, la recompensa es tuya. El maniquí, los vendedores y la tumba nunca son sus enemigos.
+- **Peleas lejos de la cámara** (pendiente de la Fase 3): dos NPC resumidos que se ven y se odian se resuelven con una tirada según su poder (vida máxima × fuerza): el perdedor muere y el ganador gana 2 × su nivel de XP y queda herido en proporción.
+- **Pruebas** (`test_fase5.py`): 10 000 tiradas por pareja de la matriz (todas dentro de ±2 %), 10 000 encuentros reales elfo-humano (30,0 %), casos fijos (lejos, misma raza, ya peleando, humanos sin odio), Onda Sonora de un humano que daña al elfo y no al otro humano, oso que ataca a un humano y no a un enano, lobo solitario que nunca ataca al guardián, elfo que no caza venados, enano que no ataca osos, defensa y olvido a los 6 s, sombras y peleas lejos (el más fuerte gana el 90 %, esperado 89 %).
+- **Hoy solo hay humanos**, que no odian a nadie: en partida todavía no verás peleas espontáneas. Las razas que odian llegan en la Fase 6, y tu comprobación de esta fase se hace con ellas.
+
 ---
 
 ## Fase 6 — Razas restantes
@@ -442,11 +451,11 @@ Si una fase se pasa del presupuesto: primero se optimiza (rejillas, pensar menos
 5. **Economía de los NPC:** ¿usan monedas, el Gacha o los vendedores? ¿Recogen cofres, frutales y orbes? *(Resuelto en la Fase 4 para los humanos: no usan monedas, Gacha ni vendedores y no tocan frutales, cofres ni orbes.)*
 6. **Recompensa por matar a un NPC:** ¿cuánta XP y monedas te dan (según su nivel)? *(Resuelto el 27/11: lo que mata un NPC no te da XP ni monedas. Humanos, Fase 4: matar a uno te da 2 × su nivel de XP, 5 + su nivel de monedas y +10 de "asesino". El resto de razas, en la Fase 6.)*
 7. **Tiempo de reaparición** de los NPC (los vendedores tardan 5 min). *(Humanos, Fase 4: 5 min, al nivel 1, en uno de sus puntos de aparición.)*
-8. **¿Los NPC atacan a tus invocaciones y anillos de sombra?** ¿Y al maniquí, a los vendedores y a tu tumba?
+8. **¿Los NPC atacan a tus invocaciones y anillos de sombra?** ¿Y al maniquí, a los vendedores y a tu tumba? *(Resuelto el 01/12: a tus sombras solo si les atacan; al maniquí, a los vendedores y a la tumba nunca.)*
 9. **Guardián "se defiende":** ¿cuánto tiempo te persigue después de un golpe? Con 999 de vida y escudos, ¿se puede matar (y qué da)?
 10. **Elfos ocultos:** dentro de un arbusto, ¿atacan desde ahí (emboscada) o solo se esconden para huir?
 11. **Semihumano cocodrilo:** ¿aparece cerca de lagos?
-12. **Odio "hacia semihumanos"** de elfos y enanos: ¿vale igual para los 4 tipos?
+12. **Odio "hacia semihumanos"** de elfos y enanos: ¿vale igual para los 4 tipos? *(Resuelto el 01/12: sí, igual para los 4.)*
 13. **ShadowGOD:** características exactas (zoom máximo, desplazamiento rápido o teletransporte, ver zonas y puntos de aparición, ser invisible o invulnerable, mover la cámara sin el personaje…). *(Resuelta el 27/11: sin daño, invisible, lo atraviesa todo, teletransporte al clic, zoom con rueda / + − / botones y capas con un botón. Hecho en la Fase 2.)*
 14. **Prueba de Autoapuntado pendiente** (`pruebas/pendientes/prueba_total_apuntado.py`), 3 casos que fallan y no sé si son fallos del juego: (a) con **Invocar Lobos**, tras soltar el autoapuntado, el clic derecho sobre el maniquí (a 280 px) no lo vuelve a fijar; (b) con **Sombra Araña**, mantener la tecla y dar la orden con clic derecho quita el autoapuntado; (c) **Arco + Golpe de Suerte** depende del azar (Golpe de Suerte puede envenenarte y matar al personaje). ¿(a) y (b) son el comportamiento que quieres? **Resuelta (27/11):** (a) los lobos habían matado al maniquí (no se puede apuntar a algo muerto); al revivir se vuelve a fijar, lo comprueba la prueba; (b) era un fallo: con la tecla de una invocación mantenida el clic derecho ya nunca cambia el Autoapuntado; (c) el veneno ya no mata a un personaje: lo deja a 1 de vida.
 

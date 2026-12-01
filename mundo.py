@@ -20,6 +20,7 @@ from cerebro import regenerar_fuera_de_pelea
 from limite_mundo import LIMITE as LIMITE_MUNDO, BORDE_LIBRE
 from diseno_mapa import Diseno
 import fauna as FAUNA
+import facciones as FC
 from fauna import SistemaFauna
 from spawn import Casa, RADIO_JARDIN
 from vendedores import SistemaVendedores, dibujar_tienda, rect_tienda, todos_al_maximo
@@ -963,13 +964,50 @@ def vista_de(c):
 def enemigos_de(c, ctx, jugador, animales=None):
     """Objetivos de un combatiente que no es el jugador: el jugador, los demas combatientes y los
     animales que tiene cerca. 'animales': los de la zona activa ya buscados en este fotograma (asi
-    no se recorre toda la fauna por cada NPC). (Facciones y odio entre razas: Fase 5.)"""
-    rivales = ([jugador] if jugador is not c and jugador.vida > 0 else []) + [o for o in ctx.combatientes if o is not c and o.vida > 0]
+    no se recorre toda la fauna por cada NPC). Facciones (Fase 5): nunca los de su raza (sin fuego
+    amigo), solo los animales que su raza ataca, y lo que no es un personaje (tus sombras) solo si
+    le ha atacado; el maniqui, los vendedores y la tumba nunca."""
+    rivales = ([jugador] if jugador is not c and jugador.vida > 0 else []) + \
+        [o for o in ctx.combatientes if o is not c and o.vida > 0 and not FC.misma_raza(c, o)]
+    agresor = getattr(c, "ultimo_agresor", None)
+    if agresor is not None and not isinstance(agresor, Personaje) and getattr(c, "t_agresor", 0) > 0 \
+            and getattr(agresor, "vivo", True) and not getattr(agresor, "es_tumba", False) \
+            and agresor not in rivales and hasattr(agresor, "recibir_dano"):
+        rivales.append(agresor)                # una sombra que le ataco
     vista = vista_de(c)
     if animales is None:
-        return rivales + ctx.fauna.animales_con_vida(vista)
-    zona = vista.inflate(FAUNA.MARGEN_CULL * 2, FAUNA.MARGEN_CULL * 2)
-    return rivales + [a for a in animales if zona.collidepoint(a.posicion.x, a.posicion.y)]
+        animales = ctx.fauna.animales_con_vida(vista)
+    else:
+        zona = vista.inflate(FAUNA.MARGEN_CULL * 2, FAUNA.MARGEN_CULL * 2)
+        animales = [a for a in animales if zona.collidepoint(a.posicion.x, a.posicion.y)]
+    if getattr(c, "raza", None) in (FC.ELFOS, FC.ENANOS):
+        animales = [a for a in animales if FC.puede_atacar_animal(c, a)]
+    return rivales + animales
+
+
+SOMBRA_AGRESORA = 80            # px: una sombra tuya asi de cerca de un NPC herido es quien le ataco...
+JUGADOR_LEJOS = 120             # ... si tu estas mas lejos que esto (no le diste tu)
+
+
+def criaturas_de(p):
+    return [cr for h in p.fuentes_criaturas() for cr in getattr(h, "criaturas", ()) if getattr(cr, "vivo", True)]
+
+
+def agresor_del_jugador(npc, jugador):
+    """Quien hirio a 'npc' en tu turno: tu, o la sombra tuya pegada a el si tu estas lejos. Asi el
+    NPC se defiende de esa sombra (y solo ataca a tus sombras si le atacan, Fase 5)."""
+    if (jugador.posicion - npc.posicion).length() <= JUGADOR_LEJOS:
+        return jugador
+    cerca = [cr for cr in criaturas_de(jugador) if (cr.posicion - npc.posicion).length() <= SOMBRA_AGRESORA]
+    if not cerca:
+        return jugador
+    return min(cerca, key=lambda cr: (cr.posicion - npc.posicion).length_squared())
+
+
+def es_del_jugador(x, jugador):
+    """El jugador o una de sus sombras."""
+    return x is not None and (x is jugador or any(x is cr for h in jugador.fuentes_criaturas()
+                                                  for cr in getattr(h, "criaturas", ())))
 
 
 def golpear_personaje(atacante, obj, dano, arma):
@@ -979,6 +1017,8 @@ def golpear_personaje(atacante, obj, dano, arma):
     if obj.invulnerable:
         return
     TL.marcar_agresor(obj, atacante)
+    if getattr(atacante, "ultimo_agresor", None) is obj:
+        atacante.t_agresor = TL.AGRESION_MEMORIA    # mientras le siga golpeando no lo olvida
     if dano > 0 and obj.bloquear_con_escudo(dano, atacante.posicion):
         if hasattr(atacante, "aplicar_empuje"):
             atacante.aplicar_empuje(atacante.posicion - obj.posicion, obj.herramienta.puntos_empuje)
@@ -1357,6 +1397,78 @@ def actualizar_otros_combatientes(ctx, dt, jugador, zona):
         actualizar_combatiente(c, ctx, dt, jugador, animales)
     if ctx.cola_rutas is not None:
         ctx.cola_rutas.procesar()
+    actualizar_odio(ctx, jugador, dt)
+
+
+# -----------------------------
+# ODIO ENTRE RAZAS (Fase 5 del plan de NPC; valores en facciones.py)
+# -----------------------------
+XP_POR_NPC_LEJOS = 2            # XP x nivel del perdedor que gana el vencedor de una pelea lejos
+
+
+def peleando(p):
+    """Ya esta en una pelea: tiene un agresor reciente o su cerebro defiende o huye."""
+    estado = getattr(getattr(p, "cerebro", None), "estado", None)
+    return getattr(p, "t_agresor", 0) > 0 or estado in ("Defenderse", "Huir")
+
+
+def actualizar_odio(ctx, jugador, dt, rng=random):
+    """Cada FC.ODIO_CADA s: un NPC que no esta peleando y ve (a FC.ODIO_DISTANCIA px) a alguien
+    de otra raza que tampoco pelea tira su odio hacia el; si sale, lo toma por agresor y va a por
+    el (el otro se defendera al recibir el golpe). Lejos de la camara las peleas se resuelven con
+    una tirada (resolver_peleas_lejos). Devuelve las peleas que empezaron [(quien, contra)]."""
+    ctx.t_odio = getattr(ctx, "t_odio", 0.0) + dt
+    if ctx.t_odio < FC.ODIO_CADA:
+        return []
+    ctx.t_odio -= FC.ODIO_CADA
+    cerca = [c for c in ctx.combatientes if c.vida > 0 and getattr(c, "modo", "activo") != "resumido"]
+    todos = cerca + ([jugador] if jugador.vida > 0 and not jugador.inspector else [])
+    peleas = []
+    for c in cerca:
+        if peleando(c) or getattr(c, "cerebro", None) is None:
+            continue
+        for o in todos:
+            if o is c or FC.misma_raza(c, o) or peleando(o) or not getattr(o, "detectable", True):
+                continue
+            if (o.posicion - c.posicion).length() > FC.ODIO_DISTANCIA:
+                continue
+            if FC.tirar_odio(c, o, rng):
+                TL.marcar_agresor(c, o)
+                c.odio_contra = o
+                peleas.append((c, o))
+                break
+    lejos = [c for c in ctx.combatientes if c.vida > 0 and getattr(c, "modo", None) == "resumido"]
+    peleas += resolver_peleas_lejos(lejos, rng)
+    return peleas
+
+
+def poder_npc(c):
+    """Poder estimado para las peleas lejos: vida maxima x fuerza (las dos crecen con el nivel)."""
+    return max(1.0, c.vida_max * max(0.5, c.fuerza))
+
+
+def resolver_peleas_lejos(lejos, rng=random):
+    """Peleas entre NPC resumidos (lejos de la camara): si se ven y uno odia al otro, gana uno al
+    azar segun su poder; el perdedor muere y el ganador se lleva XP_POR_NPC_LEJOS x su nivel y
+    queda herido en proporcion al poder del rival."""
+    peleas = []
+    for i, a in enumerate(lejos):
+        for b in lejos[i + 1:]:
+            if a.vida <= 0 or b.vida <= 0 or FC.misma_raza(a, b):
+                continue
+            if (a.posicion - b.posicion).length() > FC.ODIO_DISTANCIA:
+                continue
+            if not (FC.tirar_odio(a, b, rng) or FC.tirar_odio(b, a, rng)):
+                continue
+            pa, pb = poder_npc(a), poder_npc(b)
+            ganador, perdedor = (a, b) if rng.random() < pa / (pa + pb) else (b, a)
+            herida = poder_npc(perdedor) / (pa + pb)
+            perdedor.vida = 0
+            perdedor.ultimo_agresor = ganador
+            ganador.vida = max(1, round(ganador.vida * (1 - herida), 2))
+            ganador.ganar_xp(XP_POR_NPC_LEJOS * perdedor.nivel)
+            peleas.append((ganador, perdedor))
+    return peleas
 
 
 def retirar_combatientes_muertos(ctx):
@@ -2428,8 +2540,8 @@ def iniciar_mundo(config):
             combatiente_estado(jugador, ctx, dt, enemigos, enemigos_sin_tumba)
             marcar_autor(salud_antes, False)
             for c, vida_c in salud_npc:             # NPC heridos por el jugador: se defienden de el
-                if c.vida < vida_c:
-                    TL.marcar_agresor(c, jugador)
+                if c.vida < vida_c:                 # (o de la sombra que le mordio, Fase 5)
+                    TL.marcar_agresor(c, agresor_del_jugador(c, jugador))
                     c.ultimo_golpe_jugador = True
 
             # Arbustos: ocultarse, veneno, orbes de curación y reaparición de frutales
@@ -2443,7 +2555,7 @@ def iniciar_mundo(config):
             for caido in retirar_combatientes_muertos(ctx):
                 # Un humano muerto por el jugador (o sus sombras): XP, monedas y +10 de "asesino"
                 if (getattr(caido, "raza", None) == "Humanos" and getattr(caido, "ultimo_golpe_jugador", False)
-                        and getattr(caido, "ultimo_agresor", None) is jugador):
+                        and es_del_jugador(getattr(caido, "ultimo_agresor", None), jugador)):
                     xp_h, monedas_h = recompensa_por_humano(caido)
                     niveles = jugador.ganar_xp(xp_h)
                     jugador.monedas += monedas_h

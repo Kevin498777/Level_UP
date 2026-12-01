@@ -16,6 +16,7 @@ import pygame
 from habilidades import aplicar_desangrado, factor_dano_corrosion, actualizar_ralentizacion, ralentizacion_total
 from personaje import repartir_dano, REGEN_ESCUDO_RETRASO, REGEN_ESCUDO_POR_SEGUNDO
 from talismanes import marcar_agresor
+import facciones as FC
 
 # Margen extra (px) alrededor de la vista para activar/mantener la fauna.
 MARGEN_CULL = 90
@@ -592,6 +593,9 @@ class SistemaFauna:
             if z.vivo and z.hambriento and not z.invisible:
                 amenazas.append(z)
         hostiles = amenazas + [p for p in presas_hostiles if zona.collidepoint(p.posicion.x, p.posicion.y)]
+        # Facciones (Fase 5): ningun animal ataca al guardian y los osos no atacan a los enanos
+        hostiles = FC.objetivos_de_especie(None, hostiles)
+        hostiles_oso = FC.objetivos_de_especie("Oso", hostiles)
 
         # Conejos salvajes: quitar muertos y actualizar los cercanos.
         self.conejos = [c for c in self.conejos if c.vivo]
@@ -698,7 +702,7 @@ class SistemaFauna:
             if not cerca:
                 continue
             if oso.vivo:
-                oso.actualizar(dt, jugador, hostiles, self.charcos, self.rugidos)
+                oso.actualizar(dt, jugador, hostiles_oso, self.charcos, self.rugidos)
             if oso.orbe is not None and oso.orbe.activo:
                 oso.orbe.actualizar(dt, jugador)
                 if not oso.orbe.activo:

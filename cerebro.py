@@ -25,6 +25,8 @@ import random
 
 import pygame
 
+import facciones as FC
+
 EXPLORAR, CAZAR, HUIR, CURARSE, DEFENDERSE = "Explorar", "Cazar", "Huir", "Curarse", "Defenderse"
 UMBRAL_HUIR = 0.30              # fraccion de vida para huir
 UMBRAL_CURADO = 0.80            # fraccion de vida para volver a explorar
@@ -219,6 +221,8 @@ class CerebroBot:
     def _cazable(self, c, a, a_distancia):
         if self.nivel_presa(a, c) > c.nivel + self.hambre() or not getattr(a, "apuntable", True):
             return False
+        if not FC.puede_atacar_animal(c, a):    # elfos: solo hostiles; enanos: nunca osos
+            return False
         # huye mas rapido que el: sin ataques a distancia, no
         return a_distancia or type(a).__name__ not in PRESAS_HUIDIZAS
 
@@ -293,8 +297,9 @@ class CerebroBot:
 
     # ------------------------------------------------------------ huir y curarse
     def _amenazas(self, c, ctx, radio):
-        hostiles = [a for a in self._animales_cerca(c, ctx, radio) if getattr(a, "estado", "") in ("ataca", "rabia", "caza")
-                    or self.nivel_presa(a, c) > c.nivel]
+        hostiles = [a for a in self._animales_cerca(c, ctx, radio)
+                    if FC.animal_puede_atacar(type(a).__name__, c)          # a un enano el oso no le ataca
+                    and (getattr(a, "estado", "") in ("ataca", "rabia", "caza") or self.nivel_presa(a, c) > c.nivel)]
         if self.agresor is not None and (self.agresor.posicion - c.posicion).length() <= radio:
             hostiles.append(self.agresor)
         return hostiles
