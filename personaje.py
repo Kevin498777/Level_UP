@@ -223,6 +223,10 @@ class Personaje:
         # Estadistica oculta "asesino": +10 por cada humano que mata el jugador (Fase 4). Con 100
         # no podra entrar en la Ciudad Humana (futuro). Se conserva al morir (mundo.reaparecer).
         self.asesino = 0
+        # NPC (Fase 6): nivel maximo propio (semihumanos 20, elfos y enanos 30) y factor de velocidad
+        # en el agua (semihumano cocodrilo x3: el agua no le frena, le acelera)
+        self.nivel_maximo = NIVEL_MAXIMO
+        self.factor_agua = 1.0
         self.ralentizacion = 0.0     # Debuff de velocidad recibido (ej. Onda Sonora), 0.20 = -20%
         self.tiempo_ralentizacion = 0.0
         self.masa = MASA_PERSONAJE   # Al separar cuerpos solapados, las invocaciones le ceden el paso
@@ -797,26 +801,26 @@ class Personaje:
 
     def subir_nivel(self):
         """Sube un nivel (hasta NIVEL_MAXIMO): +PUNTOS_MEJORA_POR_NIVEL puntos de mejora y +20 monedas. Tambien la usa [L]."""
-        if self.nivel >= NIVEL_MAXIMO:
+        if self.nivel >= self.nivel_maximo:
             return self.nivel
         self.nivel += 1
         self.puntos_mejora += PUNTOS_MEJORA_POR_NIVEL
         self.monedas += MONEDAS_POR_NIVEL
-        if self.nivel >= NIVEL_MAXIMO:
+        if self.nivel >= self.nivel_maximo:
             self.xp = 0.0
         return self.nivel
 
     @property
     def xp_siguiente(self):
         """XP necesaria para el siguiente nivel (None en el nivel maximo)."""
-        if self.nivel >= NIVEL_MAXIMO:
+        if self.nivel >= self.nivel_maximo:
             return None
         return XP_POR_NIVEL[self.nivel - 1]
 
     def ganar_xp(self, cantidad):
         """Suma XP; cada vez que llega a la necesaria sube de nivel y el sobrante pasa al
         siguiente. En el nivel maximo ya no acumula. Devuelve cuantos niveles subio."""
-        if cantidad <= 0 or self.nivel >= NIVEL_MAXIMO:
+        if cantidad <= 0 or self.nivel >= self.nivel_maximo:
             return 0
         self.xp = round(self.xp + cantidad, 2)   # redondeo: 10 x 0.1 llega justo a 1
         subidos = 0
@@ -926,11 +930,13 @@ class Personaje:
         # Charco de agua: -50% (zona profunda de un lago grande: -80%)
         if self.en_agua_profunda:
             modificador -= self.debuff_agua_profunda
-        elif self.en_agua:
+        elif self.en_agua and self.factor_agua == 1.0:
             modificador -= self.debuff_agua
 
         # Velocidad final con umbral mínimo seguro
         self.velocidad = max(0.4, round(self.velocidad_base * (1.0 + modificador), 2))
+        if self.en_agua and not self.en_agua_profunda and self.factor_agua != 1.0:
+            self.velocidad = round(self.velocidad * self.factor_agua, 2)     # semihumano cocodrilo
 
     def caminando_hacia_tumba(self):
         """True si lleva el anillo de brújula, hay tumba y se mueve hacia ella (con BRUJULA_ANGULO

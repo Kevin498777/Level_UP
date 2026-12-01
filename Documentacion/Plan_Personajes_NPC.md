@@ -360,10 +360,18 @@ Comunes: habilidades **al azar y fijas** (no las cambian), **nivel máximo 20**,
 
 | Tipo | Armas | Vida | Fuerza | Velocidad | Cadencia | Energía | Escudos | Odio (humano / elfo / enano) | Regla propia |
 |---|---|---|---|---|---|---|---|---|---|
-| Lobo | Cualquiera salvo Arco y Escudo | 50 | 4 | 2 | +0 | 50 | 10 | 40 % / 0 % / 5 % | — |
-| Conejo | Espada Ligera o Dagas | 10 | 2 | 4 | +0 | 50 | 0 | 5 % / 0 % / 5 % | — |
-| Oso | Espada Ligera, Espada Larga o Escudo | 80 | 4 | −1 (ver Anexo C) | +4 | 30 | 20 | 20 % / 0 % / 5 % | — |
-| Cocodrilo | Espada Larga o Dagas | 50 | 2 | 1 | +0 | 50 | 40 | 20 % / 0 % / 5 % | Velocidad ×3 en el agua |
+| Lobo | Cualquiera salvo Arco y Escudo | ~~50~~ **35** | ~~4~~ **3** | 2 | +0 | 50 | ~~10~~ **0** | 40 % / 0 % / 5 % | — |
+| Conejo | Espada Ligera o Dagas | ~~10~~ **20** | ~~2~~ **2.5** | 4 | +0 | 50 | 0 | 5 % / 0 % / 5 % | — |
+| Oso | Espada Ligera, Espada Larga o Escudo | 80 | ~~4~~ **5** | ~~−1~~ **0.8** | ~~+4~~ **+1** | 30 | 20 | 20 % / 0 % / 5 % | — |
+| Cocodrilo | Espada Larga o Dagas | ~~50~~ **40** | 2 | 1 | +0 | 50 | ~~40~~ **25** | 20 % / 0 % / 5 % | Velocidad ×3 en el agua |
+
+*Valores en negrita: balance del 01/12/2026 (ver Resultado 6.1). "Escudos" es a la vez el escudo físico y el mágico.*
+
+#### Resultado 6.1 (01/12/2026)
+- **`semihumanos.py`**: `TIPOS` (armas y estadísticas), `crear_semihumano(tipo, punto, rng)` y la población (la de los humanos, ahora genérica: `PoblacionHumanos(..., crear, reaparicion)`), uno de cada tipo en los 4 puntos `Semihumanos` del mapa (al este); reaparecen a los 5 min al nivel 1 en uno de ellos. `Personaje.nivel_maximo` (20) y `Personaje.factor_agua` (cocodrilo ×3; los demás se frenan como siempre).
+- **Balance** (pediste equilibrarlos según sus características): con los valores del plan el oso no se movía (velocidad 1 − 1 = 0) y su cadencia +4 equivalía a 40 puntos de mejora. En 160 duelos por tipo contra jabalí y lobo solitario (niveles 1, 5, 10 y 15, `pruebas/duelos_npc.py --npc tipo`) ganaban: lobo 72 %, cocodrilo 60 %, oso 43 %, conejo 28 % (humano 36 %). Tras el ajuste de la tabla: **lobo 48 %, oso 48 %, cocodrilo 53 %, conejo 44 %**, cada uno con su carácter (lobo rápido y agresivo, conejo frágil y muy rápido, oso lento y duro, cocodrilo acorazado y veloz en el agua).
+- Matar a un semihumano te da lo mismo que un humano (2 × nivel de XP, 5 + nivel monedas) pero **no suma "asesino"** (eso es solo por humanos). La brújula de prueba marca el semihumano más cercano con una "S".
+- **Pruebas:** `test_semihumanos.py` (4 en sus puntos, uno de cada tipo, estadísticas, armas permitidas en 500 creaciones, nivel máximo 20 con una potenciada, cocodrilo ×3 en el agua, reaparición con estadísticas iniciales); el odio por tipo ya lo cubre `test_fase5.py`.
 
 ### 5.2 Elfos (4)
 - Solo **Arco**; habilidades al azar y fijas; vida 80 · fuerza 5 · velocidad 1 · cadencia +0 · energía 200 · escudos 0.
@@ -444,8 +452,8 @@ Si una fase se pasa del presupuesto: primero se optimiza (rejillas, pensar menos
 
 ## Anexo C — Preguntas abiertas (se resuelven al llegar a cada fase)
 
-1. **Semihumano oso, velocidad −1:** con velocidad base 1 quedaría en 0 (no se movería). ¿Es "−1 respecto al normal" (es decir, 0.5?), o un modificador del −10 %?
-2. **Cadencia +4** (oso semihumano, guardián): es mucho (el máximo del jugador al nivel 30 todo en cadencia es +12). ¿Se queda así?
+1. **Semihumano oso, velocidad −1:** con velocidad base 1 quedaría en 0 (no se movería). ¿Es "−1 respecto al normal" (es decir, 0.5?), o un modificador del −10 %? *(Resuelto el 01/12: era un error; velocidad 0.8 con el balance de la Fase 6.1.)*
+2. **Cadencia +4** (oso semihumano, guardián): es mucho (el máximo del jugador al nivel 30 todo en cadencia es +12). ¿Se queda así? *(Oso: +1 tras el balance del 01/12. Guardián: se decide en la Fase 6.4.)*
 3. **Humanos y enanos, potenciadas:** ¿los humanos pueden conseguir potenciadas (como el jugador, con el Gacha) o ninguna? ¿Y los enanos, que suben al 30? *(Humanos resuelto en la Fase 4: una sola potenciada, elegida al azar al llegar al nivel 20. Enanos: abierto, Fase 6.)*
 4. **Nivel máximo de los humanos:** ¿40 como el jugador? *(Resuelto en la Fase 4: 40.)*
 5. **Economía de los NPC:** ¿usan monedas, el Gacha o los vendedores? ¿Recogen cofres, frutales y orbes? *(Resuelto en la Fase 4 para los humanos: no usan monedas, Gacha ni vendedores y no tocan frutales, cofres ni orbes.)*
@@ -454,7 +462,7 @@ Si una fase se pasa del presupuesto: primero se optimiza (rejillas, pensar menos
 8. **¿Los NPC atacan a tus invocaciones y anillos de sombra?** ¿Y al maniquí, a los vendedores y a tu tumba? *(Resuelto el 01/12: a tus sombras solo si les atacan; al maniquí, a los vendedores y a la tumba nunca.)*
 9. **Guardián "se defiende":** ¿cuánto tiempo te persigue después de un golpe? Con 999 de vida y escudos, ¿se puede matar (y qué da)?
 10. **Elfos ocultos:** dentro de un arbusto, ¿atacan desde ahí (emboscada) o solo se esconden para huir?
-11. **Semihumano cocodrilo:** ¿aparece cerca de lagos?
+11. **Semihumano cocodrilo:** ¿aparece cerca de lagos? *(Por ahora no: los 4 semihumanos salen en sus puntos del mapa, al este.)*
 12. **Odio "hacia semihumanos"** de elfos y enanos: ¿vale igual para los 4 tipos? *(Resuelto el 01/12: sí, igual para los 4.)*
 13. **ShadowGOD:** características exactas (zoom máximo, desplazamiento rápido o teletransporte, ver zonas y puntos de aparición, ser invisible o invulnerable, mover la cámara sin el personaje…). *(Resuelta el 27/11: sin daño, invisible, lo atraviesa todo, teletransporte al clic, zoom con rueda / + − / botones y capas con un botón. Hecho en la Fase 2.)*
 14. **Prueba de Autoapuntado pendiente** (`pruebas/pendientes/prueba_total_apuntado.py`), 3 casos que fallan y no sé si son fallos del juego: (a) con **Invocar Lobos**, tras soltar el autoapuntado, el clic derecho sobre el maniquí (a 280 px) no lo vuelve a fijar; (b) con **Sombra Araña**, mantener la tecla y dar la orden con clic derecho quita el autoapuntado; (c) **Arco + Golpe de Suerte** depende del azar (Golpe de Suerte puede envenenarte y matar al personaje). ¿(a) y (b) son el comportamiento que quieres? **Resuelta (27/11):** (a) los lobos habían matado al maniquí (no se puede apuntar a algo muerto); al revivir se vuelve a fijar, lo comprueba la prueba; (b) era un fallo: con la tecla de una invocación mantenida el clic derecho ya nunca cambia el Autoapuntado; (c) el veneno ya no mata a un personaje: lo deja a 1 de vida.

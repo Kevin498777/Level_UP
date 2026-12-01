@@ -21,6 +21,7 @@ from limite_mundo import LIMITE as LIMITE_MUNDO, BORDE_LIBRE
 from diseno_mapa import Diseno
 import fauna as FAUNA
 import facciones as FC
+import semihumanos as SH
 from fauna import SistemaFauna
 from spawn import Casa, RADIO_JARDIN
 from vendedores import SistemaVendedores, dibujar_tienda, rect_tienda, todos_al_maximo
@@ -1950,13 +1951,17 @@ def iniciar_mundo(config):
 
     fondo = FondoPorTrozos(dibujo_del_fondo(casa, charcos, vegetacion, ctx.obstaculos))
 
-    # NPC (Fase 4): humanos con su rejilla de paso y su cola de rutas
-    poblacion = None
+    # NPC (Fases 4 y 6): una poblacion por raza, con la rejilla de paso y la cola de rutas comunes
+    poblaciones = []
     if config.get("npc", NPC_ACTIVOS):
         ctx.rejilla_paso = cargar_rejilla_paso(config.get("mapa", MAPA_POR_DEFECTO), charcos, vegetacion, rocas)
         ctx.cola_rutas = ColaRutas(ctx.rejilla_paso)
-        poblacion = PoblacionHumanos(ctx, datos_mapa.get("aparicion", {}).get("Humanos", []),
-                                     random.Random(config.get("semilla_npc")))
+        aparicion = datos_mapa.get("aparicion", {})
+        semilla_npc = config.get("semilla_npc")
+        poblaciones.append(PoblacionHumanos(ctx, aparicion.get("Humanos", []), random.Random(semilla_npc)))
+        poblaciones.append(PoblacionHumanos(
+            ctx, aparicion.get("Semihumanos", []), random.Random(None if semilla_npc is None else semilla_npc + 1),
+            cantidad=SH.SEMIHUMANOS_CANTIDAD, crear=SH.crear_por_indice, reaparicion=SH.REAPARICION))
 
     # Capa oscura para simular la poca visibilidad dentro de un arbusto
     capa_oscura = pygame.Surface((mundo_w, mundo_h), pygame.SRCALPHA)
@@ -2553,20 +2558,21 @@ def iniciar_mundo(config):
             ctx.actualizar_paso()
             actualizar_otros_combatientes(ctx, dt, jugador, zona_activa(vista_camara()))
             for caido in retirar_combatientes_muertos(ctx):
-                # Un humano muerto por el jugador (o sus sombras): XP, monedas y +10 de "asesino"
-                if (getattr(caido, "raza", None) == "Humanos" and getattr(caido, "ultimo_golpe_jugador", False)
+                # Un NPC muerto por el jugador (o sus sombras): XP y monedas; si es humano, +10 de "asesino"
+                if (getattr(caido, "raza", None) is not None and getattr(caido, "ultimo_golpe_jugador", False)
                         and es_del_jugador(getattr(caido, "ultimo_agresor", None), jugador)):
                     xp_h, monedas_h = recompensa_por_humano(caido)
                     niveles = jugador.ganar_xp(xp_h)
                     jugador.monedas += monedas_h
-                    jugador.asesino += ASESINO_POR_HUMANO
+                    if caido.raza == FC.HUMANOS:
+                        jugador.asesino += ASESINO_POR_HUMANO
                     textos_flotantes.append([f"+{xp_h:g} XP  +{monedas_h} monedas", COLOR_XP, pygame.Vector2(jugador.posicion), 0.0])
                     if niveles:
                         textos_flotantes.append([f"NIVEL {jugador.nivel}  +{niveles * MONEDAS_POR_NIVEL} monedas", COLOR_XP_MAX,
                                                  jugador.posicion - pygame.Vector2(0, 32), 0.0])
-                if poblacion is not None:
+                for poblacion in poblaciones:
                     poblacion.murio(caido)
-            if poblacion is not None:
+            for poblacion in poblaciones:
                 poblacion.actualizar(dt)
             # NPC que se simulan y se ven (los resumidos estan lejos: ni chocan ni se dibujan)
             npc_cerca = [c for c in ctx.combatientes if c.modo != "resumido"]
@@ -2838,10 +2844,11 @@ def iniciar_mundo(config):
             if maniqui.vivo:
                 objetivos_b.append(("M", (230, 120, 120), pygame.Vector2(maniqui.posicion)))
             objetivos_b.extend(vendedores.brujula())
-            humanos_b = [c for c in ctx.combatientes if getattr(c, "raza", None) == "Humanos"]
-            if humanos_b:
-                cercano_h = min(humanos_b, key=lambda c: (c.posicion - jugador.posicion).length_squared())
-                objetivos_b.append(("H", (214, 176, 120), pygame.Vector2(cercano_h.posicion)))
+            for raza_b, letra_b, color_rb in ((FC.HUMANOS, "H", (214, 176, 120)), (FC.SEMIHUMANOS, "S", (150, 120, 100))):
+                de_raza = [c for c in ctx.combatientes if getattr(c, "raza", None) == raza_b]
+                if de_raza:
+                    cercano_h = min(de_raza, key=lambda c: (c.posicion - jugador.posicion).length_squared())
+                    objetivos_b.append((letra_b, color_rb, pygame.Vector2(cercano_h.posicion)))
             fuente_b = fuentes["mini"]
             for etiqueta_b, color_b, pos_b in objetivos_b:
                 d_b = pos_b - jugador.posicion

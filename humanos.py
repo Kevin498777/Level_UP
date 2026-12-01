@@ -47,10 +47,13 @@ def crear_humano(indice, punto, rng):
 
 
 class PoblacionHumanos:
-    """Mantiene a los humanos en el mundo: los crea, los cuenta y los hace reaparecer."""
+    """Mantiene a los NPC de una raza en el mundo: los crea, los cuenta y los hace reaparecer.
+    'crear(k, punto, rng)' crea el NPC numero k (por defecto un humano); 'reaparicion' en s."""
 
-    def __init__(self, ctx, puntos, rng=None, cantidad=HUMANOS_CANTIDAD):
+    def __init__(self, ctx, puntos, rng=None, cantidad=HUMANOS_CANTIDAD, crear=None, reaparicion=REAPARICION):
         self.ctx = ctx
+        self.crear = crear or crear_humano
+        self.reaparicion = reaparicion
         self.rng = rng or random.Random()
         self.puntos = [pygame.Vector2(p) for p in puntos] or [pygame.Vector2(ctx.limite.centro)]
         self.cerebros = {}              # indice -> cerebro (recuerda lo que le mato entre vidas)
@@ -61,7 +64,7 @@ class PoblacionHumanos:
             self._nacer(k, self.puntos[k % len(self.puntos)])
 
     def _nacer(self, k, punto):
-        humano = crear_humano(k, punto, self.rng)
+        humano = self.crear(k, punto, self.rng)
         cerebro = self.cerebros.get(k)
         if cerebro is None:
             cerebro = CerebroBot(Navegador(self.ctx.cola_rutas), random.Random(self.rng.random()), odio=False)
@@ -84,7 +87,7 @@ class PoblacionHumanos:
             cerebro.recordar_muerte(asesino)
         self._temidos[k] = dict(cerebro.temidos)
         del self.vivos[k]
-        self.esperas[k] = REAPARICION
+        self.esperas[k] = self.reaparicion
 
     def actualizar(self, dt):
         for k in list(self.esperas):
@@ -95,5 +98,5 @@ class PoblacionHumanos:
 
 
 def recompensa_por_humano(humano):
-    """(XP, monedas) que gana el jugador al matar a un humano."""
+    """(XP, monedas) que gana el jugador al matar a un humano (y a cualquier otro NPC de raza)."""
     return XP_POR_NIVEL_HUMANO * humano.nivel, MONEDAS_BASE_HUMANO + humano.nivel

@@ -10,6 +10,8 @@ El bot caza aunque la presa este por encima de su nivel: se mide si gana, no si 
 Uso (desde la carpeta del proyecto):
     python -B pruebas/duelos_npc.py                  16 duelos por especie y nivel (~8 min)
     python -B pruebas/duelos_npc.py --n 40           mas duelos
+    python -B pruebas/duelos_npc.py --npc oso        un semihumano (lobo, conejo, oso, cocodrilo) en vez de un humano
+    python -B pruebas/duelos_npc.py --especies Jabali,LoboSolitario --niveles 1,5,10
 """
 import collections
 import os
@@ -31,6 +33,7 @@ import mapa
 import fauna as F
 import cerebro as CB
 import humanos as HU
+import semihumanos as SH
 from navegacion import ColaRutas, Navegador
 from personaje import Personaje
 from spawn import Casa
@@ -71,9 +74,9 @@ def lugar_libre(ctx, charcos, rng):
             return pygame.Vector2(p)
 
 
-def duelo(ctx, charcos, jugador, especie, nivel, rng):
+def duelo(ctx, charcos, jugador, especie, nivel, rng, tipo=None):
     base = lugar_libre(ctx, charcos, rng)
-    h = HU.crear_humano(0, base, rng)
+    h = SH.crear_semihumano(tipo, base, rng) if tipo else HU.crear_humano(0, base, rng)
     cb = CB.CerebroBot(Navegador(ctx.cola_rutas), random.Random(rng.random()))
     for _ in range(nivel - 1):
         h.subir_nivel()
@@ -103,16 +106,20 @@ def duelo(ctx, charcos, jugador, especie, nivel, rng):
 def main():
     args = sys.argv[1:]
     n = int(args[args.index("--n") + 1]) if "--n" in args else 16
+    tipo = args[args.index("--npc") + 1] if "--npc" in args else None
+    especies = args[args.index("--especies") + 1].split(",") if "--especies" in args else list(ESPECIES)
+    niveles = [int(x) for x in args[args.index("--niveles") + 1].split(",")] if "--niveles" in args else NIVELES
     ctx, charcos = preparar()
     jugador = Personaje("Lejos", -99999, -99999, 1, 1, 30, 2, 100, 0, (0, 0, 255), [], None)
     jugador.inspector = True
     t0 = time.perf_counter()
-    for especie in ESPECIES:
-        for nivel in NIVELES:
+    print("NPC:", "semihumano " + tipo if tipo else "humano")
+    for especie in especies:
+        for nivel in niveles:
             rng = random.Random(sum(map(ord, especie)) * 100 + nivel)     # repetible
             cerca, lejos = collections.Counter(), collections.Counter()
             for _ in range(n):
-                res, a_distancia = duelo(ctx, charcos, jugador, especie, nivel, rng)
+                res, a_distancia = duelo(ctx, charcos, jugador, especie, nivel, rng, tipo)
                 (lejos if a_distancia else cerca)[res] += 1
             print("%-13s nv%-2d  cuerpo a cuerpo %-34s a distancia %s" % (especie, nivel, dict(cerca), dict(lejos)),
                   flush=True)
