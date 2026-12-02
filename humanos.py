@@ -48,11 +48,16 @@ def crear_humano(indice, punto, rng):
 
 class PoblacionHumanos:
     """Mantiene a los NPC de una raza en el mundo: los crea, los cuenta y los hace reaparecer.
-    'crear(k, punto, rng)' crea el NPC numero k (por defecto un humano); 'reaparicion' en s."""
+    'crear(k, punto, rng)' crea el NPC numero k (por defecto un humano); 'reaparicion' en s;
+    'clase_cerebro' (por defecto CerebroBot); 'elegir_punto(k, rng)' (opcional) decide donde nace,
+    en vez de los puntos de aparicion."""
 
-    def __init__(self, ctx, puntos, rng=None, cantidad=HUMANOS_CANTIDAD, crear=None, reaparicion=REAPARICION):
+    def __init__(self, ctx, puntos, rng=None, cantidad=HUMANOS_CANTIDAD, crear=None, reaparicion=REAPARICION,
+                 clase_cerebro=None, elegir_punto=None):
         self.ctx = ctx
         self.crear = crear or crear_humano
+        self.clase_cerebro = clase_cerebro or CerebroBot
+        self.elegir_punto = elegir_punto
         self.reaparicion = reaparicion
         self.rng = rng or random.Random()
         self.puntos = [pygame.Vector2(p) for p in puntos] or [pygame.Vector2(ctx.limite.centro)]
@@ -61,13 +66,13 @@ class PoblacionHumanos:
         self.vivos = {}                 # indice -> personaje
         self._temidos = {}              # indice -> especies que le mataron (se conserva al reaparecer)
         for k in range(cantidad):
-            self._nacer(k, self.puntos[k % len(self.puntos)])
+            self._nacer(k, self.elegir_punto(k, self.rng) if self.elegir_punto else self.puntos[k % len(self.puntos)])
 
     def _nacer(self, k, punto):
         humano = self.crear(k, punto, self.rng)
         cerebro = self.cerebros.get(k)
         if cerebro is None:
-            cerebro = CerebroBot(Navegador(self.ctx.cola_rutas), random.Random(self.rng.random()), odio=False)
+            cerebro = self.clase_cerebro(Navegador(self.ctx.cola_rutas), random.Random(self.rng.random()), odio=False)
             self.cerebros[k] = cerebro
         else:
             cerebro.__init__(Navegador(self.ctx.cola_rutas), cerebro.rng, odio=False)   # otra vida, otro estilo
@@ -94,7 +99,7 @@ class PoblacionHumanos:
             self.esperas[k] -= dt
             if self.esperas[k] <= 0:
                 del self.esperas[k]
-                self._nacer(k, self.rng.choice(self.puntos))
+                self._nacer(k, self.elegir_punto(k, self.rng) if self.elegir_punto else self.rng.choice(self.puntos))
 
 
 def recompensa_por_humano(humano):

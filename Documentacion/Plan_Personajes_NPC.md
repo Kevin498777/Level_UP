@@ -380,6 +380,15 @@ Comunes: habilidades **al azar y fijas** (no las cambian), **nivel máximo 20**,
 - Solo atacan animales hostiles.
 - **El 80 % aparece en bosques** y se esconde entre arbustos (usa el sistema de "oculto" de la Fase 1).
 
+#### Resultado 6.2 (01/12/2026)
+- **`elfos.py`**: `crear_elfo` (Arco, estadísticas del plan, nivel máximo 30), `elegir_punto` (el 80 % nace en el centro de un arbusto de bosque —130 posibles en el mapa principal—, el resto en sus 4 puntos del sur) y `CerebroElfo`, el cerebro de siempre con los arbustos:
+  - **Explorando** va a menudo (60 %) a esconderse en un arbusto a 1500 px como mucho y espera dentro de 15 a 40 s.
+  - **Emboscada** (decidido el 01/12, a falta de tu respuesta: atacan desde el arbusto): escondido solo va a por lo que se pone a 280 px y le dispara con el arco cargado al máximo sin salir.
+  - **Huyendo** corre al arbusto más cercano (600 px) y se queda dentro: los animales no lo ven.
+  - Solo cazan animales hostiles (ya en la Fase 5). La hierba venenosa no les sirve de escondite.
+- **Balance:** con los valores del plan ganan el 78 % de los duelos contra el lobo solitario (niveles 1-15; los semihumanos 61-96 %, el humano 56 %): no hizo falta tocarlos. Contra el jabalí no se mide porque no lo cazan.
+- **Pruebas:** `test_elfos.py` (estadísticas, nivel 30, 79 % de 2000 nacimientos en bosque, ocultos al nacer, se esconden explorando y esperan, emboscada a 230 px sin salir del arbusto, no salen a por presas lejanas escondidos, huyen a un arbusto). `duelos_npc.py --npc elfo`.
+
 ### 5.3 Enanos (4)
 - **Espada Larga o Mandoble**; habilidades al azar y fijas; vida 120 · fuerza 4 · velocidad 1 · cadencia +0 · energía 50 · escudos 30.
 - **Nivel máximo 30**.
@@ -461,7 +470,7 @@ Si una fase se pasa del presupuesto: primero se optimiza (rejillas, pensar menos
 7. **Tiempo de reaparición** de los NPC (los vendedores tardan 5 min). *(Humanos, Fase 4: 5 min, al nivel 1, en uno de sus puntos de aparición.)*
 8. **¿Los NPC atacan a tus invocaciones y anillos de sombra?** ¿Y al maniquí, a los vendedores y a tu tumba? *(Resuelto el 01/12: a tus sombras solo si les atacan; al maniquí, a los vendedores y a la tumba nunca.)*
 9. **Guardián "se defiende":** ¿cuánto tiempo te persigue después de un golpe? Con 999 de vida y escudos, ¿se puede matar (y qué da)?
-10. **Elfos ocultos:** dentro de un arbusto, ¿atacan desde ahí (emboscada) o solo se esconden para huir?
+10. **Elfos ocultos:** dentro de un arbusto, ¿atacan desde ahí (emboscada) o solo se esconden para huir? *(01/12: las dos cosas; emboscan a 280 px y huyen a los arbustos. Si prefieres solo una, se cambia en `elfos.py`.)*
 11. **Semihumano cocodrilo:** ¿aparece cerca de lagos? *(Por ahora no: los 4 semihumanos salen en sus puntos del mapa, al este.)*
 12. **Odio "hacia semihumanos"** de elfos y enanos: ¿vale igual para los 4 tipos? *(Resuelto el 01/12: sí, igual para los 4.)*
 13. **ShadowGOD:** características exactas (zoom máximo, desplazamiento rápido o teletransporte, ver zonas y puntos de aparición, ser invisible o invulnerable, mover la cámara sin el personaje…). *(Resuelta el 27/11: sin daño, invisible, lo atraviesa todo, teletransporte al clic, zoom con rueda / + − / botones y capas con un botón. Hecho en la Fase 2.)*

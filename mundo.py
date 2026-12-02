@@ -22,6 +22,7 @@ from diseno_mapa import Diseno
 import fauna as FAUNA
 import facciones as FC
 import semihumanos as SH
+import elfos as EL
 from fauna import SistemaFauna
 from spawn import Casa, RADIO_JARDIN
 from vendedores import SistemaVendedores, dibujar_tienda, rect_tienda, todos_al_maximo
@@ -1962,6 +1963,10 @@ def iniciar_mundo(config):
         poblaciones.append(PoblacionHumanos(
             ctx, aparicion.get("Semihumanos", []), random.Random(None if semilla_npc is None else semilla_npc + 1),
             cantidad=SH.SEMIHUMANOS_CANTIDAD, crear=SH.crear_por_indice, reaparicion=SH.REAPARICION))
+        poblaciones.append(PoblacionHumanos(
+            ctx, aparicion.get("Elfos", []), random.Random(None if semilla_npc is None else semilla_npc + 2),
+            cantidad=EL.ELFOS_CANTIDAD, crear=EL.crear_elfo, reaparicion=EL.REAPARICION,
+            clase_cerebro=EL.CerebroElfo, elegir_punto=EL.elegir_punto(vegetacion, aparicion.get("Elfos", []))))
 
     # Capa oscura para simular la poca visibilidad dentro de un arbusto
     capa_oscura = pygame.Surface((mundo_w, mundo_h), pygame.SRCALPHA)
@@ -2844,7 +2849,8 @@ def iniciar_mundo(config):
             if maniqui.vivo:
                 objetivos_b.append(("M", (230, 120, 120), pygame.Vector2(maniqui.posicion)))
             objetivos_b.extend(vendedores.brujula())
-            for raza_b, letra_b, color_rb in ((FC.HUMANOS, "H", (214, 176, 120)), (FC.SEMIHUMANOS, "S", (150, 120, 100))):
+            for raza_b, letra_b, color_rb in ((FC.HUMANOS, "H", (214, 176, 120)), (FC.SEMIHUMANOS, "S", (150, 120, 100)),
+                                               (FC.ELFOS, "E", EL.COLOR_ELFO)):
                 de_raza = [c for c in ctx.combatientes if getattr(c, "raza", None) == raza_b]
                 if de_raza:
                     cercano_h = min(de_raza, key=lambda c: (c.posicion - jugador.posicion).length_squared())

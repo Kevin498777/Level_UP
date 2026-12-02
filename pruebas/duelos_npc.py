@@ -10,7 +10,7 @@ El bot caza aunque la presa este por encima de su nivel: se mide si gana, no si 
 Uso (desde la carpeta del proyecto):
     python -B pruebas/duelos_npc.py                  16 duelos por especie y nivel (~8 min)
     python -B pruebas/duelos_npc.py --n 40           mas duelos
-    python -B pruebas/duelos_npc.py --npc oso        un semihumano (lobo, conejo, oso, cocodrilo) en vez de un humano
+    python -B pruebas/duelos_npc.py --npc oso        un semihumano (lobo, conejo, oso, cocodrilo) o "elfo" en vez de un humano
     python -B pruebas/duelos_npc.py --especies Jabali,LoboSolitario --niveles 1,5,10
 """
 import collections
@@ -34,6 +34,7 @@ import fauna as F
 import cerebro as CB
 import humanos as HU
 import semihumanos as SH
+import elfos as EL
 from navegacion import ColaRutas, Navegador
 from personaje import Personaje
 from spawn import Casa
@@ -76,8 +77,12 @@ def lugar_libre(ctx, charcos, rng):
 
 def duelo(ctx, charcos, jugador, especie, nivel, rng, tipo=None):
     base = lugar_libre(ctx, charcos, rng)
-    h = SH.crear_semihumano(tipo, base, rng) if tipo else HU.crear_humano(0, base, rng)
-    cb = CB.CerebroBot(Navegador(ctx.cola_rutas), random.Random(rng.random()))
+    if tipo == "elfo":
+        h = EL.crear_elfo(0, base, rng)
+    else:
+        h = SH.crear_semihumano(tipo, base, rng) if tipo else HU.crear_humano(0, base, rng)
+    clase = EL.CerebroElfo if tipo == "elfo" else CB.CerebroBot
+    cb = clase(Navegador(ctx.cola_rutas), random.Random(rng.random()))
     for _ in range(nivel - 1):
         h.subir_nivel()
     cb._gastar_puntos(h)
@@ -113,7 +118,7 @@ def main():
     jugador = Personaje("Lejos", -99999, -99999, 1, 1, 30, 2, 100, 0, (0, 0, 255), [], None)
     jugador.inspector = True
     t0 = time.perf_counter()
-    print("NPC:", "semihumano " + tipo if tipo else "humano")
+    print("NPC:", tipo or "humano")
     for especie in especies:
         for nivel in niveles:
             rng = random.Random(sum(map(ord, especie)) * 100 + nivel)     # repetible
