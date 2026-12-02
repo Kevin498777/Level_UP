@@ -4,9 +4,10 @@ habilita el Gacha mejorado, que cuesta COSTO_TIRADA_MEJORADO (20). El premio se 
 (la ruleta del inventario solo lo muestra: cerrar el inventario o que te ataquen no hace perder nada).
 
 Probabilidades (regla proporcional, ver probabilidades()):
-- "Nada" vale siempre PROB_NADA (15 %).
-- Una categoria agotada (ya tienes todo lo que puede dar) vale PROB_AGOTADA (5 %) y devuelve
-  DEVOLUCION (10) monedas.
+- "Nada" vale siempre PROB_NADA (15 %) y da un Anillo roto (sin efecto; el vendedor lo compra
+  por 10 monedas).
+- Una categoria agotada (ya tienes todo lo que puede dar) vale PROB_AGOTADA (5 %) y tambien da un
+  Anillo roto (antes devolvia 10 monedas).
 - El resto se reparte entre las categorias con premios segun PESOS_BASE.
 - Desde NIVEL_POTENCIADAS (20) aparece la Habilidad potenciada; con todas las habilidades
   normales conseguidas, ocupa el sitio de "Habilidad".
@@ -22,18 +23,20 @@ import talismanes as TL
 
 COSTO_TIRADA = 15                        # Gacha normal
 COSTO_TIRADA_MEJORADO = 20               # Gacha mejorado (desde NIVEL_POTENCIADAS, con potenciadas)
-DEVOLUCION = TL.DEVOLUCION_REPETIDO      # 10 monedas (siempre menos que la tirada)
 
 HERRAMIENTA, HABILIDAD, ANILLO, TOTEM, POTENCIADA, NADA = ("herramienta", "habilidad", "anillo", "totem",
                                                            "potenciada", "nada")
+CAMPAMENTO = "campamento"
+ROTO = "roto"                            # id del premio de "Nada" y de las categorias agotadas
 # Peso de cada categoria cuando todavia tiene premios (se reparten lo que no es "Nada" ni agotado)
-PESOS_BASE = {HERRAMIENTA: 22, HABILIDAD: 13, ANILLO: 41, TOTEM: 9, POTENCIADA: 20}
+PESOS_BASE = {HERRAMIENTA: 22, HABILIDAD: 13, ANILLO: 41, TOTEM: 9, CAMPAMENTO: 6, POTENCIADA: 20}
 PROB_NADA = 0.15                 # fija
 PROB_AGOTADA = 0.05              # fija para cada categoria que ya no puede darte nada nuevo
 NIVEL_POTENCIADAS = 20           # nivel del personaje que desbloquea las habilidades potenciadas
 GARANTIA_LEGENDARIO = 90         # tirada en la que el legendario sale seguro (si aun puede subir)
 NOMBRE_CATEGORIA = {HERRAMIENTA: "Herramienta", HABILIDAD: "Habilidad", ANILLO: "Anillo",
-                    TOTEM: "Tótem de vida", POTENCIADA: "Potenciada", NADA: "Nada"}
+                    TOTEM: "Tótem de vida", CAMPAMENTO: "Campamento rápido", POTENCIADA: "Potenciada",
+                    NADA: "Anillo roto"}
 
 COLOR_HERRAMIENTA = (255, 200, 120)
 COLOR_HABILIDAD = (130, 190, 255)
@@ -66,7 +69,7 @@ def potenciadas_disponibles(jugador):
 def categorias_activas(jugador):
     """Categorias que existen para este jugador. Desde NIVEL_POTENCIADAS aparece la potenciada;
     si ademas ya tiene todas las habilidades normales, la potenciada ocupa su sitio."""
-    cats = [HERRAMIENTA, HABILIDAD, ANILLO, TOTEM]
+    cats = [HERRAMIENTA, HABILIDAD, ANILLO, TOTEM, CAMPAMENTO]
     if gacha_mejorado(jugador):
         if not jugador.habilidades_faltantes():
             cats[cats.index(HABILIDAD)] = POTENCIADA
@@ -84,6 +87,8 @@ def categoria_agotada(jugador, cat):
         return not anillos_disponibles(jugador)
     if cat == TOTEM:
         return jugador.talismanes.totems >= TL.TOTEM_MAX
+    if cat == CAMPAMENTO:
+        return jugador.talismanes.campamentos >= TL.CAMPAMENTO_MAX
     if cat == POTENCIADA:
         return not potenciadas_disponibles(jugador)
     return False
@@ -137,7 +142,7 @@ def tiradas_para_garantia(jugador):
 # ---------------------------------------------------------------- Premios
 def _nuevo_resultado(categoria):
     return {"categoria": categoria, "id": None, "texto": "", "color": COLOR_NADA, "rareza": None,
-            "devolucion": 0, "agotada": False, "garantia": False}
+            "agotada": False, "garantia": False}
 
 
 def _dar_anillo(jugador, rng, res, rareza=None):
@@ -156,30 +161,34 @@ def _dar_anillo(jugador, rng, res, rareza=None):
     jugador.recalcular_talismanes()               # por si ese anillo estaba equipado
 
 
-def _agotada(res, texto, color):
-    res.update(texto=texto, color=color, devolucion=DEVOLUCION, agotada=True)
+def _dar_roto(jugador, res, texto=None):
+    """Anillo roto: el premio de "Nada" y de lo que ya tienes al maximo (sustituye a la devolucion)."""
+    jugador.talismanes.agregar_roto()
+    aviso = f"Anillo roto (x{jugador.talismanes.anillos_rotos})"
+    res.update(categoria=NADA, id=ROTO, color=TL.COLOR_ROTO, texto=f"{texto} · {aviso}" if texto else aviso)
+
+
+def _agotada(jugador, res, texto):
+    _dar_roto(jugador, res, texto)
+    res["agotada"] = True
 
 
 def tirar_anillo(jugador, rng=random):
     """Ruleta gratis solo de anillos (orbe Gacha de la cueva del oso). Solo sortea anillos que
-    aun pueden subir; si todos estan al maximo devuelve DEVOLUCION monedas. No cuenta para la
-    garantia, pero si da el legendario la reinicia."""
+    aun pueden subir; si todos estan al maximo da un Anillo roto. No cuenta para la garantia,
+    pero si da el legendario la reinicia."""
     res = _nuevo_resultado(ANILLO)
     res["solo_anillos"] = True
     if anillos_disponibles(jugador):
         _dar_anillo(jugador, rng, res)
     else:
-        _agotada(res, "Todos los anillos al máximo", TL.COLOR_RAREZA[TL.COMUN])
-        res["categoria"] = NADA       # sin anillo concreto que dibujar (evita ANILLOS[None])
-    if res["devolucion"]:
-        jugador.monedas += res["devolucion"]
-        res["texto"] += f" · +{res['devolucion']} monedas"
+        _agotada(jugador, res, "Todos los anillos al máximo")
     return res
 
 
 def tirar(jugador, rng=random):
     """Hace una tirada. Devuelve None si no hay monedas suficientes; si no, el premio:
-    {categoria, id, texto, color, rareza, devolucion, agotada, garantia} (ya aplicado al jugador)."""
+    {categoria, id, texto, color, rareza, agotada, garantia} (ya aplicado al jugador)."""
     costo = costo_tirada(jugador)
     if jugador.monedas < costo:
         return None
@@ -195,18 +204,15 @@ def tirar(jugador, rng=random):
     categoria = _sortear(rng, probabilidades(jugador))
     res = _nuevo_resultado(categoria)
     if categoria == NADA:
-        res["texto"] = "Nada... suerte para la próxima"
+        _dar_roto(jugador, res)
     elif categoria_agotada(jugador, categoria):
-        textos = {HERRAMIENTA: ("Ya tienes todas las herramientas", COLOR_HERRAMIENTA),
-                  HABILIDAD: ("Ya tienes todas las habilidades", COLOR_HABILIDAD),
-                  ANILLO: ("Todos los anillos al máximo", TL.COLOR_RAREZA[TL.COMUN]),
-                  TOTEM: (f"Tótem de vida (ya tienes {TL.TOTEM_MAX})", TL.COLOR_TOTEM),
-                  POTENCIADA: ("Ya tienes todas las potenciadas disponibles", COLOR_POTENCIADA)}
-        _agotada(res, *textos[categoria])
-        if categoria == TOTEM:
-            res["id"] = TL.TOTEM
-        elif categoria == ANILLO:
-            res["categoria"] = NADA       # sin anillo concreto que dibujar
+        textos = {HERRAMIENTA: "Ya tienes todas las herramientas",
+                  HABILIDAD: "Ya tienes todas las habilidades",
+                  ANILLO: "Todos los anillos al máximo",
+                  TOTEM: f"Tótem de vida (ya tienes {TL.TOTEM_MAX})",
+                  CAMPAMENTO: f"Campamento rápido (ya tienes {TL.CAMPAMENTO_MAX})",
+                  POTENCIADA: "Ya tienes todas las potenciadas disponibles"}
+        _agotada(jugador, res, textos[categoria])
     elif categoria == HERRAMIENTA:
         nombre = rng.choice(jugador.herramientas_faltantes())
         jugador.agregar_herramienta(nombre)
@@ -220,6 +226,10 @@ def tirar(jugador, rng=random):
     elif categoria == TOTEM:
         jugador.talismanes.agregar_totem()
         res.update(id=TL.TOTEM, color=TL.COLOR_TOTEM, texto=f"Tótem de vida (x{jugador.talismanes.totems})")
+    elif categoria == CAMPAMENTO:
+        jugador.talismanes.agregar_campamento()
+        res.update(color=TL.COLOR_CAMPAMENTO,
+                   texto=f"Campamento rápido (x{jugador.talismanes.campamentos}) · [G] para montarlo")
     elif categoria == POTENCIADA:
         nombre = rng.choice(potenciadas_disponibles(jugador))
         jugador.potenciar_habilidad(nombre)
@@ -227,9 +237,6 @@ def tirar(jugador, rng=random):
         aviso = "" if hab.potenciada_activa else f" (súbela al Nv {hab._nivel_max_base} para usarla)"
         res.update(id=nombre, texto=f"Potenciada: {hab.POTENCIADA['nombre']} ({nombre}){aviso}", color=COLOR_POTENCIADA)
 
-    if res["devolucion"]:
-        jugador.monedas += res["devolucion"]
-        res["texto"] += f" · +{res['devolucion']} monedas"
     return res
 
 
@@ -240,7 +247,7 @@ CASILLAS_ANTES = 38            # casillas de relleno antes del premio (lo que "g
 
 
 # Proporcion de las casillas de relleno (solo visual): la de un personaje que empieza
-_PESO_VISUAL = {c: PESOS_BASE[c] for c in (HERRAMIENTA, HABILIDAD, ANILLO, TOTEM)}
+_PESO_VISUAL = {c: PESOS_BASE[c] for c in (HERRAMIENTA, HABILIDAD, ANILLO, TOTEM, CAMPAMENTO)}
 PROB_VISUAL = {c: (1.0 - PROB_NADA) * p / sum(_PESO_VISUAL.values()) for c, p in _PESO_VISUAL.items()}
 PROB_VISUAL[NADA] = PROB_NADA
 
@@ -255,8 +262,9 @@ def casilla_aleatoria(rng=random, solo_anillos=False):
                 "color": TL.COLOR_RAREZA[rareza]}
     if cat == TOTEM:
         return {"categoria": cat, "id": TL.TOTEM, "rareza": None, "color": TL.COLOR_TOTEM}
-    color = {HERRAMIENTA: COLOR_HERRAMIENTA, HABILIDAD: COLOR_HABILIDAD}.get(cat, COLOR_NADA)
-    return {"categoria": cat, "id": None, "rareza": None, "color": color}
+    color = {HERRAMIENTA: COLOR_HERRAMIENTA, HABILIDAD: COLOR_HABILIDAD, CAMPAMENTO: TL.COLOR_CAMPAMENTO,
+             NADA: TL.COLOR_ROTO}[cat]
+    return {"categoria": cat, "id": ROTO if cat == NADA else None, "rareza": None, "color": color}
 
 
 def nueva_ruleta(resultado, tiempo, rng=random, solo_anillos=False):
@@ -286,6 +294,10 @@ def dibujar_icono(pantalla, casilla, centro, radio, tiempo=0.0):
         TL.dibujar_anillo(pantalla, centro, radio, casilla["id"], tiempo)
     elif cat == TOTEM:
         TL.dibujar_totem(pantalla, centro, radio)
+    elif cat == CAMPAMENTO:
+        TL.dibujar_campamento(pantalla, centro, radio)
+    elif casilla.get("id") == ROTO:
+        TL.dibujar_anillo_roto(pantalla, centro, radio)
     elif cat == HERRAMIENTA:
         # espada en diagonal
         hoja_a = (cx - radio * 0.7, cy + radio * 0.7)

@@ -7,6 +7,9 @@ Talismanes: anillos y Tótem de vida (fase 1 del sistema de Gacha).
 - El Tótem de vida se acumula (hasta 5) y ocupa UN hueco con toda su pila. Si mueres con él
   equipado, gastas uno, vuelves al centro y no pierdes nada.
 - Todo esto se pierde al morir sin tótem (vive dentro del Personaje).
+- Objetos sin hueco (01/12/2026): el Campamento rápido (se acumula hasta 5; [G] lo monta y en
+  él se duerme de noche) y el Anillo roto (sin efecto, sin tope; lo da el Gacha en vez de
+  "Nada" o de un premio repetido al máximo y el vendedor lo compra por 10 monedas).
 """
 import math
 import pygame
@@ -21,7 +24,7 @@ PROB_RAREZA = {COMUN: 0.60, ESPECIAL: 0.30, EPICO: 0.09, LEGENDARIO: 0.01}
 MAX_EQUIPADOS_RAREZA = {LEGENDARIO: 1, EPICO: 2}
 
 HUECOS = 3                       # huecos de equipamiento (anillos y tótem)
-DEVOLUCION_REPETIDO = 10         # monedas que devuelve un premio agotado (menos que la tirada: sin monedas infinitas)
+PRECIO_ANILLO_ROTO = 10          # monedas que da el vendedor por cada anillo roto (menos que la tirada)
 
 # ---------------------------------------------------------------- Colores de cada anillo
 BLANCO = (238, 238, 242)
@@ -62,11 +65,36 @@ POTENCIADOR_MAGICO = (0.03, 0.20)      # +% al daño mágico
 RECARGA_NIVEL_MAX = 5
 RECARGA_REDUCCION = (0.04, 0.20)       # -% a la recarga de las habilidades (tope: el del nv5)
 SACRIFICIO_NIVEL_MAX = 3
-SACRIFICIO_VIDA = 0.50                 # -50 % de la vida máxima (después de todos los bonus)
-SACRIFICIO_DEFENSA = (10, 20)          # escudo físico y mágico máximos
-SACRIFICIO_VELOCIDAD = (0.03, 0.08)
-SACRIFICIO_DANO = (0.03, 0.10)         # daño del arma
-SACRIFICIO_MAGICO = (0.03, 0.10)       # daño mágico
+# Rebalance del 01/12/2026: valores por nivel (1, 2, 3), no lineales
+SACRIFICIO_VIDA = (0.30, 0.50, 0.80)   # -% de la vida máxima (después de todos los bonus)
+SACRIFICIO_DEFENSA = (10, 20, 40)      # escudo físico y mágico máximos
+SACRIFICIO_VELOCIDAD = (0.03, 0.06, 0.18)
+SACRIFICIO_DANO = (0.03, 0.06, 0.18)   # daño del arma
+SACRIFICIO_MAGICO = (0.03, 0.06, 0.18) # daño mágico
+SACRIFICIO_CADENCIA = (0.1, 0.2, 0.3)  # golpes/s
+SACRIFICIO_REGEN = ((0.1, 2.0), (0.2, 2.0), (0.3, 1.0))   # (vida, cada cuántos s)
+# Anillos del 01/12/2026. Pares = (valor en nivel 1, valor en nivel máximo), lineales.
+SOBRECARGA_NIVEL_MAX = 5
+SOBRECARGA_DANO = (10.0, 30.0)         # daño mágico de la onda al perder el escudo mágico
+SOBRECARGA_RADIO = 160                 # px alrededor del personaje
+SOBRECARGA_EMPUJE = 20                 # puntos de empuje a cada enemigo alcanzado
+SOBRECARGA_DURACION_ONDA = 0.35        # s que se ve el anillo de la onda (solo visual)
+FANTASMA_NIVEL_MAX = 5
+FANTASMA_TRANSPARENCIA = (0.10, 0.50)  # solo visual: los enemigos te siguen detectando
+ACUATICA_NIVEL_MAX = 6
+ACUATICA_VELOCIDAD = (0.05, 0.30)      # +% de velocidad en el agua (sin el -50 % del agua)
+ACUATICA_DEBUFF_PROFUNDA = 0.30        # en la zona profunda el -80 % pasa a -30 %
+CONCENTRACION_NIVEL_MAX = 4
+CONCENTRACION_AGUA = (3.0, 6.0)        # x regeneración de energía en agua (sustituye al x2)
+CONCENTRACION_PROFUNDA = (6.0, 8.0)    # x en la zona profunda (sustituye al x4)
+CONCENTRACION_DEBUFF_AGUA = 0.60       # -60 % de velocidad en agua (sustituye al -50 %)
+CONCENTRACION_DEBUFF_PROFUNDA = 0.90   # -90 % en la zona profunda (sustituye al -80 %)
+CABALLERO_NIVEL_MAX = 5
+CABALLERO_VELOCIDAD = (0.01, 0.05)     # +% de velocidad de noche (y la noche no te oscurece)
+RETIRADA_UMBRAL = 0.10                 # se activa por debajo del 10 % de la vida máxima
+RETIRADA_VELOCIDAD = 0.90              # +90 % de velocidad
+RETIRADA_DURACION = 5.0                # s
+RETIRADA_RECARGA = 100.0               # s de espera después de terminar
 DEFENSA_MAXIMA = 20                    # especiales: +20 de escudo repartido en 7 niveles
 DEFENSA_NIVEL_MAX = 7
 REGEN_ESCUDO_ANILLO = 0.10             # +10 % fijo a la regeneración de ese escudo
@@ -86,6 +114,9 @@ AGRESION_MEMORIA = 6.0                 # s que la sombra recuerda a quien te ata
 TOTEM = "totem_vida"
 TOTEM_MAX = 5
 COLOR_TOTEM = (90, 200, 120)
+CAMPAMENTO_MAX = 5                     # campamentos rápidos acumulables
+COLOR_CAMPAMENTO = (225, 150, 70)
+COLOR_ROTO = (128, 124, 120)
 
 
 def _lineal(par, n, n_max=SOMBRA_NIVEL_MAX, decimales=2):
@@ -132,11 +163,23 @@ def _efecto_recarga(n): return {"recarga_pct": _lineal(RECARGA_REDUCCION, n, REC
 
 
 def _efecto_sacrificio(n):
-    defensa = _lineal(SACRIFICIO_DEFENSA, n, SACRIFICIO_NIVEL_MAX)
-    return {"vida_factor": SACRIFICIO_VIDA, "escudo": defensa, "escudo_magico": defensa,
-            "velocidad_pct": _lineal(SACRIFICIO_VELOCIDAD, n, SACRIFICIO_NIVEL_MAX, 4),
-            "dano_pct": _lineal(SACRIFICIO_DANO, n, SACRIFICIO_NIVEL_MAX, 4),
-            "magico_pct": _lineal(SACRIFICIO_MAGICO, n, SACRIFICIO_NIVEL_MAX, 4)}
+    i = n - 1
+    return {"vida_factor": SACRIFICIO_VIDA[i], "escudo": SACRIFICIO_DEFENSA[i], "escudo_magico": SACRIFICIO_DEFENSA[i],
+            "velocidad_pct": SACRIFICIO_VELOCIDAD[i], "dano_pct": SACRIFICIO_DANO[i],
+            "magico_pct": SACRIFICIO_MAGICO[i], "cadencia": SACRIFICIO_CADENCIA[i],
+            "regen_vida": SACRIFICIO_REGEN[i]}
+
+
+def _efecto_sobrecarga(n): return {"sobrecarga": _lineal(SOBRECARGA_DANO, n, SOBRECARGA_NIVEL_MAX)}
+def _efecto_fantasma(n): return {"transparencia": _lineal(FANTASMA_TRANSPARENCIA, n, FANTASMA_NIVEL_MAX, 4)}
+def _efecto_acuatica(n): return {"agua_pct": _lineal(ACUATICA_VELOCIDAD, n, ACUATICA_NIVEL_MAX, 4)}
+def _efecto_caballero(n): return {"noche_pct": _lineal(CABALLERO_VELOCIDAD, n, CABALLERO_NIVEL_MAX, 4)}
+def _efecto_retirada(n): return {"retirada": 1}
+
+
+def _efecto_concentracion(n):
+    return {"concentracion": (_lineal(CONCENTRACION_AGUA, n, CONCENTRACION_NIVEL_MAX),
+                              _lineal(CONCENTRACION_PROFUNDA, n, CONCENTRACION_NIVEL_MAX))}
 
 
 def durabilidad_max_regen_vital(n):
@@ -181,9 +224,41 @@ def _txt_recarga(n): return f"-{_pct(_efecto_recarga(n)['recarga_pct'])} de reca
 
 def _txt_sacrificio(n):
     e = _efecto_sacrificio(n)
-    return (f"-{_pct(SACRIFICIO_VIDA)} de vida máxima · +{e['escudo']:g} de escudo físico y mágico · "
+    vida, cada = e["regen_vida"]
+    return (f"-{_pct(e['vida_factor'])} de vida máxima · +{e['escudo']:g} de escudo físico y mágico · "
             f"+{_pct(e['velocidad_pct'])} de velocidad · +{_pct(e['dano_pct'])} de daño del arma · "
-            f"+{_pct(e['magico_pct'])} de daño mágico")
+            f"+{_pct(e['magico_pct'])} de daño mágico · +{e['cadencia']:g} golpes/s · "
+            f"+{vida:g} de vida cada {cada:g} s")
+
+
+def _txt_sobrecarga(n):
+    return (f"Al perder el escudo mágico suelta una onda de {_efecto_sobrecarga(n)['sobrecarga']:g} de daño mágico "
+            f"que empuja a los enemigos a {SOBRECARGA_RADIO} px")
+
+
+def _txt_fantasma(n):
+    return (f"Te vuelves transparente un {_pct(_efecto_fantasma(n)['transparencia'])} "
+            f"(no es invisibilidad: los enemigos te siguen viendo)")
+
+
+def _txt_acuatica(n):
+    return (f"Sin el -50% del agua: +{_pct(_efecto_acuatica(n)['agua_pct'])} de velocidad en ella; en la zona "
+            f"profunda -{_pct(ACUATICA_DEBUFF_PROFUNDA)} (en vez de -80%) y no te hace daño")
+
+
+def _txt_concentracion(n):
+    agua, profunda = _efecto_concentracion(n)["concentracion"]
+    return (f"Energía x{agua:g} en agua y x{profunda:g} en la zona profunda · velocidad "
+            f"-{_pct(CONCENTRACION_DEBUFF_AGUA)} en agua y -{_pct(CONCENTRACION_DEBUFF_PROFUNDA)} en la profunda")
+
+
+def _txt_caballero(n):
+    return f"De noche no se te oscurece el mapa y tienes +{_pct(_efecto_caballero(n)['noche_pct'])} de velocidad"
+
+
+def _txt_retirada(n):
+    return (f"Por debajo del {_pct(RETIRADA_UMBRAL)} de vida: +{_pct(RETIRADA_VELOCIDAD)} de velocidad "
+            f"{RETIRADA_DURACION:g} s; luego {RETIRADA_RECARGA:g} s de recarga")
 
 
 def _txt_sombra(tipo, nombre):
@@ -231,6 +306,19 @@ ANILLOS = {
                        efecto=_efecto_recarga, texto=_txt_recarga),
     "sacrificio": dict(nombre="Anillo de sacrificio", rareza=LEGENDARIO, colores=(MORADO, DORADO),
                        nivel_max=SACRIFICIO_NIVEL_MAX, efecto=_efecto_sacrificio, texto=_txt_sacrificio),
+    # Anillos del 01/12/2026
+    "fantasma":   dict(nombre="Anillo fantasma", rareza=COMUN, colores=(BLANCO, GRIS), nivel_max=FANTASMA_NIVEL_MAX,
+                       efecto=_efecto_fantasma, texto=_txt_fantasma),
+    "caballero":  dict(nombre="Anillo caballero de la noche", rareza=COMUN, colores=(AZUL_MARINO, OSCURO),
+                       nivel_max=CABALLERO_NIVEL_MAX, efecto=_efecto_caballero, texto=_txt_caballero),
+    "acuatica":   dict(nombre="Anillo de velocidad acuática", rareza=ESPECIAL, colores=(CELESTE, BLANCO),
+                       nivel_max=ACUATICA_NIVEL_MAX, efecto=_efecto_acuatica, texto=_txt_acuatica),
+    "concentracion": dict(nombre="Anillo de concentración marina", rareza=ESPECIAL, colores=(AZUL, VERDE_MENTA),
+                          nivel_max=CONCENTRACION_NIVEL_MAX, efecto=_efecto_concentracion, texto=_txt_concentracion),
+    "retirada":   dict(nombre="Anillo de retirada veloz", rareza=ESPECIAL, colores=(BLANCO, ROJO), nivel_max=1,
+                       efecto=_efecto_retirada, texto=_txt_retirada),
+    "sobrecarga": dict(nombre="Anillo de sobrecarga", rareza=EPICO, colores=(AZUL, AMARILLO),
+                       nivel_max=SOBRECARGA_NIVEL_MAX, efecto=_efecto_sobrecarga, texto=_txt_sobrecarga),
 }
 
 
@@ -341,6 +429,8 @@ class ColeccionTalismanes:
         self.totems = 0
         self.huecos = [None] * HUECOS          # id de anillo, TOTEM o None
         self.durabilidad = {}                  # id -> durabilidad actual (solo anillos con "durabilidad")
+        self.campamentos = 0                   # campamentos rápidos (sin hueco: se montan con [G])
+        self.anillos_rotos = 0                 # sin efecto ni tope: se venden al vendedor
 
     # ---- Conseguir
     def agregar_anillo(self, id_anillo):
@@ -402,6 +492,29 @@ class ColeccionTalismanes:
         self.totems += 1
         return "nuevo" if self.totems == 1 else "mas"
 
+    def agregar_campamento(self):
+        """'nuevo' / 'mas' o 'maximo' (ya tienes CAMPAMENTO_MAX)."""
+        if self.campamentos >= CAMPAMENTO_MAX:
+            return "maximo"
+        self.campamentos += 1
+        return "nuevo" if self.campamentos == 1 else "mas"
+
+    def usar_campamento(self):
+        """Gasta un campamento rápido. False si no te queda ninguno."""
+        if self.campamentos <= 0:
+            return False
+        self.campamentos -= 1
+        return True
+
+    def agregar_roto(self):
+        self.anillos_rotos += 1
+
+    def vender_rotos(self, cantidad):
+        """Quita hasta 'cantidad' anillos rotos y devuelve cuántos quitó."""
+        vendidos = max(0, min(cantidad, self.anillos_rotos))
+        self.anillos_rotos -= vendidos
+        return vendidos
+
     # ---- Equipar
     def equipados(self):
         return [h for h in self.huecos if h is not None]
@@ -457,7 +570,7 @@ class ColeccionTalismanes:
                 continue
             d = ANILLOS[h]
             for clave, valor in d["efecto"](self.anillos[h]).items():
-                if clave == "regen_vida":
+                if isinstance(valor, tuple):           # regen_vida, concentracion: no se suman
                     total[clave] = valor
                 else:
                     total[clave] = round(total.get(clave, 0) + valor, 4)
@@ -520,6 +633,31 @@ def dibujar_totem(pantalla, centro, radio):
     pygame.draw.circle(pantalla, DORADO, (cx - ancho // 5, cy - alto // 5), max(2, radio // 7))
     pygame.draw.circle(pantalla, DORADO, (cx + ancho // 5, cy - alto // 5), max(2, radio // 7))
     pygame.draw.line(pantalla, (30, 70, 40), (cx - ancho // 4, cy + alto // 8), (cx + ancho // 4, cy + alto // 8), 2)
+
+
+def dibujar_anillo_roto(pantalla, centro, radio):
+    """Anillo roto: aro gris abierto con una grieta."""
+    cx, cy = centro
+    grosor = max(3, radio // 3)
+    rect = pygame.Rect(cx - radio, cy - radio, radio * 2, radio * 2)
+    pygame.draw.arc(pantalla, (10, 12, 16), rect.move(2, 3), 0.5, math.tau - 0.3, grosor)
+    pygame.draw.arc(pantalla, COLOR_ROTO, rect, 0.5, math.tau - 0.3, grosor)
+    pygame.draw.line(pantalla, (60, 58, 56), (cx + radio // 3, cy - radio), (cx + radio // 2, cy - radio // 2), 2)
+
+
+def dibujar_campamento(pantalla, centro, radio):
+    """Campamento rápido: tienda triangular con una hoguera al lado."""
+    cx, cy = centro
+    base = cy + radio * 0.7
+    tienda = [(cx - radio, base), (cx + radio * 0.6, base), (cx - radio * 0.2, cy - radio * 0.8)]
+    pygame.draw.polygon(pantalla, COLOR_CAMPAMENTO, tienda)
+    pygame.draw.polygon(pantalla, (120, 70, 30), tienda, 2)
+    pygame.draw.polygon(pantalla, (60, 34, 16), [(cx - radio * 0.35, base), (cx - radio * 0.05, base),
+                                                 (cx - radio * 0.2, cy)])
+    fx, fy = round(cx + radio * 0.85), round(base - 3)
+    pygame.draw.line(pantalla, (110, 70, 40), (fx - 4, fy + 2), (fx + 4, fy - 1), 2)
+    pygame.draw.circle(pantalla, (255, 150, 40), (fx, fy - 3), max(2, radio // 6))
+    pygame.draw.circle(pantalla, (255, 230, 120), (fx, fy - 3), max(1, radio // 10))
 
 
 def dibujar_objeto(pantalla, centro, radio, id_obj, tiempo=0.0):

@@ -31,25 +31,27 @@ def completar(j):
         if n not in [h.nombre for h in j.coleccion_habilidades]: j.agregar_habilidad(n)
     for a, d in TL.ANILLOS.items(): j.talismanes.anillos[a] = d["nivel_max"]
     j.talismanes.totems = TL.TOTEM_MAX
+    j.talismanes.campamentos = TL.CAMPAMENTO_MAX
 
-# ---------------- 1. Gacha: devolucion fija (10 desde el ajuste posterior), sin monedas infinitas
+# ---------------- 1. Gacha: un premio repetido da un anillo roto (01/12; antes devolvia 10 monedas),
+# que el vendedor compra por menos de lo que cuesta la tirada: sin monedas infinitas
 print("--- Gacha")
-check(TL.DEVOLUCION_REPETIDO == 10 and G.DEVOLUCION == 10, "un premio repetido devuelve 10 monedas")
-check(G.DEVOLUCION < G.COSTO_TIRADA, "la devolucion (%d) es menor que la tirada (%d)" % (G.DEVOLUCION, G.COSTO_TIRADA))
+check(TL.PRECIO_ANILLO_ROTO == 10, "el anillo roto se vende por 10 monedas")
+check(TL.PRECIO_ANILLO_ROTO < G.COSTO_TIRADA, "el anillo roto (%d) vale menos que la tirada (%d)" % (TL.PRECIO_ANILLO_ROTO, G.COSTO_TIRADA))
 j = nuevo(); completar(j)
 check(not j.herramientas_faltantes() and not j.habilidades_faltantes(), "coleccion completa para la prueba")
 rng = random.Random(1); j.monedas = 10**6; tiradas = 20000
 for _ in range(tiradas): G.tirar(j, rng)
 neto = (j.monedas - 10**6) / tiradas
-# Todo conseguido: "Nada" pierde la tirada entera; el resto devuelve DEVOLUCION
-esperado = -(G.COSTO_TIRADA - G.DEVOLUCION * (1 - G.PROB_NADA))
-check(abs(neto - esperado) < 0.3, "con todo conseguido cada tirada pierde ~%.2f monedas (medido %.2f)" % (-esperado, neto))
+# Todo conseguido: cada tirada cuesta entera y da un anillo roto
+check(neto == -G.COSTO_TIRADA and j.talismanes.anillos_rotos == tiradas,
+      "con todo conseguido cada tirada pierde %d monedas y da un anillo roto (medido %.2f)" % (G.COSTO_TIRADA, neto))
 j.monedas = 25
 n = 0
 while G.tirar(j, rng) is not None: n += 1
 check(j.monedas < G.COSTO_TIRADA and n < 40, "con todo conseguido las monedas se acaban (%d tiradas con 25)" % n)
 j2 = nuevo(); completar(j2); r = G.tirar_anillo(j2, rng)
-check(r["devolucion"] == G.DEVOLUCION and j2.monedas == G.DEVOLUCION, "orbe Gacha con el anillo al maximo: +%d" % G.DEVOLUCION)
+check(r["id"] == G.ROTO and j2.talismanes.anillos_rotos == 1 and j2.monedas == 0, "orbe Gacha con el anillo al maximo: anillo roto")
 
 # ---------------- 2. Puntos de mejora por nivel
 print("--- Puntos por nivel")

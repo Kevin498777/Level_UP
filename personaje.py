@@ -1,7 +1,10 @@
 import pygame
 import math
 from herramientas import EspadaLigera, HERRAMIENTAS_DISPONIBLES, crear_herramienta
-from talismanes import ColeccionTalismanes, GestorSombras, BRUJULA_ANGULO
+from talismanes import (ColeccionTalismanes, GestorSombras, BRUJULA_ANGULO, RETIRADA_UMBRAL, RETIRADA_DURACION,
+                        RETIRADA_RECARGA, RETIRADA_VELOCIDAD, ACUATICA_DEBUFF_PROFUNDA, CONCENTRACION_DEBUFF_AGUA,
+                        CONCENTRACION_DEBUFF_PROFUNDA, SOBRECARGA_RADIO, SOBRECARGA_EMPUJE,
+                        SOBRECARGA_DURACION_ONDA)
 from habilidades import (combinar_buffs, factor_duplicado, PIXELES_POR_PUNTO_EMPUJE,
                          actualizar_anulacion_escudo_magico, actualizar_ralentizacion, COLOR_VENENO,
                          aplicar_inmovilizacion, SistemaCombustible)
@@ -162,6 +165,18 @@ class Personaje:
         self.nivel_mapa = 0              # nivel del anillo de mapa equipado (0 = sin minimapa)
         self.bono_dano_magico = 0.0      # +% al daño mágico (anillos potenciador y de sacrificio)
         self.reduccion_recarga = 0.0     # -% a la recarga de las habilidades (anillo de recarga)
+        # Anillos del 01/12/2026
+        self.transparencia = 0.0         # anillo fantasma: solo visual (0.10 -> 0.50)
+        self.bono_agua = 0.0             # anillo de velocidad acuática: +% en agua y sin daño en la profunda
+        self.concentracion = None        # anillo de concentración marina: (x en agua, x en la profunda)
+        self.bono_noche = 0.0            # anillo caballero de la noche: +% de velocidad de noche
+        self.es_noche = False            # la pone el mundo cada fotograma (ciclo de día y noche)
+        self.dano_sobrecarga = 0.0       # anillo de sobrecarga: daño de la onda (0 = sin anillo)
+        self.ondas_sobrecarga = []       # [centro, segundos] de las ondas que se están viendo
+        self._escudo_magico_previo = 0.0
+        self.retirada = False            # anillo de retirada veloz equipado
+        self.t_retirada = 0.0            # s que le quedan al aumento de velocidad
+        self.recarga_retirada = 0.0      # s de espera hasta poder volver a activarse
         self.sombras_anillo = GestorSombras()   # sombras de conejo / lobo de los anillos
         self.ultimo_agresor = None       # quien te atacó por última vez (lo usan esas sombras)
         self.t_agresor = 0.0
@@ -282,7 +297,7 @@ class Personaje:
         anillo la vida/energía actuales se recortan al nuevo máximo (equiparlo no cura)."""
         b = self.talismanes.bonos()
         if b.get("vida_factor"):
-            # Anillo de sacrificio: -50 % de la vida máxima con todo lo demás ya sumado
+            # Anillo de sacrificio: -30/-50/-80 % de la vida máxima con todo lo demás ya sumado
             sin_talismanes = self.vida_max - self._bonos_talismanes.get("vida_max", 0)
             b["vida_max"] = round(b.get("vida_max", 0) - (sin_talismanes + b.get("vida_max", 0)) * b["vida_factor"], 2)
         for clave, attr in (("vida_max", "vida_max"), ("energia_max", "energia_max"), ("cadencia", "cadencia")):
@@ -303,6 +318,14 @@ class Personaje:
         self.nivel_mapa = int(b.get("mapa", 0))
         self.bono_dano_magico = b.get("magico_pct", 0.0)
         self.reduccion_recarga = b.get("recarga_pct", 0.0)
+        self.transparencia = b.get("transparencia", 0.0)
+        self.bono_agua = b.get("agua_pct", 0.0)
+        self.concentracion = b.get("concentracion")
+        self.bono_noche = b.get("noche_pct", 0.0)
+        self.dano_sobrecarga = b.get("sobrecarga", 0.0)
+        self.retirada = bool(b.get("retirada"))
+        if not self.retirada:
+            self.t_retirada = 0.0
         niveles_sombra = {}
         if b.get("sombra_conejo"):
             niveles_sombra["conejo"] = int(b["sombra_conejo"])
@@ -316,11 +339,20 @@ class Personaje:
     def actualizar_talismanes(self, dt):
         """Anillo de regeneración vital: gasta 1 de durabilidad por segundo mientras la energía no
         está llena (roto deja de dar su efecto). Anillo de regeneración inversa: cura su cantidad
-        cada intervalo, en todo momento."""
+        cada intervalo, en todo momento. Anillo de retirada veloz: por debajo de RETIRADA_UMBRAL de
+        la vida da su velocidad RETIRADA_DURACION s y después espera RETIRADA_RECARGA s."""
         col = self.talismanes
         if (col.esta_equipado("regen_vital") and self.energia < self.energia_max
                 and col.desgastar("regen_vital", dt)):
             self.recalcular_talismanes()
+        if self.t_retirada > 0:
+            self.t_retirada = max(0.0, self.t_retirada - dt)
+            if self.t_retirada == 0:
+                self.recarga_retirada = RETIRADA_RECARGA      # la recarga empieza al terminar
+        elif self.recarga_retirada > 0:
+            self.recarga_retirada = max(0.0, self.recarga_retirada - dt)
+        elif self.retirada and 0 < self.vida < self.vida_max * RETIRADA_UMBRAL:
+            self.t_retirada = RETIRADA_DURACION
         if not self.regen_vida:
             self._t_regen_vida = 0.0
             return
@@ -330,6 +362,32 @@ class Personaje:
             self._t_regen_vida -= intervalo
             if self.vida < self.vida_max:
                 self.curar(cantidad)
+
+    def actualizar_sobrecarga(self, dt, enemigos):
+        """Anillo de sobrecarga: cuando el escudo mágico pasa de tenerse (>= 1) a 0 por daño (no por
+        la anulación de Cortar), suelta una onda que hace su daño mágico y empuja a todos los
+        enemigos a SOBRECARGA_RADIO px. Devuelve los enemigos alcanzados."""
+        for onda in self.ondas_sobrecarga:
+            onda[1] += dt
+        self.ondas_sobrecarga = [o for o in self.ondas_sobrecarga if o[1] < SOBRECARGA_DURACION_ONDA]
+        previo, self._escudo_magico_previo = self._escudo_magico_previo, self.escudo_magico
+        if (self.dano_sobrecarga <= 0 or previo < 1.0 or self.escudo_magico > 0
+                or self.anulacion_escudo_magico > 0):
+            return []
+        alcanzados = []
+        dano = self.potenciar_magico(self.dano_sobrecarga)
+        for e in enemigos:
+            if e is self or not getattr(e, "vivo", True) or not hasattr(e, "recibir_dano"):
+                continue
+            hacia = e.posicion - self.posicion
+            if hacia.length() > SOBRECARGA_RADIO + getattr(e, "radio", 0):
+                continue
+            e.recibir_dano(dano, "magico", hacia)
+            if hasattr(e, "aplicar_empuje"):
+                e.aplicar_empuje(hacia if hacia.length_squared() > 0 else pygame.Vector2(1, 0), SOBRECARGA_EMPUJE)
+            alcanzados.append(e)
+        self.ondas_sobrecarga.append([pygame.Vector2(self.posicion), 0.0])
+        return alcanzados
 
     def bloquear_con_escudo(self, cantidad, origen):
         """
@@ -839,11 +897,13 @@ class Personaje:
         if self.energia < self.energia_max:
             intervalo = 6.0 if self.esta_en_movimiento() else 3.0
             # Velocidad de regen: aceleracion mejorable + agua (x2) / zona profunda (x4).
+            # El anillo de concentración marina cambia el x2 / x4 del agua por sus multiplicadores.
             mult = 1.0 + self.bono_regen_energia + self.bono_regen_energia_anillo
+            agua, profunda = self.concentracion or (REGEN_ENERGIA_AGUA, REGEN_ENERGIA_AGUA_PROFUNDA)
             if self.en_agua_profunda:
-                mult *= REGEN_ENERGIA_AGUA_PROFUNDA
+                mult *= profunda
             elif self.en_agua:
-                mult *= REGEN_ENERGIA_AGUA
+                mult *= agua
             intervalo_efectivo = intervalo / mult
             self.tiempo_regen += dt
             while self.tiempo_regen >= intervalo_efectivo and self.energia < self.energia_max:
@@ -927,11 +987,29 @@ class Personaje:
         corrosion = self.corrosion.nivel if self.corrosion is not None and self.corrosion.activo else 0.0
         modificador -= max(self.ralentizacion, corrosion)
 
-        # Charco de agua: -50% (zona profunda de un lago grande: -80%)
+        # Anillo caballero de la noche (de noche) y anillo de retirada veloz (mientras dure)
+        if self.es_noche:
+            modificador += self.bono_noche
+        if self.t_retirada > 0:
+            modificador += RETIRADA_VELOCIDAD
+
+        # Charco de agua: -50% (zona profunda de un lago grande: -80%). Concentración marina lo
+        # cambia por -60% / -90%; velocidad acuática quita el -50% (y deja la profunda en -30%) y
+        # suma su bono en el agua. Con los dos, manda el freno de la concentración.
         if self.en_agua_profunda:
-            modificador -= self.debuff_agua_profunda
+            if self.concentracion:
+                modificador -= CONCENTRACION_DEBUFF_PROFUNDA
+            elif self.bono_agua > 0:
+                modificador -= ACUATICA_DEBUFF_PROFUNDA
+            else:
+                modificador -= self.debuff_agua_profunda
+            modificador += self.bono_agua
         elif self.en_agua and self.factor_agua == 1.0:
-            modificador -= self.debuff_agua
+            if self.concentracion:
+                modificador -= CONCENTRACION_DEBUFF_AGUA
+            elif self.bono_agua <= 0:
+                modificador -= self.debuff_agua
+            modificador += self.bono_agua
 
         # Velocidad final con umbral mínimo seguro
         self.velocidad = max(0.4, round(self.velocidad_base * (1.0 + modificador), 2))
@@ -1169,6 +1247,7 @@ class Personaje:
         ox, oy = desplazamiento
         pos_x = round(self.posicion.x - ox)
         pos_y = round(self.posicion.y - oy)
+        self._dibujar_ondas_sobrecarga(pantalla, desplazamiento)
 
         # Invisible (Paso 0): solo un contorno tenue con los ojos para saber dónde está.
         # Se ocultan nombre, arma (salvo durante el golpe), auras y destino; los ataques sí se ven.
@@ -1181,19 +1260,31 @@ class Personaje:
             return
 
         # Fundido de Paso 0 (al activarse o al terminar): la silueta debajo y el personaje
-        # normal encima, cada vez más (o menos) transparente.
-        if self.visibilidad < 1:
-            self._dibujar_invisible(pantalla, pos_x, pos_y)
+        # normal encima, cada vez más (o menos) transparente. El anillo fantasma usa la misma
+        # capa (sin silueta): solo se ve más transparente.
+        alfa = self.visibilidad * (1.0 - self.transparencia)
+        if alfa < 1:
+            if self.visibilidad < 1:
+                self._dibujar_invisible(pantalla, pos_x, pos_y)
             m = MARGEN_CAPA_DESVANECER
             capa = pygame.Surface((m * 2, m * 2), pygame.SRCALPHA)
             self._dibujar_visible(capa, fuente_nombre, (ox + pos_x - m, oy + pos_y - m), m, m, False)
-            capa.set_alpha(round(255 * self.visibilidad))
+            capa.set_alpha(round(255 * alfa))
             pantalla.blit(capa, (pos_x - m, pos_y - m))
             for p in self.proyectiles:
                 p.dibujar(pantalla, desplazamiento)
             return
 
         self._dibujar_visible(pantalla, fuente_nombre, desplazamiento, pos_x, pos_y, True)
+
+    def _dibujar_ondas_sobrecarga(self, pantalla, desplazamiento):
+        """Anillo azul y amarillo que se abre hasta SOBRECARGA_RADIO (onda del anillo de sobrecarga)."""
+        for centro, t in self.ondas_sobrecarga:
+            prog = t / SOBRECARGA_DURACION_ONDA
+            radio = max(2, round(SOBRECARGA_RADIO * prog))
+            c = (round(centro.x - desplazamiento[0]), round(centro.y - desplazamiento[1]))
+            pygame.draw.circle(pantalla, (90, 150, 255), c, radio, 3)
+            pygame.draw.circle(pantalla, (250, 220, 60), c, max(1, radio - 4), 1)
 
     def _dibujar_visible(self, pantalla, fuente_nombre, desplazamiento, pos_x, pos_y, con_proyectiles):
         """Personaje normal: destino, auras, cuerpo, ojos, arma, proyectiles y nombre."""

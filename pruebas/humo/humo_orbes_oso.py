@@ -40,7 +40,7 @@ r = G.tirar_anillo(j)
 check(r["categoria"] == "anillo" and r["id"] in j.talismanes.anillos and j.monedas == 0, "ruleta de anillos gratis: da un anillo y no cobra (%s)" % r["texto"])
 for a, d in TL.ANILLOS.items(): j.talismanes.anillos[a] = d["nivel_max"]
 r = G.tirar_anillo(j)
-check(r["devolucion"] == G.DEVOLUCION and j.monedas == G.DEVOLUCION, "si el anillo ya esta al maximo devuelve %d" % G.DEVOLUCION)
+check(r["id"] == G.ROTO and j.talismanes.anillos_rotos == 1 and j.monedas == 0, "si el anillo ya esta al maximo da un anillo roto")
 rul = G.nueva_ruleta(r, 0, solo_anillos=True); cas = rul["casillas"]
 # el premio (indice) puede ser "nada" si todos estan al maximo; el relleno siempre son anillos
 check(all(c["categoria"] == "anillo" for i, c in enumerate(cas) if i != rul["indice"]), "la ruleta del orbe solo muestra anillos")

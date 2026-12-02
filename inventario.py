@@ -490,7 +490,7 @@ def _descripcion_talisman(jugador, id_obj):
     d = TL.ANILLOS[id_obj]
     n = col.anillos[id_obj]
     sig = (f" Siguiente nivel: {TL.texto_efecto(id_obj, n + 1)}." if n < d["nivel_max"]
-           else " Nivel máximo: si te sale otro, te devuelve monedas.")
+           else " Nivel máximo: si te sale otro, te da un anillo roto.")
     return (f"{d['nombre']} ({TL.NOMBRE_RAREZA[d['rareza']]}, Nv {n}/{d['nivel_max']}): "
             f"{TL.texto_efecto(id_obj, n)}.{sig} Se mejora consiguiendo otro igual.")
 
@@ -546,7 +546,8 @@ def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, 
     if col.totems > 0:
         objetos = [TL.TOTEM] + objetos
     _texto(pantalla, f_sub, "Colección", COLOR_TEXTO, (x0, y))
-    _texto(pantalla, f_mini, f"{len(col.anillos)} de {len(TL.ANILLOS)} anillos · tótems {col.totems}/{TL.TOTEM_MAX}",
+    _texto(pantalla, f_mini, f"{len(col.anillos)} de {len(TL.ANILLOS)} anillos · tótems {col.totems}/{TL.TOTEM_MAX}"
+           f" · campamentos {col.campamentos}/{TL.CAMPAMENTO_MAX} [G] · anillos rotos {col.anillos_rotos}",
            COLOR_TEXTO_SUAVE, (x0 + 100, y + 4))
     y += 26
     if not objetos:
@@ -731,7 +732,7 @@ def _filas_probabilidades(jugador):
     proxima tirada para este jugador (cambian segun lo que ya tiene)."""
     import gacha as G
     prob = G.probabilidades(jugador)
-    dev = f"+{G.DEVOLUCION} monedas"
+    dev = "anillo roto"
     filas = []
     for cat, p in prob.items():
         titulo = f"{G.NOMBRE_CATEGORIA[cat]}  {_pct(p)}"
@@ -758,16 +759,20 @@ def _filas_probabilidades(jugador):
         elif cat == G.TOTEM:
             detalle = f"tienes {jugador.talismanes.totems}/{TL.TOTEM_MAX}" + (f": {dev}" if agotada else "")
             desc = f"Se acumula hasta {TL.TOTEM_MAX}. Equipado, te salva de una muerte."
+        elif cat == G.CAMPAMENTO:
+            detalle = f"tienes {jugador.talismanes.campamentos}/{TL.CAMPAMENTO_MAX}" + (f": {dev}" if agotada else "")
+            desc = (f"Se acumula hasta {TL.CAMPAMENTO_MAX}. [G] lo monta donde estás; [G] a su lado de noche: "
+                    "duermes hasta el amanecer con todo lleno (se gasta).")
         elif cat == G.POTENCIADA:
             n = len(G.potenciadas_disponibles(jugador))
             detalle = f"te faltan {n}" if n else f"todas: {dev}"
             desc = (f"Desde el nivel {G.NIVEL_POTENCIADAS}: potencia una habilidad de tu colección "
                     "(su efecto llega en la siguiente fase).")
         else:
-            detalle = "fija"
-            desc = "No te toca nada."
+            detalle = f"fija · tienes {jugador.talismanes.anillos_rotos}"
+            desc = f"Un anillo roto, sin efecto: el vendedor te lo compra por {TL.PRECIO_ANILLO_ROTO} monedas."
         if agotada:
-            desc += f" Ya no queda nada que darte: baja al {_pct(G.PROB_AGOTADA)} y devuelve {G.DEVOLUCION} monedas."
+            desc += f" Ya no queda nada que darte: baja al {_pct(G.PROB_AGOTADA)} y te da un anillo roto."
         filas.append((cat, titulo, detalle, desc))
     return filas
 
@@ -897,7 +902,7 @@ def _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, an
         ancho_borde = 2 + (int(2 * pulso) if brillo else 0)
         pygame.draw.rect(pantalla, res["color"], r_pre, width=ancho_borde, border_radius=10)
         G.dibujar_icono(pantalla, res, (r_pre.x + 34, r_pre.centery), 18, tiempo)
-        titulo = "¡Nada!" if res["categoria"] == G.NADA else ("¡LEGENDARIO!" if res.get("rareza") == TL.LEGENDARIO
+        titulo = "Anillo roto" if res["categoria"] == G.NADA else ("¡LEGENDARIO!" if res.get("rareza") == TL.LEGENDARIO
                                                                 else ("¡Épico!" if res.get("rareza") == TL.EPICO
                                                                       else "¡Conseguiste!"))
         _texto(pantalla, f_sub, titulo, res["color"], (r_pre.x + 64, r_pre.y + 8))
@@ -913,7 +918,8 @@ def _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, an
     filas = _filas_probabilidades(jugador)
     paso = max(18, (alto4 - 30) // len(filas))
     color_cat = {G.HERRAMIENTA: G.COLOR_HERRAMIENTA, G.HABILIDAD: G.COLOR_HABILIDAD, G.ANILLO: TL.COLOR_RAREZA[TL.EPICO],
-                 G.TOTEM: TL.COLOR_TOTEM, G.POTENCIADA: G.COLOR_POTENCIADA, G.NADA: G.COLOR_NADA}
+                 G.TOTEM: TL.COLOR_TOTEM, G.CAMPAMENTO: TL.COLOR_CAMPAMENTO, G.POTENCIADA: G.COLOR_POTENCIADA,
+                 G.NADA: TL.COLOR_ROTO}
     for k, (cat, titulo, detalle, desc) in enumerate(filas):
         fy = r_prob.y + 28 + k * paso
         r_fila = pygame.Rect(r_prob.x + 4, fy - 2, r_prob.width - 8, paso)

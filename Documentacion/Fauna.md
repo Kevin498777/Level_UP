@@ -34,8 +34,8 @@ jabalí, zorro):
 ### Mariposas y luciérnagas
 - **Dónde:** revolotean sobre praderas, con más densidad cerca de las flores.
 - **Aspecto:** dos alitas que aletean en colores variados (blanco, amarillo,
-  naranja, azul, rosa). Alrededor del 22% salen como **luciérnagas**: un punto
-  ámbar con un halo suave (vuelan de día, sin esperar a la noche).
+  naranja, azul, rosa). **De noche** solo hay **luciérnagas** (un punto ámbar
+  con un halo suave) y de día solo mariposas (desde el 01/12/2026).
 - **Comportamiento:** te ignoran por completo. Población dinámica alrededor de la
   cámara, con un máximo de **6** visibles a la vez.
 
@@ -259,6 +259,21 @@ El zorro tiene **tres pasivas**:
 - Entre **20 y 40 cofres** por mundo, escondidos junto a árboles y arbustos (nunca
   dentro del agua). Al tocarlos dan **5 monedas** y **2 XP** una sola vez y **no
   reaparecen**.
+
+---
+
+## De noche (01/12/2026)
+
+El ciclo de día y noche (`ciclo_dia.py`, 10 min cada uno) cambia a la fauna
+(`fauna.NOCHE`, puesto por `SistemaFauna.noche`):
+
+- **Mariposas / luciérnagas:** de noche solo luciérnagas; al cambiar de fase
+  desaparecen las del otro tipo.
+- **Conejo salvaje:** de noche vuelve a su madriguera (`CONEJO_VEL_A_CASA`) y
+  se mete; no sale hasta el amanecer.
+- **Venado:** se tumba (`descansa`, sin moverse) y su distancia de alerta baja
+  al 70 % (`VENADO_SUSTO_NOCHE`); si algo se acerca más, huye como de día.
+- **Lobos** (manada y solitario): +10 % de velocidad (`LOBO_VEL_NOCHE`).
 
 ---
 

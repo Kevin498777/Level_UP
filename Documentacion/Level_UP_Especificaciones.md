@@ -2,7 +2,7 @@
 
 > Documento de información (no técnico) sobre el estado actual del juego.
 > Pensado como contexto de referencia para la IA y para el equipo.
-> Actualizado: 23 de noviembre de 2026.
+> Actualizado: 2 de diciembre de 2026.
 
 ---
 
@@ -666,6 +666,13 @@ Reglas comunes:
 - **Experiencia y monedas:** al morir a tus manos dan XP y pueden soltar monedas (ver 7).
 - **Reaparición:** sin pasar el máximo de cada especie, los **zorros** vuelven (uno nuevo cada 3 min y +1 cada 2 min si quedan 2), las **manadas** crecen +1 lobo por minuto hasta 4 (al llegar a 4 sin alfa, uno evoluciona) y una manada exterminada se **reinicia con 2 lobos en otro bosque**, y cada **oso** muerto es sustituido por otro en su cueva a los **3 min**. Conejos, venados y jabalíes se reproducen; el cocodrilo no vuelve. Detalle en `sistema_xp.md`.
 
+### 10.3 Ciclo de día y noche (01/12/2026)
+
+- El **día** y la **noche** duran **10 min** cada uno; la partida empieza de día y el reloj se ve arriba, en el centro ("Día · 9:41"). Se para con la pantalla de muerte.
+- **De noche** el mapa se oscurece un poco (menos que dentro de un arbusto), con un fundido de 20 s al anochecer y al amanecer. El **anillo caballero de la noche** lo evita.
+- **Fauna de noche:** no hay mariposas, solo **luciérnagas** (de día, al revés). Los **conejos** vuelven a su madriguera y no salen hasta el amanecer. Los **venados** se tumban a descansar y su distancia de alerta baja al 70 %, pero si los asustas huyen igual. Los **lobos** (manada y solitarios) van un **10 % más rápido**.
+- **Dormir:** con un **Campamento rápido** (ver Gacha_Talismanes.md), [G] de noche a su lado salta al amanecer con todo lleno.
+
 ---
 
 ## 11. Interfaz
@@ -702,7 +709,9 @@ Reglas comunes:
 | [C] | Mostrar / ocultar la **brújula** a los animales más cercanos (conejo, lobo, oso), al maniquí y a los vendedores |
 | [I] | Abrir / cerrar el **inventario** (no pausa el juego; también se cierra con la X) |
 | [E] | Junto a un **vendedor ambulante**: abrir / cerrar su tienda de anillos |
-| [T] | (Prueba) Conseguir un talismán al azar (anillo o Tótem de vida) hasta que exista el Gacha |
+| [T] | (Prueba) Conseguir un talismán al azar (anillo o Tótem de vida; si ya está al máximo, un anillo roto) |
+| [G] | **Campamento rápido**: montar uno donde estás o, de noche y a su lado, dormir hasta el amanecer |
+| [N] | (Prueba) Pasar al principio de la noche o del día |
 | [Y] | (Prueba) Conseguir una herramienta o habilidad que no tengas, a nivel 1 |
 | [K] | (Prueba) +100 monedas para probar el Gacha |
 | [L] | (Prueba) Subir de nivel al personaje (+4 puntos, hasta el 20) |

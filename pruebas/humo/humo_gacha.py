@@ -63,14 +63,16 @@ def falso(*a, **k):
         check(G.POTENCIADA in G.probabilidades(j), "a nivel 20 con todas las habilidades aparece la potenciada")
     if f == 10:
         check("__inv__tirar" in st["b"], "boton TIRAR activo con 100 monedas")
-        st["col0"] = (len(j.coleccion_herramientas), len(j.coleccion_habilidades), dict(j.talismanes.anillos), j.talismanes.totems)
+        st["col0"] = (len(j.coleccion_herramientas), len(j.coleccion_habilidades), dict(j.talismanes.anillos), j.talismanes.totems,
+                     j.talismanes.campamentos)
         ev.append(clic(st["b"]["__inv__tirar"].center))
     if f == 12:
         e = st["estado"]
         check(e.get("ruleta") is not None and e.get("tiradas") == 1, "la tirada arranca la ruleta")
-        check(j.monedas in (80, 90), "a nivel 20 se cobran 20 (+10 si estaba agotada): %d" % j.monedas)
-        cambio = (len(j.coleccion_herramientas), len(j.coleccion_habilidades), dict(j.talismanes.anillos), j.talismanes.totems) != st["col0"]
-        check(cambio or e["ruleta"]["resultado"]["categoria"] == "nada" or e["ruleta"]["resultado"]["devolucion"],
+        check(j.monedas == 80, "a nivel 20 se cobran 20: %d" % j.monedas)
+        cambio = (len(j.coleccion_herramientas), len(j.coleccion_habilidades), dict(j.talismanes.anillos), j.talismanes.totems,
+                  j.talismanes.campamentos) != st["col0"]
+        check(cambio or e["ruleta"]["resultado"]["id"] == G.ROTO,
               "el premio ya esta aplicado: %s" % e["ruleta"]["resultado"]["texto"])
         check("__inv__tirar" not in st["b"], "mientras gira no se puede volver a tirar")
         st["m_antes"] = j.monedas

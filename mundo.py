@@ -29,6 +29,7 @@ from tumba import Tumba, guardar_estado, restaurar_estado
 from inventario import dibujar_inventario, rect_inventario, nuevo_estado_inventario, manejar_clic_inventario
 import talismanes as TL
 import gacha as GACHA
+import ciclo_dia as CD
 
 # -----------------------------
 # CONFIGURACIÓN DEL MAPA
@@ -1177,13 +1178,15 @@ def combatiente_estado(c, ctx, dt, enemigos, enemigos_sin_tumba):
     c.actualizar_ralentizacion(dt)
     c.actualizar_desvanecimiento(dt)
     c.actualizar_talismanes(dt)
+    c.actualizar_sobrecarga(dt, enemigos_sin_tumba)    # anillo de sobrecarga
     # Estados puestos por otros combatientes (quemadura, corrosion, sueno, huida, telarana)
     c.actualizar_estados(dt)
 
-    # Terreno: ¿pisa agua? ¿zona profunda de un lago grande? (10 de daño por segundo)
+    # Terreno: ¿pisa agua? ¿zona profunda de un lago grande? (10 de daño por segundo; ninguno
+    # con el anillo de velocidad acuática)
     c.en_agua = any(ch.contiene(c.posicion) for ch in ctx.charcos)
     c.en_agua_profunda = any(ch.en_zona_peligro(c.posicion) for ch in ctx.charcos)
-    if c.en_agua_profunda:
+    if c.en_agua_profunda and c.bono_agua <= 0:
         c.tiempo_dano_lago += dt
         while c.tiempo_dano_lago >= 1.0:
             c.tiempo_dano_lago -= 1.0
@@ -2138,8 +2141,8 @@ def iniciar_mundo(config):
             id_obj = random.choice(TL.anillos_de_rareza(rareza))
             res = col.agregar_anillo(id_obj)
         if res == "maximo":
-            jugador.monedas += TL.DEVOLUCION_REPETIDO
-            texto = f"{TL.nombre_objeto(id_obj)} al máximo: +{TL.DEVOLUCION_REPETIDO} monedas"
+            col.agregar_roto()
+            texto = f"{TL.nombre_objeto(id_obj)} al máximo: anillo roto (x{col.anillos_rotos})"
         elif id_obj == TL.TOTEM:
             texto = f"+1 Tótem de vida (x{col.totems})"
         else:
@@ -2225,6 +2228,26 @@ def iniciar_mundo(config):
         textos_flotantes.clear()
 
     vendedores = SistemaVendedores(LIMITE, casa, charcos, jugador)
+    ciclo = CD.CicloDiaNoche()          # dia y noche de 10 min cada uno (empieza de dia)
+    capa_noche = pygame.Surface((mundo_w, mundo_h), pygame.SRCALPHA)
+    campamento = None                   # Campamento rapido montado (uno a la vez)
+
+    def usar_campamento():
+        """[G]: junto al campamento de noche, dormir hasta el amanecer (se gasta); si no hay ninguno
+        montado, montar uno de los que tienes donde estas."""
+        nonlocal campamento
+        if campamento is not None and campamento.cerca(jugador):
+            if not ciclo.es_noche:
+                return "Solo se puede dormir de noche", (200, 200, 210)
+            CD.dormir(jugador, ciclo)
+            campamento = None
+            return "Dormiste hasta el amanecer", (255, 220, 140)
+        if campamento is not None:
+            return "Ya tienes un campamento montado", (200, 200, 210)
+        if not jugador.talismanes.usar_campamento():
+            return "No tienes campamentos rápidos", (200, 200, 210)
+        campamento = CD.Campamento(jugador.posicion)
+        return f"Campamento montado (te quedan {jugador.talismanes.campamentos})", TL.COLOR_CAMPAMENTO
 
     npc_cerca = []                  # NPC con simulacion completa o intermedia (se rehace cada fotograma)
     while ejecutando:
@@ -2239,6 +2262,10 @@ def iniciar_mundo(config):
                 if not muerto:
                     textos_flotantes.append(["La tumba desapareció", (200, 200, 210),
                                              jugador.posicion - pygame.Vector2(0, 48), 0.0])
+        # Dia y noche: se para con la pantalla de muerte, como el resto del mundo
+        if not muerto:
+            ciclo.actualizar(dt)
+        fauna.noche = jugador.es_noche = ciclo.es_noche
         # Anillo de brujula: el jugador sabe donde esta su tumba (None si no hay)
         jugador.posicion_tumba = pygame.Vector2(tumba.posicion) if tumba is not None and tumba.vivo else None
 
@@ -2331,6 +2358,15 @@ def iniciar_mundo(config):
                 # [T] (prueba) Conseguir un talismán al azar (hasta que exista el Gacha)
                 elif evento.key == pygame.K_t:
                     dar_talisman_prueba()
+
+                # [G] Campamento rápido: montarlo o dormir en él (de noche)
+                elif evento.key == pygame.K_g:
+                    texto_g, color_g = usar_campamento()
+                    textos_flotantes.append([texto_g, color_g, jugador.posicion - pygame.Vector2(0, 48), 0.0])
+
+                # [N] (prueba) Pasar al principio del día o de la noche
+                elif evento.key == pygame.K_n:
+                    ciclo.saltar_fase()
 
                 # [L] (debug) Subir de nivel: otorga PUNTOS_MEJORA_POR_NIVEL puntos de mejora
                 elif evento.key == pygame.K_l:
@@ -2441,6 +2477,9 @@ def iniciar_mundo(config):
                         tienda_abierta = None
                     elif click_btn == "__tienda_fondo__":
                         pass                      # clic dentro de la tienda: no mueve al personaje
+                    elif click_btn in ("__vender_roto__", "__vender_rotos__"):
+                        if tienda_abierta is not None:
+                            mensaje_tienda = tienda_abierta.comprar_rotos(jugador, click_btn == "__vender_rotos__")
                     elif click_btn and click_btn.startswith("__tienda__"):
                         if tienda_abierta is not None:
                             mensaje_tienda = tienda_abierta.comprar(int(click_btn.split("_")[-1]), jugador)
@@ -2697,6 +2736,8 @@ def iniciar_mundo(config):
                 c.combustible.dibujar_suelo(pantalla, desplazamiento)
             if tumba is not None and tumba.vivo:
                 tumba.dibujar(pantalla, desplazamiento, fuentes["mini"])
+            if campamento is not None:
+                campamento.dibujar(pantalla, desplazamiento, fuentes["mini"], jugador, ciclo.es_noche)
             # Maniqui de pruebas en el centro
             maniqui.dibujar(pantalla, desplazamiento, fuentes["mini"])
 
@@ -2765,6 +2806,10 @@ def iniciar_mundo(config):
             if animaciones_activas():
                 fauna.dibujar_pajaros(pantalla, vista, desplazamiento)
 
+            # Noche: el mapa se oscurece un poco (el anillo caballero de la noche lo evita; ShadowGOD,
+            # el unico con zoom, tampoco la ve)
+            if jugador.bono_noche <= 0 and not jugador.inspector:
+                CD.dibujar_noche(pantalla, area_mundo_pantalla, ciclo.oscuridad(), capa_noche)
             # Dentro de un arbusto o invisible (Paso 0): el mapa se oscurece una sola vez (aunque
             # se den ambos) y en el arbusto solo tú ves sus orbes
             if (jugador.oculto or jugador.invisible or fauna.jugador_en_cueva(jugador)) and not jugador.inspector:
@@ -2805,6 +2850,10 @@ def iniciar_mundo(config):
                 fondo_t.blit(sup_t, (20, 8))
                 fondo_t.set_alpha(alfa_t)
                 pantalla.blit(fondo_t, fondo_t.get_rect(center=(area_mundo_pantalla.centerx, area_mundo_pantalla.y + 70)))
+
+        # Reloj del dia y la noche (arriba, en el centro del mundo)
+        sup_ciclo = fuentes["sub"].render(ciclo.texto(), True, (170, 190, 255) if ciclo.es_noche else (255, 225, 140))
+        pantalla.blit(sup_ciclo, (area_mundo_pantalla.centerx - sup_ciclo.get_width() // 2, area_mundo_pantalla.y + 8))
 
         # Textos flotantes de XP y subida de nivel (con la vista normal)
         for tf in (textos_flotantes if z == 1.0 else ()):

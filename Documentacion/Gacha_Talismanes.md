@@ -14,7 +14,7 @@
 
 ## 1. Gacha (rediseño del 24/11/2026)
 
-Una tirada cuesta **15 monedas**. Al llegar al **nivel 20** se habilita el **Gacha mejorado** (con habilidades potenciadas), que cuesta **20 monedas**. Si te sale algo que ya no te sirve, ambos devuelven **10**. Se hace en la pestaña **Gacha** del inventario [I] con el botón **TIRAR** y el mundo sigue en marcha mientras tanto.
+Una tirada cuesta **15 monedas**. Al llegar al **nivel 20** se habilita el **Gacha mejorado** (con habilidades potenciadas), que cuesta **20 monedas**. Si te sale algo que ya no te sirve (o "Nada"), te dan un **Anillo roto** (desde el 01/12/2026; antes devolvían 10 monedas). Se hace en la pestaña **Gacha** del inventario [I] con el botón **TIRAR** y el mundo sigue en marcha mientras tanto.
 
 - **El premio se aplica al momento de tirar.** La ruleta (≈2.6 s) solo lo muestra: cerrar el inventario o que te ataquen mientras gira no hace perder nada. Mientras gira no se puede volver a tirar.
 - La pestaña muestra tus monedas, las tiradas, el premio, las **probabilidades reales de tu próxima tirada** (cambian según lo que ya tienes), cuántas tiradas faltan para el legendario garantizado y las **últimas 8 tiradas**.
@@ -22,27 +22,28 @@ Una tirada cuesta **15 monedas**. Al llegar al **nivel 20** se habilita el **Gac
 
 ### 1.1 Probabilidades: regla proporcional
 
-1. **Nada** vale siempre **15 %**.
-2. Una categoría **agotada** (ya no puede darte nada nuevo) baja a **5 %** fijo y, si sale, **devuelve 10 monedas**.
-3. El resto se reparte entre las categorías que aún tienen premios, en proporción a su **peso base**: Herramienta 22 · Habilidad 13 · Anillo 41 · Tótem 9 · Habilidad potenciada 20.
+1. **Nada** vale siempre **15 %** y da un **Anillo roto**.
+2. Una categoría **agotada** (ya no puede darte nada nuevo) baja a **5 %** fijo y, si sale, da un **Anillo roto**.
+3. El resto se reparte entre las categorías que aún tienen premios, en proporción a su **peso base**: Herramienta 22 · Habilidad 13 · Anillo 41 · Tótem 9 · Campamento rápido 6 · Habilidad potenciada 20.
 
-| Caso | Herramienta | Habilidad | Anillo | Tótem | Nada |
-|---|---|---|---|---|---|
-| Normal | 22 % | 13 % | 41 % | 9 % | 15 % |
-| Todas las herramientas | 5 % | 16.5 % | 52.1 % | 11.4 % | 15 % |
-| Todas las habilidades | 24.4 % | 5 % | 45.6 % | 10 % | 15 % |
-| Herramientas + habilidades | 5 % | 5 % | 61.5 % | 13.5 % | 15 % |
-| 5 tótems | 23.2 % | 13.7 % | 43.2 % | 5 % | 15 % |
-| Herramientas + habilidades + 5 tótems | 5 % | 5 % | 70 % | 5 % | 15 % |
+| Caso | Herramienta | Habilidad | Anillo | Tótem | Campamento | Nada |
+|---|---|---|---|---|---|---|
+| Normal | 20.5 % | 12.1 % | 38.3 % | 8.4 % | 5.6 % | 15 % |
+| Todas las herramientas | 5 % | 15.1 % | 47.5 % | 10.4 % | 7 % | 15 % |
+| Todas las habilidades | 22.6 % | 5 % | 42.1 % | 9.2 % | 6.2 % | 15 % |
+| Herramientas + habilidades | 5 % | 5 % | 54.9 % | 12.1 % | 8 % | 15 % |
+| 5 tótems | 21.5 % | 12.7 % | 40 % | 5 % | 5.9 % | 15 % |
+| 5 campamentos | 20.7 % | 12.2 % | 38.6 % | 8.5 % | 5 % | 15 % |
+| Herramientas + habilidades + 5 tótems | 5 % | 5 % | 61.1 % | 5 % | 8.9 % | 15 % |
 
-Cuándo está agotada cada categoría: **Herramienta** si tienes las 6; **Habilidad** si tienes las 15; **Anillo** si los 10 están al máximo; **Tótem** si tienes 5 (al gastarlos vuelve a su probabilidad normal); **Potenciada** si todas tus habilidades están potenciadas.
+Cuándo está agotada cada categoría: **Herramienta** si tienes las 6; **Habilidad** si tienes las 15; **Anillo** si los 22 están al máximo; **Tótem** y **Campamento** si tienes 5 (al gastarlos vuelven a su probabilidad normal); **Potenciada** si todas tus habilidades están potenciadas.
 
 ### 1.2 Anillos
 
 - **Solo se sortean anillos que aún pueden subir de nivel**: nunca sale uno que ya está al máximo.
 - Primero se sortea la rareza (60 / 30 / 9 / 1) y luego un anillo de esa rareza. Si una rareza ya no tiene anillos por subir, su probabilidad **pasa a las demás** en proporción (ej. con los 4 comunes al máximo: Especial 75 %, Épico 22.5 %, Legendario 2.5 %).
 - **Legendario garantizado:** la **tirada 90** sin legendario lo da seguro. Puede salir antes por suerte; cuando sale (por suerte, por la garantía o en el orbe del oso) **la cuenta vuelve a 0** para el siguiente. Si el legendario ya está al máximo no hay garantía. Las tiradas gratis del orbe no suman a la cuenta.
-- **Orbe Gacha:** al matar un oso, con un 50 % aparece un orbe dorado en la boca de su cueva. Gira una **ruleta gratis solo de anillos** (mismas reglas: solo anillos que pueden subir); si todos están al máximo devuelve 10 monedas.
+- **Orbe Gacha:** al matar un oso, con un 50 % aparece un orbe dorado en la boca de su cueva. Gira una **ruleta gratis solo de anillos** (mismas reglas: solo anillos que pueden subir); si todos están al máximo da un anillo roto.
 
 ### 1.3 Habilidades potenciadas (desde el nivel 20)
 
@@ -57,7 +58,7 @@ Cuándo está agotada cada categoría: **Herramienta** si tienes las 6; **Habili
 
 ### 1.4 Economía
 
-La devolución (10) es siempre **menor** que la tirada: con todo conseguido, cada tirada del Gacha mejorado pierde 11.5 monedas de media (20 − 0.85 × 10), así que no puede dar monedas infinitas.
+El Anillo roto se vende por **10**, siempre **menos** que la tirada: con todo conseguido, cada tirada del Gacha mejorado cuesta 20 y da un anillo roto (pierdes 10 al venderlo), así que no puede dar monedas infinitas. Hasta el 01/12/2026 los premios repetidos devolvían 10 monedas y "Nada" no daba nada (la simulación de abajo es de entonces).
 
 Simulación del 24/11/2026 (10 000 partidas con el bot, combate cuerpo a cuerpo nuevo y 4 puntos por nivel):
 
@@ -120,7 +121,7 @@ Detalles:
 
 ### Tótem de vida
 
-- Se acumula hasta **5**. Si ya tienes 5, el Tótem baja al 5 % y, si sale, devuelve 10 monedas. Se puede conseguir de forma infinita (tras gastarlos).
+- Se acumula hasta **5**. Si ya tienes 5, el Tótem baja al 5 % y, si sale, da un anillo roto. Se puede conseguir de forma infinita (tras gastarlos).
 - Ocupa **un hueco con toda su pila**.
 - Si mueres con él equipado: gastas 1, **vuelves al centro** con la vida, la energía y los escudos llenos y sin efectos, y **no pierdes nada** (nivel, XP, monedas, objetos). Tus sombras desaparecen. En pantalla sale **"El Tótem de vida te salvó (quedan N)"**. Al gastar el último se libera su hueco.
 
@@ -150,10 +151,34 @@ Con las monedas de caza más **+20 por nivel**, un bot que tiraba en cuanto junt
 | Veces que un tótem evitó la muerte | 1908 | 6653 |
 | Llegaron al nivel 20 (de 5000) | 48 | 2 |
 
+### Anillos y objetos nuevos (01/12/2026)
+
+| Rareza | Anillo | Efecto | Nivel máx. | Nv 1 → máx. |
+|---|---|---|---|---|
+| Común | Fantasma | Tu cuerpo se vuelve transparente (solo visual: no es invisibilidad, te siguen detectando) | 5 | 10 % → 50 % |
+| Común | Caballero de la noche | La noche no te oscurece el mapa y, de noche, +velocidad | 5 | +1 % → +5 % |
+| Especial | Velocidad acuática | En el agua no te frena y vas más rápido; en la zona profunda la penalización es −30 % (con el nivel máximo se anula) y no recibes daño | 6 | +5 % → +30 % |
+| Especial | Concentración marina | Regeneración de energía en agua x3 → x6 y en la profunda x6 → x8, pero en el agua vas un −60 % y en la profunda un −90 % (sigue haciendo −10/s) | 4 | x6 / x8 |
+| Especial | Retirada veloz | Por debajo del 10 % de vida: +90 % de velocidad durante 5 s; luego 100 s de recarga | 1 | — |
+| Épico | Sobrecarga | Al perder el escudo mágico suelta una onda sónica (160 px) que hace daño mágico y empuja a los enemigos cercanos (la anulación de Cortar no la dispara) | 5 | 10 → 30 |
+
+**Sacrificio (rebalance del 01/12/2026)**, por nivel:
+
+| Efecto | Nv 1 | Nv 2 | Nv 3 |
+|---|---|---|---|
+| Vida máxima | −30 % | −50 % | −80 % |
+| Escudo físico y mágico | +10 | +20 | +40 |
+| Velocidad, daño del arma y daño mágico | +3 % | +6 % | +18 % |
+| Cadencia | +0.1 | +0.2 | +0.3 |
+| Regeneración de vida | 0.1 cada 2 s | 0.2 cada 2 s | 0.3 cada 1 s |
+
+- **Campamento rápido** (Gacha, peso 6): una pequeña tienda triangular. Se acumulan hasta **5**. **[G]** monta uno donde estás (uno a la vez); de noche, **[G]** a su lado duerme hasta el amanecer, te levanta con la vida, la energía y los escudos llenos y lo gasta. De día no se puede dormir.
+- **Anillo roto**: no hace nada y se acumula sin límite. Sale en lugar de "Nada" y de los premios repetidos (categoría agotada, orbe del oso o [T] con todo al máximo). El **vendedor ambulante** te compra cada uno por **10 monedas** (botones para vender uno o todos en su tienda, que se abre aunque ya no te pueda vender ningún anillo).
+
 ### Prueba
 
 Teclas de prueba: **[K]** da 100 monedas para probar el Gacha, **[T]** da un talismán al azar (un anillo con las probabilidades de rareza de arriba o, 1 de cada 5 veces, un tótem) y **[Y]** da una herramienta o habilidad que no tengas.
 
 ## Vendedores ambulantes (26/11/2026)
 
-Otra forma de conseguir anillos: **3 vendedores** por el mapa con **5 anillos distintos** cada uno (rareza al azar: común 50 %, especial 30 %, épico 15 %, legendario 5 %) a **100 / 200 / 400 / 1000 monedas** según la rareza. Comprar da el anillo o **+1 nivel**, como el Gacha. Detalle en `vendedores.py` y en la especificación (10.0b).
+Otra forma de conseguir anillos: **3 vendedores** por el mapa con **5 anillos distintos** cada uno (rareza al azar: común 50 %, especial 30 %, épico 15 %, legendario 5 %) a **100 / 200 / 400 / 1000 monedas** según la rareza. Comprar da el anillo o **+1 nivel**, como el Gacha. También te **compran los anillos rotos** a 10 monedas cada uno. Detalle en `vendedores.py` y en la especificación (10.0b).

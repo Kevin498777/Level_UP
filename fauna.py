@@ -65,6 +65,15 @@ SALTO_MAX_FRENADO = 200.0    # px: un desplazamiento mayor entre frames (reapari
 ZONA_PROHIBIDA = None
 # Lo que matan los NPC se regenera este numero de veces mas rapido (sin pasar los maximos)
 RITMO_TRAS_NPC = 5
+# Noche (ciclo_dia.py): la fija SistemaFauna.actualizar a partir de SistemaFauna.noche
+NOCHE = False
+LOBO_VEL_NOCHE = 1.10          # los lobos (manadas y solitarios) se mueven un 10 % mas rapido de noche
+VENADO_SUSTO_NOCHE = 0.70      # tumbados, los venados detectan a un 70 % de la distancia de dia
+CONEJO_VEL_A_CASA = 70.0       # px/s con los que los conejos vuelven a la madriguera al anochecer
+
+
+def factor_lobo():
+    return LOBO_VEL_NOCHE if NOCHE else 1.0
 
 
 def bloqueado_por_escudo(atacante, objetivo, dano):
@@ -107,9 +116,8 @@ def golpear_objetivo(atacante, objetivo, dano, empuje=0):
 # =====================================================================
 # MARIPOSAS / LUCIERNAGAS  (poblacion dinamica alrededor de la camara)
 # =====================================================================
-MARIPOSA_MAX = 6              # tope de mariposas visibles a la vez
+MARIPOSA_MAX = 6              # tope de mariposas (de dia) o luciernagas (de noche) a la vez
 MARIPOSA_VEL = 26.0            # px/s de deambular
-PROB_LUCIERNAGA = 0.22         # fraccion que son luciernagas (volando, sin noche)
 MARIPOSA_COLORES = [
     (245, 245, 235), (250, 210, 70), (240, 140, 50),
     (95, 155, 230), (230, 120, 180), (250, 250, 250),
@@ -131,9 +139,11 @@ def _glow_luciernaga():
 
 
 class Mariposa:
-    def __init__(self, x, y):
+    """Mariposa de dia o luciernaga de noche (mismo vuelo, distinto dibujo)."""
+
+    def __init__(self, x, y, luciernaga=False):
         self.centro = pygame.Vector2(x, y)
-        self.luciernaga = random.random() < PROB_LUCIERNAGA
+        self.luciernaga = luciernaga
         self.color = (255, 215, 120) if self.luciernaga else random.choice(MARIPOSA_COLORES)
         self.dir = random.uniform(0, math.tau)
         self.vel = MARIPOSA_VEL * random.uniform(0.7, 1.3)
@@ -446,7 +456,8 @@ class SistemaFauna:
         self.deuda_npc = {}                 # especie -> animales que mataron los NPC sin reponer
         self._rocas_mundo = rocas          # lista viva: Cortar puede destruir rocas (cuevas)
         self.mariposas = []
-        self.xp_pendiente = 0.0            # XP ganada por el jugador y aun no entregada
+        self.noche = False                 # la pone el mundo (ciclo_dia); cambia la fauna de noche
+        self.xp_pendiente = 0.0           # XP ganada por el jugador y aun no entregada
         self.ruletas_pendientes = 0        # orbes Gacha recogidos (ruleta de anillos por girar)
         self.monedas_pendientes = 0        # monedas ganadas y aun no entregadas
 
@@ -549,9 +560,12 @@ class SistemaFauna:
         # Antes de limpiar las listas: XP de los animales que murieron desde el ultimo frame.
         self._recoger_muertes()
 
-        # Mariposas: cull de las que se alejan y repoblado alrededor de la camara.
+        global NOCHE
+        NOCHE = self.noche
+        # Mariposas (de dia) o luciernagas (de noche): cull de las que se alejan o ya no tocan
+        # a esta hora y repoblado alrededor de la camara.
         self.mariposas = [m for m in self.mariposas
-                          if zona.collidepoint(m.centro.x, m.centro.y)]
+                          if zona.collidepoint(m.centro.x, m.centro.y) and m.luciernaga == self.noche]
         for m in self.mariposas:
             m.actualizar(dt)
         intentos = 0
@@ -559,7 +573,7 @@ class SistemaFauna:
             intentos += 1
             p = self._punto_mariposa(zona)
             if p is not None:
-                self.mariposas.append(Mariposa(p.x, p.y))
+                self.mariposas.append(Mariposa(p.x, p.y, self.noche))
 
         # Pajaros: solo los cercanos (por su arbol o en pleno vuelo).
         for pj in self.pajaros:
@@ -1325,7 +1339,7 @@ class ConejoSalvaje(AnimalCombatible):
 
         if self.estado == "escondido":
             self._t_esc -= dt
-            if self._t_esc <= 0 and dist_j > CONEJO_VISION * 1.4:
+            if self._t_esc <= 0 and dist_j > CONEJO_VISION * 1.4 and not NOCHE:   # de noche no sale
                 self.posicion = pygame.Vector2(self.madriguera.centro)
                 self.estado = "deambula"
                 self._espera = random.uniform(0.5, 2.0)
@@ -1348,6 +1362,17 @@ class ConejoSalvaje(AnimalCombatible):
                 return
             self.posicion += d.normalize() * CONEJO_VEL_HUIDA * self.vel_mult * dt
             self.dir_mira = d.normalize()
+            return
+
+        # De noche vuelve a su madriguera y se mete en ella hasta que amanezca.
+        if NOCHE:
+            d = self.madriguera.centro - self.posicion
+            if d.length() <= 10:
+                self.estado = "escondido"
+                self._t_esc = 0.0
+            else:
+                self.posicion += d.normalize() * CONEJO_VEL_A_CASA * self.vel_mult * dt
+                self.dir_mira = d.normalize()
             return
 
         # Deambula alrededor de su madriguera, con pausas.
@@ -1461,8 +1486,11 @@ class Venado(AnimalCombatible):
         else:
             cercana = None
             dist_j = float("inf")
-        if dist_j < VENADO_SUSTO:
+        # De noche descansa tumbado y detecta a menos distancia; si se asusta huye igual
+        if dist_j < VENADO_SUSTO * (VENADO_SUSTO_NOCHE if NOCHE else 1.0):
             self.estado = "huye"
+        elif self.estado != "huye":
+            self.estado = "descansa" if NOCHE else "pasta"
 
         if self.estado == "huye":
             if cercana is None:
@@ -1480,7 +1508,7 @@ class Venado(AnimalCombatible):
                     self.estado = "pasta"
                     self._espera = random.uniform(2.0, 5.0)
                     self.destino = pygame.Vector2(self.posicion)
-        else:
+        elif self.estado == "pasta":
             self._espera -= dt
             d = self.destino - self.posicion
             if self._espera <= 0:
@@ -1505,18 +1533,25 @@ class Venado(AnimalCombatible):
         py = round(self.posicion.y - desplazamiento[1])
         c = self.color
         s = 1 if self.dir_mira.x >= 0 else -1
-        for lx in (-6, 6):                                               # patas
-            pygame.draw.line(pantalla, (92, 64, 42), (px + lx, py + 2), (px + lx, py + 11), 2)
-        pygame.draw.ellipse(pantalla, c, (px - 11, py - 6, 22, 13))      # cuerpo
-        nx = px + s * 11
-        pygame.draw.line(pantalla, c, (px + s * 7, py - 4), (nx, py - 12), 4)   # cuello
-        pygame.draw.circle(pantalla, c, (nx, py - 13), 4)               # cabeza
-        pygame.draw.circle(pantalla, (70, 48, 32), (nx + s * 3, py - 12), 2)    # hocico
+        tumbado = self.estado == "descansa"
+        if tumbado:                                                       # de noche: echado en el suelo
+            pygame.draw.ellipse(pantalla, (92, 64, 42), (px - 12, py + 2, 24, 6))   # patas recogidas
+            pygame.draw.ellipse(pantalla, c, (px - 12, py - 3, 24, 11))
+            nx, cy = px + s * 10, py - 5
+            pygame.draw.line(pantalla, c, (px + s * 6, py - 1), (nx, cy), 4)
+        else:
+            for lx in (-6, 6):                                           # patas
+                pygame.draw.line(pantalla, (92, 64, 42), (px + lx, py + 2), (px + lx, py + 11), 2)
+            pygame.draw.ellipse(pantalla, c, (px - 11, py - 6, 22, 13))  # cuerpo
+            nx, cy = px + s * 11, py - 13
+            pygame.draw.line(pantalla, c, (px + s * 7, py - 4), (nx, py - 12), 4)   # cuello
+        pygame.draw.circle(pantalla, c, (nx, cy), 4)                    # cabeza
+        pygame.draw.circle(pantalla, (70, 48, 32), (nx + s * 3, cy + 1), 2)     # hocico
         if self.cornamenta:
             for dxh in (-2, 2):
                 bx = nx + dxh
-                pygame.draw.line(pantalla, (212, 192, 152), (bx, py - 16), (bx, py - 22), 2)
-                pygame.draw.line(pantalla, (212, 192, 152), (bx, py - 20), (bx + dxh, py - 24), 2)
+                pygame.draw.line(pantalla, (212, 192, 152), (bx, cy - 3), (bx, cy - 9), 2)
+                pygame.draw.line(pantalla, (212, 192, 152), (bx, cy - 7), (bx + dxh, cy - 11), 2)
         pygame.draw.circle(pantalla, (236, 226, 216), (px - s * 11, py - 2), 2)  # cola
         if self.inmovilizado is not None:
             pygame.draw.circle(pantalla, (200, 200, 210), (px, py), self.radio + 5, 1)
@@ -2148,14 +2183,14 @@ class Manada:
                 d = l.posicion - jugador.posicion
                 if d.length() < 1:
                     d = pygame.Vector2(1, 0)
-                l.posicion += d.normalize() * LOBO_VEL_RETIRADA * dt
+                l.posicion += d.normalize() * LOBO_VEL_RETIRADA * factor_lobo() * dt
                 l.dir_mira = d.normalize()
             elif self.alertada and objetivo is not None:
-                dist = l._mover_hacia(objetivo.posicion, LOBO_VEL, dt)
+                dist = l._mover_hacia(objetivo.posicion, LOBO_VEL * factor_lobo(), dt)
                 if dist <= l.radio + getattr(objetivo, "radio", 10) + 2:
                     l._morder(objetivo)
             elif presa is not None:
-                dist = l._mover_hacia(presa.posicion, LOBO_VEL, dt)
+                dist = l._mover_hacia(presa.posicion, LOBO_VEL * factor_lobo(), dt)
                 if dist <= l.radio + presa.radio + 2:
                     presa.vivo = False
                     presa.muerto_por_fauna = True
@@ -2169,7 +2204,7 @@ class Manada:
                     l.destino = l.posicion + pygame.Vector2(math.cos(ang), math.sin(ang)) * random.uniform(40, 120)
                     l._espera = random.uniform(1.0, 3.0)
                 elif d.length() > 3:
-                    l.posicion += d.normalize() * LOBO_VEL_PASEO * dt
+                    l.posicion += d.normalize() * LOBO_VEL_PASEO * factor_lobo() * dt
                     l.dir_mira = d.normalize()
 
 
@@ -2248,7 +2283,7 @@ class LoboSolitario(AnimalCombatible):
         else:
             self.alertada = False
         if self.alertada and objetivo is not None:
-            dist = self._mover_hacia(objetivo.posicion, LOBO_SOL_VEL, dt)
+            dist = self._mover_hacia(objetivo.posicion, LOBO_SOL_VEL * factor_lobo(), dt)
             if dist <= self.radio + getattr(objetivo, "radio", 10) + 2:
                 self._morder(objetivo)
             if self._cd_onda <= 0:
@@ -2264,7 +2299,7 @@ class LoboSolitario(AnimalCombatible):
                 self.destino = self.posicion + pygame.Vector2(math.cos(ang), math.sin(ang)) * random.uniform(40, 120)
                 self._espera = random.uniform(1.0, 3.0)
             elif d.length() > 3:
-                self.posicion += d.normalize() * LOBO_SOL_VEL_PASEO * dt
+                self.posicion += d.normalize() * LOBO_SOL_VEL_PASEO * factor_lobo() * dt
                 self.dir_mira = d.normalize()
 
     def dibujar(self, pantalla, desplazamiento):

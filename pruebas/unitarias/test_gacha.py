@@ -34,35 +34,51 @@ def r(p): return {k: round(v * 100, 1) for k, v in p.items()}
 
 # ---------------- 1. Constantes
 print("--- constantes")
-check(G.COSTO_TIRADA == 15 and G.COSTO_TIRADA_MEJORADO == 20 and G.DEVOLUCION == 10, "tirada 15, mejorada 20, devolución 10")
+check(G.COSTO_TIRADA == 15 and G.COSTO_TIRADA_MEJORADO == 20 and TL.PRECIO_ANILLO_ROTO == 10, "tirada 15, mejorada 20, anillo roto 10")
 check(G.costo_tirada(nuevo(19)) == 15 and G.costo_tirada(nuevo(20)) == 20 and not G.gacha_mejorado(nuevo(19)) and G.gacha_mejorado(nuevo(20)), "el Gacha mejorado (20) se habilita al nivel 20")
 j = nuevo(20); j.monedas = 19; check(G.tirar(j) is None, "a nivel 20 con 19 monedas no alcanza")
-j = nuevo(); j.monedas = 15; G.tirar(j, random.Random(1)); check(j.monedas in (0, 10), "a nivel 1 cobra 15 (%d)" % j.monedas)
+j = nuevo(); j.monedas = 15; G.tirar(j, random.Random(1)); check(j.monedas == 0, "a nivel 1 cobra 15 (%d)" % j.monedas)
 check(G.PROB_NADA == 0.15 and G.PROB_AGOTADA == 0.05 and G.GARANTIA_LEGENDARIO == 90, "nada 15 %, agotada 5 %, garantía a las 90")
 
 # ---------------- 2. Tablas de probabilidad (regla proporcional)
 print("--- probabilidades")
-H, A, N, T, P, Z = G.HERRAMIENTA, G.HABILIDAD, G.ANILLO, G.TOTEM, G.POTENCIADA, G.NADA
+H, A, N, T, C, P, Z = G.HERRAMIENTA, G.HABILIDAD, G.ANILLO, G.TOTEM, G.CAMPAMENTO, G.POTENCIADA, G.NADA
+PESOS = {H: 22, A: 13, N: 41, T: 9, C: 6, P: 20}          # copia a proposito: avisa si cambian
+check(G.PESOS_BASE == PESOS, "pesos base: herr 22, hab 13, anillo 41, totem 9, campamento 6, potenciada 20")
+def tabla(cats, agotadas=()):
+    """Probabilidades esperadas (en %) con la regla proporcional: nada 15, agotada 5, resto por peso."""
+    libres = [c for c in cats if c not in agotadas]
+    resto = 85 - 5 * len(agotadas)
+    t = {c: (5 if c in agotadas else resto * PESOS[c] / sum(PESOS[x] for x in libres)) for c in cats}
+    t[Z] = 15
+    return t
 def caso(nombre, j, esperado):
     p = r(G.probabilidades(j))
     ok = all(abs(p.get(k, 0) - v) < 0.06 for k, v in esperado.items()) and set(p) == set(esperado)
     check(ok and abs(sum(G.probabilidades(j).values()) - 1) < 1e-9, "%-34s %s" % (nombre, p))
-caso("normal", nuevo(), {H: 22, A: 13, N: 41, T: 9, Z: 15})
-j = nuevo(); todas_herr(j); caso("todas las herramientas", j, {H: 5, A: 16.5, N: 52.1, T: 11.4, Z: 15})
-j = nuevo(); todas_hab(j); caso("todas las habilidades", j, {H: 24.4, A: 5, N: 45.6, T: 10, Z: 15})
-j = nuevo(); todas_herr(j); todas_hab(j); caso("herramientas + habilidades", j, {H: 5, A: 5, N: 61.5, T: 13.5, Z: 15})
-j = nuevo(); j.talismanes.totems = 5; caso("5 tótems", j, {H: 23.2, A: 13.7, N: 43.2, T: 5, Z: 15})
-j = nuevo(); todas_herr(j); todas_hab(j); j.talismanes.totems = 5; caso("herr + hab + 5 tótems", j, {H: 5, A: 5, N: 70, T: 5, Z: 15})
+BASE = (H, A, N, T, C)
+caso("normal", nuevo(), tabla(BASE))
+check(abs(G.probabilidades(nuevo())[C] - 0.056) < 0.001, "campamento rapido: 5.6 %% al empezar")
+j = nuevo(); todas_herr(j); caso("todas las herramientas", j, tabla(BASE, (H,)))
+j = nuevo(); todas_hab(j); caso("todas las habilidades", j, tabla(BASE, (A,)))
+j = nuevo(); todas_herr(j); todas_hab(j); caso("herramientas + habilidades", j, tabla(BASE, (H, A)))
+j = nuevo(); j.talismanes.totems = 5; caso("5 tótems", j, tabla(BASE, (T,)))
+j = nuevo(); j.talismanes.campamentos = TL.CAMPAMENTO_MAX; caso("5 campamentos", j, tabla(BASE, (C,)))
+j = nuevo(); todas_herr(j); todas_hab(j); j.talismanes.totems = 5; caso("herr + hab + 5 tótems", j, tabla(BASE, (H, A, T)))
 j = nuevo(20); todas_herr(j); todas_hab(j); j.talismanes.totems = 5
-caso("nv20: potenciada en lugar de habilidad", j, {H: 5, P: 24.6, N: 50.4, T: 5, Z: 15})
+caso("nv20: potenciada en lugar de habilidad", j, tabla((H, P, N, T, C), (H, T)))
 # Cortar tiene potenciada (Desmantelar) desde el 26/11: la categoria potenciada esta libre
-j = nuevo(20); caso("nv20 con Cortar (Desmantelar libre)", j, {H: 85 * 22 / 105, A: 85 * 13 / 105, N: 85 * 41 / 105, T: 85 * 9 / 105, P: 85 * 20 / 105, Z: 15})
-j = nuevo(20); j.agregar_habilidad("Destello"); caso("nv20 con Destello (Relámpago disponible)", j, {H: 22 * 85 / 105, A: 13 * 85 / 105, N: 41 * 85 / 105, T: 9 * 85 / 105, P: 20 * 85 / 105, Z: 15})
+j = nuevo(20); caso("nv20 con Cortar (Desmantelar libre)", j, tabla(BASE + (P,)))
+j = nuevo(20); j.agregar_habilidad("Destello"); caso("nv20 con Destello (Relámpago disponible)", j, tabla(BASE + (P,)))
 j = nuevo(20); todas_herr(j); todas_hab(j); j.talismanes.totems = 5; [j.potenciar_habilidad(h.nombre) for h in j.coleccion_habilidades]
-caso("nv20 con todas potenciadas", j, {H: 5, P: 5, N: 70, T: 5, Z: 15})
+caso("nv20 con todas potenciadas", j, tabla((H, P, N, T, C), (H, P, T)))
 j = nuevo(19); todas_hab(j); check(G.POTENCIADA not in G.probabilidades(j), "a nivel 19 no hay potenciadas")
-j = nuevo(20); todas_herr(j); todas_hab(j); j.talismanes.totems = 5; anillos_max(j); [j.potenciar_habilidad(h.nombre) for h in j.coleccion_habilidades]
-caso("todo conseguido (nada que ganar)", j, {H: 21.25, P: 21.25, N: 21.25, T: 21.25, Z: 15})
+def todo(j):
+    todas_herr(j); todas_hab(j); anillos_max(j)
+    j.talismanes.totems = TL.TOTEM_MAX; j.talismanes.campamentos = TL.CAMPAMENTO_MAX
+    [j.potenciar_habilidad(h.nombre) for h in j.coleccion_habilidades]
+j = nuevo(20); todo(j)
+caso("todo conseguido (nada que ganar)", j, {H: 17, P: 17, N: 17, T: 17, C: 17, Z: 15})
 
 # ---------------- 3. Anillos: solo los que pueden subir, rareza redistribuida
 print("--- anillos")
@@ -80,7 +96,8 @@ for _ in range(3000):
 check(not any(TL.ANILLOS[a]["rareza"] == TL.COMUN for a in sal), "nunca sale un anillo que ya está al máximo")
 j = nuevo(); anillos_max(j); j.monedas = 0
 res = G.tirar_anillo(j)
-check(res["agotada"] and j.monedas == 10, "orbe del oso con todos al máximo: +10 monedas")
+check(res["agotada"] and res["id"] == G.ROTO and j.talismanes.anillos_rotos == 1 and j.monedas == 0,
+      "orbe del oso con todos al máximo: un anillo roto (sin monedas)")
 
 # ---------------- 4. Garantía del legendario
 print("--- garantía de legendario")
@@ -120,26 +137,32 @@ check(not res["garantia"], "con el legendario al máximo no hay garantía (tirad
 # ---------------- 5. Frecuencias reales = tabla
 print("--- frecuencias medidas (100 000 tiradas por caso)")
 for nombre, prep in (("normal", lambda j: None), ("herr+hab", lambda j: (todas_herr(j), todas_hab(j)))):
-    j = nuevo(); prep(j); esperado = G.probabilidades(j)
+    j = nuevo(); prep(j); esperado = {}
+    for c, q in G.probabilidades(j).items():       # las agotadas dan un anillo roto: se cuentan juntas
+        clave = "agotada" if c != G.NADA and G.categoria_agotada(j, c) else c
+        esperado[clave] = esperado.get(clave, 0) + q
     rng = random.Random(11); cnt = collections.Counter()
     for _ in range(100000):
-        snap = (dict(j.talismanes.anillos), j.talismanes.totems, list(j.coleccion_herramientas), list(j.coleccion_habilidades))
+        snap = (dict(j.talismanes.anillos), j.talismanes.totems, list(j.coleccion_herramientas), list(j.coleccion_habilidades),
+                j.talismanes.campamentos)
         j.monedas = G.costo_tirada(j); j.tiradas_sin_legendario = 0
         res = G.tirar(j, rng)
-        cnt[G.NADA if res["categoria"] == G.NADA else res["categoria"]] += 1
+        cnt["agotada" if res["agotada"] else res["categoria"]] += 1
         j.talismanes.anillos, j.talismanes.totems = snap[0], snap[1]
-        j.coleccion_herramientas, j.coleccion_habilidades = snap[2], snap[3]
+        j.coleccion_herramientas, j.coleccion_habilidades, j.talismanes.campamentos = snap[2], snap[3], snap[4]
     med = {k: round(100 * v / 100000, 1) for k, v in cnt.items()}
     check(all(abs(med.get(k, 0) - 100 * p) < 0.5 for k, p in esperado.items()), "%-9s esperado %s | medido %s" % (nombre, r(esperado), med))
 
 # ---------------- 6. Sin monedas infinitas
 print("--- economía")
-j = nuevo(20); todas_herr(j); todas_hab(j); j.talismanes.totems = 5; anillos_max(j)
-[j.potenciar_habilidad(h.nombre) for h in j.coleccion_habilidades]
+j = nuevo(20); todo(j)
 j.monedas = 10 ** 6; rng = random.Random(2)
 for _ in range(20000): G.tirar(j, rng)
 neto = (j.monedas - 10 ** 6) / 20000
-check(-12 < neto < -11, "con todo conseguido (Gacha mejorado, 20) cada tirada pierde %.2f monedas (20 - 0.85 x 10 = 11.5)" % neto)
+check(neto == -20 and j.talismanes.anillos_rotos == 20000,
+      "con todo conseguido cada tirada cuesta 20 y da un anillo roto (%.2f monedas, %d rotos)" % (neto, j.talismanes.anillos_rotos))
+check(TL.PRECIO_ANILLO_ROTO < G.COSTO_TIRADA, "vender el anillo roto (%d) da menos que la tirada (%d): sin monedas infinitas"
+      % (TL.PRECIO_ANILLO_ROTO, G.COSTO_TIRADA))
 j = nuevo(20); todas_hab(j); rng = random.Random(4); j.monedas = 10 ** 6
 for _ in range(400): G.tirar(j, rng)
 disenadas = {h.nombre for h in j.coleccion_habilidades if h.tiene_potenciada}

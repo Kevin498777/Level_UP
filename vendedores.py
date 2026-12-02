@@ -3,7 +3,8 @@
 - En el mapa hay VENDEDORES a la vez. Cada uno lleva ANILLOS_POR_VENDEDOR anillos distintos
   (dos vendedores si pueden repetir anillo): primero se sortea la rareza (PROB_RAREZA_TIENDA) y
   luego un anillo de esa rareza que el jugador aun pueda subir. Precio segun la rareza.
-- Se compra con [E] a RANGO_TIENDA px: un anillo nuevo o +1 nivel (igual que el Gacha).
+- Se compra con [E] a RANGO_TIENDA px: un anillo nuevo o +1 nivel (igual que el Gacha). Tambien
+  compra los Anillos rotos a TL.PRECIO_ANILLO_ROTO monedas cada uno.
 - Pasea despacio por el mapa. Si recibe dano (de ti o de la fauna) se vuelve invisible
   DURACION_PASO0 s y huye; al terminar se cura entero. Si muere, otro aparece a los
   REAPARICION s en un punto al azar con anillos nuevos. Si lo mata el jugador da XP y monedas.
@@ -113,7 +114,9 @@ class Vendedor:
         return any(not s["vendido"] and puede_subir(jugador, s["anillo"]) for s in self.stock)
 
     def puede_comerciar(self, jugador):
-        return (self.apuntable and self.estado == "paseo" and not todos_al_maximo(jugador)
+        """Paseando, a tu alcance y con algo que venderte o anillos rotos que comprarte."""
+        hay_trato = not todos_al_maximo(jugador) or jugador.talismanes.anillos_rotos > 0
+        return (self.apuntable and self.estado == "paseo" and hay_trato
                 and (self.posicion - jugador.posicion).length() <= RANGO_TIENDA + self.radio + jugador.radio)
 
     # ---- Combate
@@ -158,6 +161,15 @@ class Vendedor:
         item["vendido"] = True
         nivel = jugador.talismanes.anillos[item["anillo"]]
         return (f"{nombre} {'conseguido' if resultado == 'nuevo' else 'mejorado'} (nv{nivel})", False)
+
+    def comprar_rotos(self, jugador, todos=False):
+        """El vendedor te compra un anillo roto (o todos). Devuelve (texto, es_error)."""
+        vendidos = jugador.talismanes.vender_rotos(jugador.talismanes.anillos_rotos if todos else 1)
+        if not vendidos:
+            return ("No tienes anillos rotos", True)
+        jugador.monedas += vendidos * TL.PRECIO_ANILLO_ROTO
+        return (f"Vendiste {vendidos} anillo{'s' if vendidos > 1 else ''} roto{'s' if vendidos > 1 else ''}: "
+                f"+{vendidos * TL.PRECIO_ANILLO_ROTO} monedas", False)
 
     # ---- Movimiento
     def actualizar(self, dt, jugador):
@@ -315,7 +327,7 @@ class SistemaVendedores:
 
 # ------------------------------------------------------------------ Ventana de la tienda
 ANCHO_TIENDA = 640
-ALTO_TIENDA = 300
+ALTO_TIENDA = 330
 COLOR_FONDO_TIENDA = (18, 21, 29)
 COLOR_TARJETA = (27, 31, 42)
 COLOR_TARJETA_HOVER = (34, 40, 55)
@@ -328,8 +340,8 @@ def rect_tienda(area):
 
 
 def dibujar_tienda(pantalla, area, vendedor, jugador, fuentes, tiempo, mensaje=None):
-    """Ventana de compra (no pausa). Devuelve botones {"__tienda__N", "__cerrar_tienda__",
-    "__tienda_fondo__": Rect}."""
+    """Ventana de compra (no pausa). Devuelve botones {"__tienda__N", "__vender_roto__",
+    "__vender_rotos__", "__cerrar_tienda__", "__tienda_fondo__": Rect}."""
     raton = pygame.mouse.get_pos()
     botones = {}
     caja = rect_tienda(area)
@@ -351,7 +363,7 @@ def dibujar_tienda(pantalla, area, vendedor, jugador, fuentes, tiempo, mensaje=N
     y0 = caja.y + 60
     for i, item in enumerate(vendedor.stock):
         datos = TL.ANILLOS[item["anillo"]]
-        tarjeta = pygame.Rect(caja.x + margen + i * (ancho + margen), y0, ancho, caja.height - 110)
+        tarjeta = pygame.Rect(caja.x + margen + i * (ancho + margen), y0, ancho, caja.height - 146)
         nivel = jugador.talismanes.anillos.get(item["anillo"], 0)
         al_max = nivel >= datos["nivel_max"]
         bloqueado = item["vendido"] or al_max
@@ -381,6 +393,22 @@ def dibujar_tienda(pantalla, area, vendedor, jugador, fuentes, tiempo, mensaje=N
         pantalla.blit(sup, (tarjeta.centerx - sup.get_width() // 2, tarjeta.bottom - 28))
         if not bloqueado:
             botones[f"__tienda__{i}"] = tarjeta
+    # Anillos rotos: el vendedor los compra a TL.PRECIO_ANILLO_ROTO cada uno
+    rotos = jugador.talismanes.anillos_rotos
+    fila = pygame.Rect(caja.x + margen, caja.bottom - 80, caja.width - 2 * margen, 30)
+    TL.dibujar_anillo_roto(pantalla, (fila.x + 14, fila.centery), 10)
+    sup = f_txt.render(f"Anillos rotos: {rotos} · te los compro a {TL.PRECIO_ANILLO_ROTO} monedas cada uno",
+                       True, (190, 186, 180))
+    pantalla.blit(sup, (fila.x + 32, fila.centery - sup.get_height() // 2))
+    for clave, texto_b, ancho_b, dx in (("__vender_rotos__", "Vender todos", 104, 0), ("__vender_roto__", "Vender 1", 78, 112)):
+        boton = pygame.Rect(fila.right - ancho_b - dx, fila.y + 3, ancho_b, 24)
+        activo = rotos > 0
+        pygame.draw.rect(pantalla, (60, 52, 30) if activo and boton.collidepoint(raton) else (36, 34, 30), boton, border_radius=6)
+        pygame.draw.rect(pantalla, (245, 200, 70) if activo else (80, 80, 80), boton, 1, border_radius=6)
+        st = f_txt.render(texto_b, True, (245, 200, 70) if activo else (110, 110, 110))
+        pantalla.blit(st, st.get_rect(center=boton.center))
+        if activo:
+            botones[clave] = boton
     if mensaje:
         texto, es_error = mensaje
         sup = f_nom.render(texto, True, (230, 90, 90) if es_error else (120, 255, 150))

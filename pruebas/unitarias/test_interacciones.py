@@ -60,7 +60,7 @@ j.talismanes.equipar("vida"); j.recalcular_talismanes()
 check(j.vida_max == 24, "anillo de vida del Gacha equipado: vida max 24")
 G.tirar(j, Rng([0.5, 0.95], "vida"))
 check(j.talismanes.anillos["vida"] == 2 and j.vida_max == 28, "otro anillo de vida del Gacha sube su nivel y el efecto al instante (28)")
-G.tirar(j, Rng([0.80]))                   # totem (orden: herr .22, hab .13, anillo .41, totem .09, nada .15)
+G.tirar(j, Rng([0.75]))                   # totem (acumulado: herr .21, hab .33, anillo .71, totem .79, campamento .85, nada 1)
 j.talismanes.equipar(TL.TOTEM)
 nivel, mon = j.nivel, j.monedas
 check(j.talismanes.usar_totem(), "el totem del Gacha equipado salva")
@@ -134,7 +134,7 @@ check(j.talismanes.totems == 1 and TL.TOTEM in j.talismanes.huecos, "gastar 1 de
 j.talismanes.usar_totem()
 check(j.talismanes.totems == 0 and TL.TOTEM not in j.talismanes.huecos and not j.talismanes.usar_totem(), "gastar el ultimo libera el hueco; sin tótems no salva")
 j.monedas = 30
-G.tirar(j, Rng([0.80]))
+G.tirar(j, Rng([0.75]))
 check(j.talismanes.totems == 1 and TL.TOTEM not in j.talismanes.huecos, "un totem nuevo del Gacha hay que volver a equiparlo")
 
 print("--- 10. Fauna: XP + monedas de caza + monedas de nivel en un solo combate")

@@ -29,9 +29,12 @@ esperado = dict(viento=(TL.COMUN, 10), fuerza=(TL.COMUN, 10), energia=(TL.COMUN,
                 vida=(TL.EPICO, 5), cadencia=(TL.LEGENDARIO, 3), sombra_lobo=(TL.EPICO, 10), regeneracion=(TL.LEGENDARIO, 3),
                 # anillos nuevos del 27/11/2026
                 regen_vital=(TL.COMUN, 10), brujula=(TL.COMUN, 5), mapa=(TL.ESPECIAL, 3), potenciador=(TL.ESPECIAL, 7),
-                recarga=(TL.EPICO, 5), sacrificio=(TL.LEGENDARIO, 3))
+                recarga=(TL.EPICO, 5), sacrificio=(TL.LEGENDARIO, 3),
+                # anillos nuevos del 01/12/2026
+                fantasma=(TL.COMUN, 5), caballero=(TL.COMUN, 5), acuatica=(TL.ESPECIAL, 6),
+                concentracion=(TL.ESPECIAL, 4), retirada=(TL.ESPECIAL, 1), sobrecarga=(TL.EPICO, 5))
 check({a: (d["rareza"], d["nivel_max"]) for a, d in TL.ANILLOS.items()} == esperado,
-      "rarezas y niveles: 6 comunes, 4 especiales, 3 epicos (vida, sombra lobo, recarga), 3 legendarios (cadencia, regeneracion, sacrificio)")
+      "rarezas y niveles: 8 comunes, 7 especiales, 4 epicos (vida, sombra lobo, recarga, sobrecarga), 3 legendarios (cadencia, regeneracion, sacrificio)")
 c = TL.ColeccionTalismanes()
 check(c.agregar_anillo("fuerza") == "nuevo" and c.agregar_anillo("fuerza") == "mejorado", "nuevo y repetido")
 for _ in range(20): c.agregar_anillo("fuerza")
