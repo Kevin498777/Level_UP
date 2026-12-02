@@ -440,6 +440,13 @@ Si muere cualquier NPC, **reaparece en un punto al azar** (según su raza: bosqu
 - **Ajustes** de cantidades, odio y estadísticas según lo medido y lo que veas jugando.
 - **Documentación:** especificación, `CLAUDE.md`, `Fauna.md` (relaciones con las razas), un `Razas.md` nuevo con las fichas de cada raza y una lista de comprobación final.
 
+### Avance (02/12/2026)
+- **Ningún NPC usa las Artes de las Sombras** (humanos, semihumanos, elfos y enanos): `habilidades.HABILIDADES_NPC`.
+- **XP de los NPC recalibrada** sin invocaciones (`pruebas/resistencia_npc.py --semilla`, 6 partidas de 30 min de juego con simulación completa, sin errores ni fugas): nv1–9 **1,38** XP/min (media de 3 semillas: 0,87 / 1,50 / 1,74), nv10–14 **4,32**, nv15–19 **2,62**, nv20+ **5,64** (antes 2,56 / 5,55 / 5,25 / 5,14). Muertes: 9 en 1080 humano-min → `MUERTES_POR_MINUTO_RESUMEN` = 1/120 (antes 1/350). El margen de la resistencia pasa a ±40 %, porque entre semillas varía ±37 % según las armas y habilidades que les tocan.
+- **Lectura:** un NPC que no muere tarda **~6,6 h en llegar al nivel 20** y ~15 h al 30 (el jugador simulado: 2,2 h al 20). El tramo 15–19 es el más lento (2,62 XP/min, una sola semilla: los 6 humanos se quedaron en el 15 toda la partida); hay que revisar qué presas eligen en ese tramo.
+- **Pendiente:** el simulador de progresión del jugador del 24/11 (10 000 partidas) no está en el repositorio, así que no se puede "ampliar" tal cual. Propuesta: medir al jugador en el bucle real con el cerebro de un humano y los 20 NPC presentes, y comparar con un mundo sin NPC.
+- **Documentación:** `Razas.md` (nuevo) y `Fauna.md` (sección "Fauna y razas NPC").
+
 ---
 
 ## Anexo A — Resumen de razas

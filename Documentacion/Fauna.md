@@ -2,7 +2,7 @@
 
 > Documento de información (no técnico) sobre los animales del mundo.
 > Pensado como contexto de referencia para la IA y para el equipo.
-> Actualizado: 24 de noviembre de 2026.
+> Actualizado: 2 de diciembre de 2026.
 
 ---
 
@@ -274,6 +274,20 @@ El ciclo de día y noche (`ciclo_dia.py`, 10 min cada uno) cambia a la fauna
 - **Venado:** se tumba (`descansa`, sin moverse) y su distancia de alerta baja
   al 70 % (`VENADO_SUSTO_NOCHE`); si algo se acerca más, huye como de día.
 - **Lobos** (manada y solitario): +10 % de velocidad (`LOBO_VEL_NOCHE`).
+
+## Fauna y razas NPC (02/12/2026)
+
+Los personajes NPC (`Razas.md`) cazan la fauna igual que el jugador, con estas excepciones
+(`facciones.py`):
+
+- **Elfos:** solo atacan animales **hostiles** (lobos, osos, cocodrilos).
+- **Enanos:** no atacan **osos** y los osos no los atacan.
+- **Guardianes:** **ningún animal** los ataca y ellos no cazan.
+- **Lo que remata un NPC** le da la XP al NPC (a ti no) y **no deja orbes de oso**.
+- **Reposición:** la especie que pierde un animal a manos de un NPC se regenera **5 veces más
+  rápido** (`RITMO_TRAS_NPC`) hasta reponerlo, sin pasar del máximo, para que los NPC no
+  vacíen el mapa.
+- Los animales hostiles atacan a los NPC igual que a ti (salvo las excepciones de arriba).
 
 ---
 

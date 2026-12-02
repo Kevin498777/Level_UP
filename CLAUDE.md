@@ -18,7 +18,7 @@ Hablar siempre en **espanol** con el usuario. Ejecutar con `python main.py`.
 - Carpeta `Documentacion/` (indice en `Documentacion/README.md`):
   - `Level_UP_Especificaciones.md`: especificacion de juego completa y al dia (mundo, terreno, vegetacion, personaje, progresion, armas, habilidades, interfaz, controles). **Fuente de verdad del diseno.**
   - `Tablas_Escalado.md` / `.xlsx`: escalado por nivel de cada arma (incl. cadencia y empuje) y habilidad (incl. Sombra Araña, 2.13). El `.xlsx` va al dia con el `.md` (una hoja por arma/habilidad).
-  - `Fauna.md`: fauna por fases con sus valores; `sistema_xp.md`: XP, monedas, reaparicion de fauna y muerte; `Balance_Estado.md`: tier list y fases de balance pendientes; `Notas_Futuras.md`: ideas sin implementar.
+  - `Fauna.md`: fauna por fases con sus valores (y su relacion con las razas NPC); `Razas.md`: ficha de cada raza NPC (estadisticas, odio, fauna, guardianes y titulo Hereje); `sistema_xp.md`: XP, monedas, reaparicion de fauna y muerte; `Balance_Estado.md`: tier list y fases de balance pendientes; `Notas_Futuras.md`: ideas sin implementar.
   - `Tablas_Tipos.xlsx`: tipos de herramientas/habilidades y evoluciones Normal -> Unica -> Dominio (diseno futuro, no implementado).
 - Todo documento nuevo de informacion va en `Documentacion/`. Este `CLAUDE.md` se queda en la raiz para que Claude Code lo cargue. Cada 3 cambios grandes se actualiza la especificacion (regla 3).
 

@@ -13,7 +13,7 @@ Comprueba y resume:
   solo se juzga desde el nivel 1: con --nivel la actividad cambia demasiado entre tercios);
 - ciclo de vida: los humanos suben de nivel, mueren y reaparecen;
 - XP por minuto de un humano con simulacion completa, por tramo de nivel, frente a la tabla de la
-  simulacion resumida (mundo.XP_POR_MINUTO_RESUMEN): deberian parecerse (+-20 %).
+  simulacion resumida (mundo.XP_POR_MINUTO_RESUMEN): deberian parecerse (+-MARGEN_XP: varia mucho entre semillas).
 
 Uso (desde la carpeta del proyecto):
     python -B pruebas/resistencia_npc.py                 30 min de juego
@@ -48,7 +48,8 @@ SEMILLA = 4040
 VIDA_INMORTAL = 100000
 FUGA_MAXIMA_MB = 40             # la memoria no puede crecer mas que esto en la segunda mitad
 LENTITUD_MAXIMA = 0.25          # el ultimo tercio no puede ir un 25 % mas lento que el primero
-MARGEN_XP = 0.20                # XP por minuto completa frente a la resumida
+MARGEN_XP = 0.40                # XP por minuto completa frente a la resumida: entre partidas (semillas)
+                                # varia +-37 % segun las armas y habilidades que les toquen (02/12/2026)
 MINUTOS_MINIMOS_TRAMO = 30      # humano-minutos en un tramo para compararlo (si no, no se juzga)
 
 fallos = []

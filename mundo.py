@@ -1264,16 +1264,16 @@ FACTOR_PENSAR_INTERMEDIO = 3    # un NPC intermedio piensa 3 veces menos a menud
 RESUMEN_CADA = 2.0              # s entre dos pasos de la simulacion resumida (lejos de la camara)
 ALCANCE_MATERIALIZAR = 1500     # px que busca hueco libre un NPC que se materializa dentro de algo
                                 # (en una montaña el hueco puede quedar lejos)
-# XP por minuto segun el nivel en la simulacion resumida. Calibrada el 01/12/2026 con los humanos
-# reales en simulacion completa (pruebas/resistencia_npc.py: 30 min desde el nivel 1 y 10 min desde
-# los niveles 10, 15 y 20), para que un NPC gane lo mismo lejos que cerca de la camara. Antes era la
-# del jugador simulado (2.46 / 10.34 / 11.05 / 14.5): hasta el nivel 9 los bots ya cazan al ritmo
-# del jugador, despues ganan menos de la mitad. Se revisa en la Fase 7 (balance).
-XP_POR_MINUTO_RESUMEN = ((1, 2.56), (10, 5.55), (15, 5.25), (20, 5.14))
+# XP por minuto segun el nivel en la simulacion resumida, para que un NPC gane lo mismo lejos que
+# cerca de la camara. Recalibrada el 02/12/2026 (Fase 7) con los humanos reales en simulacion
+# completa y sin Artes de las Sombras (pruebas/resistencia_npc.py, 30 min de juego por partida):
+# nv1-9 = media de 3 semillas (0.87 / 1.50 / 1.74 -> 1.38, 513 humano-min); nv10-14, nv15-19 y
+# nv20+ = 1 semilla (180 humano-min cada una). Antes (01/12, con invocaciones): 2.56 / 5.55 / 5.25 /
+# 5.14. Con esta tabla un NPC que no muere tarda ~6.6 h en llegar al 20 (el jugador simulado, 2.2 h).
+XP_POR_MINUTO_RESUMEN = ((1, 1.38), (10, 4.32), (15, 2.62), (20, 5.64))
 # Muertes por minuto en la simulacion resumida (x el peligro de la zona: mas en el borde del mapa).
-# Medido igual: 1 muerte en ~350 minutos de humano (antes 5.9 / 134, las del jugador simulado).
-# Pocos datos: provisional hasta la Fase 7.
-MUERTES_POR_MINUTO_RESUMEN = 1 / 350
+# Medido igual el 02/12/2026: 9 muertes en 1080 humano-min (antes 1 / 350, con pocos datos).
+MUERTES_POR_MINUTO_RESUMEN = 1 / 120
 PELIGRO_CENTRO, PELIGRO_BORDE = 0.5, 1.5
 
 
