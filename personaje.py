@@ -4,10 +4,11 @@ from herramientas import EspadaLigera, HERRAMIENTAS_DISPONIBLES, crear_herramien
 from talismanes import (ColeccionTalismanes, GestorSombras, BRUJULA_ANGULO, RETIRADA_UMBRAL, huecos_de_nivel,
                         RETIRADA_VELOCIDAD, ACUATICA_DEBUFF_PROFUNDA, CONCENTRACION_DEBUFF_AGUA,
                         CONCENTRACION_DEBUFF_PROFUNDA, SOBRECARGA_RADIO, SOBRECARGA_EMPUJE,
-                        SOBRECARGA_DURACION_ONDA)
+                        SOBRECARGA_DURACION_ONDA, ROJO_OSCURO, AMARILLO_BRILLANTE, FURIA_VIDA, FURIA_ESCALA_ARMA, INVOCADOR_GASTO,
+                        stats_invocador)
 from habilidades import (combinar_buffs, factor_duplicado, PIXELES_POR_PUNTO_EMPUJE,
                          actualizar_anulacion_escudo_magico, actualizar_ralentizacion, COLOR_VENENO,
-                         aplicar_inmovilizacion, SistemaCombustible)
+                         aplicar_inmovilizacion, SistemaCombustible, ralentizacion_total, debilidad_activa)
 
 # Masa del personaje frente a otros cuerpos (conejo 1, lobo 3): apenas lo desplazan sus
 # invocaciones, pero los cuerpos fijos (maniqui) si lo frenan.
@@ -177,6 +178,9 @@ class Personaje:
         self.retirada = None             # anillo de retirada veloz equipado: (duración, recarga)
         self.t_retirada = 0.0            # s que le quedan al aumento de velocidad
         self.recarga_retirada = 0.0      # s de espera hasta poder volver a activarse
+        # Anillos del 02/12/2026
+        self.furia = None                # anillo de furia final: (daño, velocidad, cadencia, mágico) con 1 de vida
+        self.invocador = None            # anillo invocador maestro: mejoras (talismanes.stats_invocador)
         self.sombras_anillo = GestorSombras()   # sombras de conejo / lobo de los anillos
         self.ultimo_agresor = None       # quien te atacó por última vez (lo usan esas sombras)
         self.t_agresor = 0.0
@@ -245,6 +249,8 @@ class Personaje:
         self.factor_agua = 1.0
         self.ralentizacion = 0.0     # Debuff de velocidad recibido (ej. Onda Sonora), 0.20 = -20%
         self.tiempo_ralentizacion = 0.0
+        self.debilidad = 0.0         # Cacería del Zorro recibida: -% de velocidad y de daño
+        self.tiempo_debilidad = 0.0
         self.masa = MASA_PERSONAJE   # Al separar cuerpos solapados, las invocaciones le ceden el paso
 
         # Empuje acumulado pendiente de aplicar (retroceso por recibir daño)
@@ -325,6 +331,8 @@ class Personaje:
         self.bono_noche = b.get("noche_pct", 0.0)
         self.dano_sobrecarga = b.get("sobrecarga", 0.0)
         self.retirada = b.get("retirada")
+        self.furia = b.get("furia")
+        self.invocador = stats_invocador(int(b["invocador"])) if b.get("invocador") else None
         if not self.retirada:
             self.t_retirada = 0.0
         niveles_sombra = {}
@@ -363,6 +371,31 @@ class Personaje:
             self._t_regen_vida -= intervalo
             if self.vida < self.vida_max:
                 self.curar(cantidad)
+
+    def desgastar_invocador(self):
+        """Cada invocación de una habilidad gasta INVOCADOR_GASTO de durabilidad al anillo invocador
+        maestro; roto deja de dar sus mejoras (otro igual lo repara)."""
+        if self.talismanes.desgastar("invocador", INVOCADOR_GASTO):
+            self.recalcular_talismanes()
+
+    @property
+    def furia_activa(self):
+        """Anillo de furia final: activo con FURIA_VIDA de vida o menos (y vivo)."""
+        return self.furia is not None and 0 < self.vida <= FURIA_VIDA
+
+    @property
+    def bono_dano_furia(self):
+        return self.furia[0] if self.furia_activa else 0.0
+
+    @property
+    def cadencia_extra(self):
+        """Golpes/s que se suman a la cadencia solo en ciertas condiciones (furia final)."""
+        return self.furia[2] if self.furia_activa else 0.0
+
+    @property
+    def escala_arma(self):
+        """Tamaño del arma y de su hitbox (furia final: +20 %)."""
+        return FURIA_ESCALA_ARMA if self.furia_activa else 1.0
 
     def actualizar_sobrecarga(self, dt, enemigos):
         """Anillo de sobrecarga: cuando el escudo mágico pasa de tenerse (>= 1) a 0 por daño (no por
@@ -472,7 +505,7 @@ class Personaje:
 
     @property
     def bono_dano_habilidades(self):
-        """+% al dano del arma que dan las habilidades activas (Golpes electricos)."""
+        """+% al dano del arma que dan las habilidades activas (Golpes electricos, Caceria del Zorro)."""
         activas = [h for h in self.habilidades_en_efecto() if getattr(h, "bono_dano_arma", 0.0) > 0]
         return sum(h.bono_dano_arma * factor_duplicado(h, activas) for h in activas)
 
@@ -985,9 +1018,13 @@ class Personaje:
         if self.objetivo_apuntado is not None:
             modificador -= AUTOAPUNTADO_DEBUFF
 
-        # Ralentizacion recibida (ej. Onda Sonora) o corrosion: la mayor de las dos
-        corrosion = self.corrosion.nivel if self.corrosion is not None and self.corrosion.activo else 0.0
-        modificador -= max(self.ralentizacion, corrosion)
+        # Ralentizacion recibida (ej. Onda Sonora), corrosion o debilidad: la mayor
+        modificador -= ralentizacion_total(self)
+        # Cacería del Zorro (lanzada por él) y anillo de furia final (con 1 de vida)
+        zorros = [h for h in self.habilidades_en_efecto() if h.nombre == "Cacería del Zorro" and h.estado == "ACTIVA"]
+        modificador += combinar_buffs(zorros, "buff_actual")
+        if self.furia_activa:
+            modificador += self.furia[1]
 
         # Anillo caballero de la noche (de noche) y anillo de retirada veloz (mientras dure)
         if self.es_noche:
@@ -1029,8 +1066,13 @@ class Personaje:
         return abs((self.destino - self.posicion).angle_to(hacia_tumba) + 180) % 360 - 180 <= BRUJULA_ANGULO
 
     def potenciar_magico(self, cantidad):
-        """Daño mágico que hace este personaje con sus bonus (anillos potenciador y de sacrificio)."""
-        return round(cantidad * (1.0 + self.bono_dano_magico), 2) if self.bono_dano_magico else cantidad
+        """Daño mágico que hace este personaje con sus bonus (anillos potenciador, de sacrificio y de
+        furia final y Cacería del Zorro) y, si está debilitado, menos."""
+        activas = [h for h in self.habilidades_en_efecto() if getattr(h, "bono_magico_habilidad", 0.0) > 0]
+        bono = (self.bono_dano_magico + (self.furia[3] if self.furia_activa else 0.0)
+                + sum(h.bono_magico_habilidad * factor_duplicado(h, activas) for h in activas))
+        factor = (1.0 + bono) * (1.0 - debilidad_activa(self))
+        return round(cantidad * factor, 2) if factor != 1.0 else cantidad
 
     def mover(self, limites_mundo, limite=None, obstaculos=None, obstaculos_circulares=None):
         """
@@ -1288,6 +1330,14 @@ class Personaje:
             pygame.draw.circle(pantalla, (90, 150, 255), c, radio, 3)
             pygame.draw.circle(pantalla, (250, 220, 60), c, max(1, radio - 4), 1)
 
+    def _dibujar_brillo_furia(self, pantalla, pos_x, pos_y):
+        pulso = 0.5 + 0.5 * math.sin(self.reloj * 8)
+        r = int(self.radio + 7 + 3 * pulso)
+        capa = pygame.Surface((r * 2 + 6, r * 2 + 6), pygame.SRCALPHA)
+        pygame.draw.circle(capa, (*ROJO_OSCURO, int(90 + 60 * pulso)), (r + 3, r + 3), r)
+        pygame.draw.circle(capa, (*AMARILLO_BRILLANTE, 220), (r + 3, r + 3), r, 3)
+        pantalla.blit(capa, (pos_x - r - 3, pos_y - r - 3))
+
     def _dibujar_visible(self, pantalla, fuente_nombre, desplazamiento, pos_x, pos_y, con_proyectiles):
         """Personaje normal: destino, auras, cuerpo, ojos, arma, proyectiles y nombre."""
         ox, oy = desplazamiento
@@ -1301,6 +1351,10 @@ class Personaje:
         for hab in en_efecto:
             if hab.estado == "ACTIVA" and hasattr(hab, "dibujar_aura"):
                 hab.dibujar_aura(pantalla, self, desplazamiento)
+
+        # Anillo de furia final activo: brillo rojo oscuro y amarillo que late
+        if self.furia_activa:
+            self._dibujar_brillo_furia(pantalla, pos_x, pos_y)
 
         # Círculo base del personaje
         pygame.draw.circle(pantalla, self.color, (pos_x, pos_y), self.radio)

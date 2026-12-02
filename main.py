@@ -55,6 +55,7 @@ DESC_HABILIDADES = {
     "Paso 0": "Potenciador mágico. Te vuelve invisible 6-15s: los enemigos no te detectan (no te miran ni te atacan), pero puedes recibir daño. El primer ataque (arma, flecha o habilidad de daño) la cancela. Tus invocaciones sí se ven. Costo 20-60 En., CD 8-16s. Máx nivel 10 (mejora: 2 puntos).",
     "Sombra Araña": "Arte de las sombras. Invoca una araña (1 HP). Mantén la tecla (ojos rojos) y marca un punto con clic derecho; al llegar teje una telaraña de un solo uso que inmoviliza al primer enemigo que la pise (5s nv1 -> 20s nv20). Máx 3 telarañas; 5s de recarga. Costo 50->100 En. A nivel 20 la telaraña hace 1 daño mágico/s mientras inmoviliza (lo amortigua el escudo mágico).",
     "Invocar Lobos": "Mágica (invocación sombría). Invoca 3 lobos; máx nivel 20, cuesta 90 En. Vida 10-67, velocidad 10-18, daño 8-30. Golpes con 33% de desangrado (5 golpes de 1 vida cada 2s y -50% curación mientras dure). Mantén la tecla para modo combate (clic derecho: persiguen al enemigo marcado, la orden de ataque cuesta 5-10 En.; mantén y suelta de nuevo para volver a pasivo). 30s de recarga al morir todos.",
+    "Cacería del Zorro": "Potenciador. Onda sonora de 500 px que te sigue y no hace daño: a quien toca lo debilita (-10% -> -40% de velocidad y de daño) mientras dura, y tú ganas lo mismo (+velocidad y +daño del arma y mágico) y 20 -> 40 de energía. Si no toca a nadie, solo +10%. Duración 6-20s, costo 10-50 En., CD 60-30s. Potenciada (nv 20-30, 2 puntos): Festín del Cazador, onda roja de 40% -> 70% y, si toca a alguien, +1 vida y +1 energía por segundo (sin nadie: +15%); 20-40s, 50-80 En., CD 30-10s.",
     "Golpe de Suerte": "Efecto aleatorio: Burst, Destello, Reforzamiento, Regeneración, Aura, Paso 0, energía o escudos al máximo, o Disparo Venenoso (¡te envenena a ti con la mitad del daño en la mitad de tiempo!) (7.78% c/u) o nada (30%; 5% a nv20). La habilidad otorgada dura 5-30s; no se relanza hasta que termine. Costo 15-50 En., CD 5-20s."
 }
 
@@ -73,7 +74,8 @@ COLOR_HABILIDADES = {
     "Paso 0": "#6E7BA8",
     "Disparo Venenoso": "#5ADC5A",
     "Invocar Lobos": "#8A8F98",
-    "Sombra Araña": "#7A6CCF"
+    "Sombra Araña": "#7A6CCF",
+    "Cacería del Zorro": "#FF9632"
 }
 
 # -----------------------------
@@ -84,7 +86,7 @@ COLOR_HABILIDADES = {
 # -----------------------------
 CATEGORIAS_HABILIDADES = [
     ("Artes de las Sombras", "#9B8CFF", ["Invocar Conejos", "Invocar Lobos", "Sombra Araña"]),
-    ("Potenciadores",        "#E5C07B", ["Destello", "Burst de Fuerza", "Aura Electrica", "Paso 0"]),
+    ("Potenciadores",        "#E5C07B", ["Destello", "Burst de Fuerza", "Aura Electrica", "Paso 0", "Cacería del Zorro"]),
     ("Ataque Mágico",        "#E06C4A", ["Disparo Veloz", "Carga de Fuego", "Cortar", "Onda Sonora", "Disparo Venenoso"]),
     ("Defensa y Soporte",    "#87CEFA", ["Reforzamiento Mágico", "Regeneración Inversa"]),
     ("Especiales",           "#F2C94C", ["Golpe de Suerte"]),

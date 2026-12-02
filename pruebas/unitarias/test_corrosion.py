@@ -15,7 +15,7 @@ pygame.init()
 
 from personaje import Personaje
 from herramientas import EspadaLarga
-from habilidades import (DisparoVenenoso, EfectoCorrosion, aplicar_corrosion, factor_dano_corrosion,
+from habilidades import (DisparoVenenoso, EfectoCorrosion, aplicar_corrosion, factor_dano_infligido,
                          COLORES_DISPARO_CORROSION, COLORES_DISPARO_VENENO)
 import fauna
 import mundo
@@ -82,8 +82,8 @@ dur0 = o.herramienta.durabilidad
 aplicar_corrosion(o, 0.12, 60, impacto=True)
 comprobar(o.herramienta.durabilidad == dur0 - 1, "impacto: 1 de durabilidad al arma")
 correr(o.corrosion, o, 5.0)
-comprobar(abs(o.corrosion.nivel - 0.05) < 1e-9 and abs(factor_dano_corrosion(o) - 0.95) < 1e-9,
-          f"5 s: corrosión 5 % -> daño x{factor_dano_corrosion(o):.2f}")
+comprobar(abs(o.corrosion.nivel - 0.05) < 1e-9 and abs(factor_dano_infligido(o) - 0.95) < 1e-9,
+          f"5 s: corrosión 5 % -> daño x{factor_dano_infligido(o):.2f}")
 comprobar(o.escudo == 47.5 and o.escudo_magico == 47.5, f"escudos -1 % del máximo por segundo ({o.escudo})")
 comprobar(o.energia == 95, f"energía -1 %/s ({o.energia})")
 comprobar(o.tiempo_sin_dano_escudo == 0 and o.tiempo_sin_dano_escudo_magico == 0, "escudos sin regenerar")

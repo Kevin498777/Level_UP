@@ -47,12 +47,13 @@ COLOR_BRUJULA = (255, 210, 90)
 
 
 def todos_al_maximo(jugador):
-    """True si el jugador tiene todos los anillos al maximo (no hay nada que vender)."""
-    return all(jugador.talismanes.anillos.get(a, 0) >= d["nivel_max"] for a, d in TL.ANILLOS.items())
+    """True si el jugador tiene todos los anillos al maximo y sin gastar (no hay nada que vender)."""
+    return not any(puede_subir(jugador, a) for a in TL.ANILLOS)
 
 
 def puede_subir(jugador, id_anillo):
-    return jugador.talismanes.anillos.get(id_anillo, 0) < TL.ANILLOS[id_anillo]["nivel_max"]
+    """True si comprarlo sirve de algo: sube de nivel o repara uno gastado."""
+    return jugador.talismanes.puede_mejorar(id_anillo)
 
 
 def generar_stock(jugador, rng=random):
@@ -159,11 +160,12 @@ class Vendedor:
         if jugador.monedas < precio:
             return (f"Te faltan {precio - jugador.monedas} monedas", True)
         jugador.monedas -= precio
+        roto = jugador.talismanes.esta_roto(item["anillo"])
         resultado = jugador.talismanes.agregar_anillo(item["anillo"])
         jugador.recalcular_talismanes()
         item["vendido"] = True
         nivel = jugador.talismanes.anillos[item["anillo"]]
-        return (f"{nombre} {'conseguido' if resultado == 'nuevo' else 'mejorado'} (nv{nivel})", False)
+        return (f"{nombre} {TL.texto_resultado(resultado, roto)} (nv{nivel})", False)
 
     def comprar_rotos(self, jugador, todos=False):
         """El vendedor te compra un anillo roto (o todos). Devuelve (texto, es_error)."""

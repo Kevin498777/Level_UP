@@ -168,13 +168,16 @@ class HerramientaBase:
         """Daño proporcional a la fuerza actual del personaje por el multiplicador del nivel."""
         if self.roto:
             return 0.0
-        # Anillo de fuerza y habilidades (Golpes electricos de Vestigios Miticos): +% al daño del arma
-        bono = getattr(jugador, "bono_dano", 0.0) + getattr(jugador, "bono_dano_habilidades", 0.0)
+        # Anillos de fuerza y de furia final y habilidades (Golpes electricos de Vestigios Miticos,
+        # Caceria del Zorro): +% al daño del arma
+        bono = (getattr(jugador, "bono_dano", 0.0) + getattr(jugador, "bono_dano_habilidades", 0.0)
+                + getattr(jugador, "bono_dano_furia", 0.0))
         return round(jugador.fuerza * self.multiplicador_dano * (1.0 + bono), 2)
 
     def cadencia_efectiva(self, jugador=None):
-        """Cadencia real (golpes/seg): la del arma por nivel mas el bonus del personaje."""
-        bonus = getattr(jugador, "cadencia", 0.0) if jugador else 0.0
+        """Cadencia real (golpes/seg): la del arma por nivel mas el bonus del personaje (y el de
+        la furia final, con 1 de vida)."""
+        bonus = getattr(jugador, "cadencia", 0.0) + getattr(jugador, "cadencia_extra", 0.0) if jugador else 0.0
         return self.cadencia + bonus
 
     def recarga_efectiva(self, jugador=None):
@@ -242,7 +245,7 @@ class HerramientaBase:
         )
 
         # El largo depende del factor de cada espada (Ligera=1.0, Larga=1.5, Mandoble=2.2)
-        largo_hoja = max(24.0, radio * 1.35) * self.factor_largo
+        largo_hoja = max(24.0, radio * 1.35) * self.factor_largo * getattr(jugador, "escala_arma", 1.0)
         mitad_largo = largo_hoja / 2.0
 
         punta_x = centro_esp_x + (frente_x * mitad_largo)

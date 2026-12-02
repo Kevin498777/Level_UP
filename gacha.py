@@ -55,9 +55,10 @@ def _sortear(rng, tabla):
 
 # ---------------------------------------------------------------- Que queda por conseguir
 def anillos_disponibles(jugador):
-    """Anillos que todavia pueden subir de nivel (los que estan al maximo salen del sorteo)."""
+    """Anillos que todavia pueden subir de nivel o repararse (los que estan al maximo y sin gastar
+    salen del sorteo)."""
     col = jugador.talismanes
-    return [a for a, d in TL.ANILLOS.items() if col.anillos.get(a, 0) < d["nivel_max"]]
+    return [a for a in TL.ANILLOS if col.puede_mejorar(a)]
 
 
 def potenciadas_disponibles(jugador):
@@ -151,11 +152,17 @@ def _dar_anillo(jugador, rng, res, rareza=None):
     if rareza is None:
         rareza = _sortear(rng, probabilidades_rareza(jugador))
     id_anillo = rng.choice([a for a in disp if TL.ANILLOS[a]["rareza"] == rareza])
+    roto = jugador.talismanes.esta_roto(id_anillo)
     resultado = jugador.talismanes.agregar_anillo(id_anillo)
     nombre = TL.ANILLOS[id_anillo]["nombre"]
     res.update(categoria=ANILLO, id=id_anillo, rareza=rareza, color=TL.COLOR_RAREZA[rareza])
-    res["texto"] = (f"{nombre} ({TL.NOMBRE_RAREZA[rareza]}) nuevo" if resultado == "nuevo"
-                    else f"{nombre} sube a Nv {jugador.talismanes.anillos[id_anillo]}")
+    nivel = jugador.talismanes.anillos[id_anillo]
+    if resultado == "nuevo":
+        res["texto"] = f"{nombre} ({TL.NOMBRE_RAREZA[rareza]}) nuevo"
+    elif resultado == "reparado":
+        res["texto"] = f"{nombre} reparado (Nv {nivel})"
+    else:
+        res["texto"] = f"{nombre} sube a Nv {nivel}" + (" y se repara" if roto else "")
     if rareza == TL.LEGENDARIO:
         jugador.tiradas_sin_legendario = 0        # la garantia vuelve a empezar
     jugador.recalcular_talismanes()               # por si ese anillo estaba equipado

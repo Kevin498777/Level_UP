@@ -620,6 +620,25 @@ Todo **lineal** (rebalance del 26/11/2026, ajustado tras simular con bots): cost
 | 25 | 53 | 165 | 2.75 | 10 s | 20 % |
 | 30 | 60 | 180 | 3 | 10 s | 30 % |
 
+### 9.19 Cacería del Zorro (02/12/2026)
+
+Habilidad **potenciadora** (categoría Potenciadores). Al activarla sale una **onda sonora naranja** de **500 px** de radio que **sigue al personaje**. **No hace daño** (no cancela Paso 0) y puede tocar a **varios enemigos**. La onda sale una sola vez: a cada enemigo que toca lo **debilita** hasta que termina la habilidad, aunque luego se aleje. Al llegar al borde, la onda **vuelve al personaje**, como si absorbiera la energía de alrededor, y aparecen unos **"+"** a su alrededor.
+
+- **Debilitado:** **−X %** de velocidad y **−X %** del daño que hace (golpes de arma, mordidas y embestidas de la fauna y su daño mágico). No se suma con la ralentización de Onda Sonora ni con la corrosión: se queda la más fuerte.
+- **El lanzador:** gana **+X %** de velocidad y **+X %** de daño (arma y mágico) mientras dura y, una vez, **+20 → +40 de energía**.
+- **Si no toca a nadie:** solo **+10 %** de velocidad y de daño, sin energía.
+- Por ahora solo la usa el jugador: ningún NPC sale con ella.
+
+| Nivel | X | Energía ganada | Coste En. | Recarga | Duración |
+|---|---|---|---|---|---|
+| 1 | 10 % | 20 | 10 | 60 s | 6 s |
+| 10 | 24.21 % | 29.47 | 29 | 45.79 s | 12.63 s |
+| 20 | 40 % | 40 | 50 | 30 s | 20 s |
+
+Todo lineal del nivel 1 al 20.
+
+**Potenciada: Festín del Cazador (niveles 20 – 30).** Sale en el Gacha mejorado; se usa con la habilidad en el nivel 20 y cada nivel extra cuesta **2 puntos**. La onda es **roja** y X pasa a **40 % → 70 %**, el coste a **50 → 80 En.**, la recarga a **30 → 10 s** y la duración a **20 → 40 s** (todo lineal). Si toca a alguien gana **40 de energía** y, mientras dura, **+1 de vida y +1 de energía por segundo**. Si no toca a nadie: solo **+15 %** y no se cura. El marco de la tarjeta es eléctrico rojo y naranja, como las demás potenciadas.
+
 ## 10. Puntos de empuje (retroceso)
 
 Cada punto de **daño** aplica **1 punto de empuje** (retroceso) a quien lo recibe, alejándolo del atacante. Además, **quien genera el daño también retrocede** un poco al golpear: así un grupo de invocaciones no inflige todo su daño a la vez (daño explosivo en conjunto), sino **por intervalos**, al tener que reacercarse tras cada golpe (junto con su recarga de ataque de 1 s). El **Escudo** aplica 2 puntos de empuje a su propio portador al bloquear. Los **golpes con arma** no usan esta regla: empujan con los puntos fijos de cada arma (ver 8.5), y en el **choque de armas** ambos retroceden con la misma fuerza.

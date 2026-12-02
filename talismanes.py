@@ -9,8 +9,10 @@ Talismanes: anillos y Tótem de vida (fase 1 del sistema de Gacha).
   equipado, gastas uno, vuelves al centro y no pierdes nada.
 - Todo esto se pierde al morir sin tótem (vive dentro del Personaje).
 - Objetos sin hueco (01/12/2026): el Campamento rápido (se acumula hasta 5; [G] lo monta y en
-  él se duerme de noche) y el Anillo roto (sin efecto, sin tope; lo da el Gacha en vez de
-  "Nada" o de un premio repetido al máximo y el vendedor lo compra por 10 monedas).
+  él se duerme de noche) y el Anillo roto (sin efecto, sin tope, no se repara; lo da el Gacha en
+  vez de "Nada" o de un premio repetido al máximo y el vendedor lo compra por 10 monedas).
+- Anillos con durabilidad (regeneración vital, invocador maestro): al gastarla se rompen (más
+  oscuros y con grietas, sin efecto) y otro igual los repara (y sube de nivel si puede).
 """
 import math
 import pygame
@@ -55,6 +57,10 @@ AZUL = (70, 130, 235)
 ROJO = (215, 50, 60)
 VERDE_LIMA = (170, 230, 50)
 VERDE_MENTA = (130, 230, 190)
+ROJO_OSCURO = (130, 20, 30)
+AMARILLO_BRILLANTE = (255, 235, 80)
+VERDE = (60, 170, 80)
+PLATEADO = (200, 206, 216)
 
 # Efectos por nivel
 VIENTO_VEL_POR_NIVEL = 0.01            # +1 % de velocidad base por nivel (máx. +10 %)
@@ -112,6 +118,32 @@ RETIRADA_RECARGA = (160.0, 100.0)      # s de espera después de terminar
 DEFENSA_MAXIMA = 20                    # especiales: +20 de escudo repartido en 7 niveles
 DEFENSA_NIVEL_MAX = NIVEL_MAX_RAREZA[ESPECIAL]
 REGEN_ESCUDO_ANILLO = 0.10             # +10 % fijo a la regeneración de ese escudo
+# Anillos del 02/12/2026. Pares = (valor en nivel 1, valor en nivel máximo), lineales.
+FURIA_NIVEL_MAX = NIVEL_MAX_RAREZA[LEGENDARIO]
+FURIA_VIDA = 1.0                       # activo con 1 de vida o menos (y vivo)
+FURIA_DANO = (0.10, 1.00)              # +% al daño del arma
+FURIA_VELOCIDAD = (0.10, 0.50)         # +% de velocidad
+FURIA_CADENCIA = (0.5, 2.0)            # +golpes/s
+FURIA_MAGICO = (0.20, 0.50)            # +% al daño mágico
+FURIA_ESCALA_ARMA = 1.20               # el arma (y su hitbox) crece un 20 %
+INVOCADOR_NIVEL_MAX = NIVEL_MAX_RAREZA[EPICO]
+INVOCADOR_DURABILIDAD = (30, 100)
+INVOCADOR_GASTO = 3                    # durabilidad que gasta cada invocación (no cada criatura)
+INVOCADOR_RECARGA_MUERTE = 25.0        # s de recarga al morir todos los lobos o conejos (fijo)
+INVOCADOR_LOBOS_EXTRA = (1, 1, 2, 2, 2)          # por nivel del anillo
+INVOCADOR_DESANGRADO = (0.35, 0.40)    # probabilidad de desangrado de los lobos (sustituye al 33 %)
+INVOCADOR_DESCUENTO_ORDEN = (1, 2)     # energía menos por cada orden de ataque
+INVOCADOR_LOBO_VIDA = (3, 13)
+INVOCADOR_LOBO_DANO = (2, 10)
+INVOCADOR_CONEJOS_INICIALES = (6, 7, 8, 9, 10)   # por nivel del anillo (sustituye a los 5)
+INVOCADOR_CONEJOS_TOPE = (51, 60)      # sustituye al tope de 50
+INVOCADOR_CONEJO_VIDA = (1, 5)
+INVOCADOR_CONEJO_VELOCIDAD = (1.0, 2.5)
+INVOCADOR_CONEJO_DANO = (0.4, 4.3)
+INVOCADOR_TELARANAS = (3, 5)           # telarañas a la vez (sustituye a las 3)
+INVOCADOR_RADIO_TELARANA = 1.25        # la telaraña es un 25 % más grande
+INVOCADOR_INMOVILIZACION = (1.0, 5.0)  # s extra de inmovilización
+INVOCADOR_DANO_TELARANA = (0.5, 4.0)   # daño/s extra de la telaraña (solo si ya hace daño: Sombra Araña nv20)
 REGEN_VIDA_POR_NIVEL = 0.3             # legendario: vida por segundo por nivel
 REGEN_VIDA_INTERVALO = 1.0             # se aplica cada segundo
 
@@ -131,12 +163,21 @@ TOTEM_MAX = 5
 COLOR_TOTEM = (90, 200, 120)
 CAMPAMENTO_MAX = 5                     # campamentos rápidos acumulables
 COLOR_CAMPAMENTO = (225, 150, 70)
-COLOR_ROTO = (128, 124, 120)
+COLOR_ROTO = (150, 84, 46)             # anillo roto del Gacha: hierro oxidado
+COLOR_OXIDO_OSCURO = (92, 48, 26)
+COLOR_GRIETA = (28, 22, 20)                 # grietas del anillo oxidado
+COLOR_GRIETA_GASTADO = (175, 178, 186)      # grietas claras: se ven sobre el aro oscurecido
+OSCURECER_GASTADO = 0.40               # un anillo con durabilidad gastado conserva el 40 % de su color
 
 
 def _lineal(par, n, n_max, decimales=2):
     a, b = par
     return round(a + (b - a) * (n - 1) / (n_max - 1), decimales)
+
+
+def _entero(valor):
+    """Redondeo al entero más cercano (los .5 hacia arriba)."""
+    return int(math.floor(valor + 0.5))
 
 
 def _defensa(n):
@@ -197,6 +238,34 @@ def _efecto_retirada(n):
 def _efecto_concentracion(n):
     return {"concentracion": (_lineal(CONCENTRACION_AGUA, n, CONCENTRACION_NIVEL_MAX),
                               _lineal(CONCENTRACION_PROFUNDA, n, CONCENTRACION_NIVEL_MAX))}
+
+
+def _efecto_furia(n):
+    return {"furia": (_lineal(FURIA_DANO, n, FURIA_NIVEL_MAX, 4), _lineal(FURIA_VELOCIDAD, n, FURIA_NIVEL_MAX, 4),
+                      _lineal(FURIA_CADENCIA, n, FURIA_NIVEL_MAX), _lineal(FURIA_MAGICO, n, FURIA_NIVEL_MAX, 4))}
+
+
+def _efecto_invocador(n): return {"invocador": n}
+
+
+def stats_invocador(n):
+    """Mejoras del anillo invocador maestro de nivel n a las invocaciones de las habilidades."""
+    m = INVOCADOR_NIVEL_MAX
+    return dict(
+        lobos_extra=INVOCADOR_LOBOS_EXTRA[n - 1], desangrado=_lineal(INVOCADOR_DESANGRADO, n, m, 4),
+        descuento_orden=_entero(_lineal(INVOCADOR_DESCUENTO_ORDEN, n, m)),
+        lobo_vida=_entero(_lineal(INVOCADOR_LOBO_VIDA, n, m)), lobo_dano=_entero(_lineal(INVOCADOR_LOBO_DANO, n, m)),
+        conejos_iniciales=INVOCADOR_CONEJOS_INICIALES[n - 1],
+        conejos_tope=_entero(_lineal(INVOCADOR_CONEJOS_TOPE, n, m)),
+        conejo_vida=_entero(_lineal(INVOCADOR_CONEJO_VIDA, n, m)),
+        conejo_velocidad=_lineal(INVOCADOR_CONEJO_VELOCIDAD, n, m), conejo_dano=_lineal(INVOCADOR_CONEJO_DANO, n, m),
+        recarga_muerte=INVOCADOR_RECARGA_MUERTE,
+        telaranas=_entero(_lineal(INVOCADOR_TELARANAS, n, m)), radio_telarana=INVOCADOR_RADIO_TELARANA,
+        inmovilizacion=_lineal(INVOCADOR_INMOVILIZACION, n, m), dano_telarana=_lineal(INVOCADOR_DANO_TELARANA, n, m))
+
+
+def durabilidad_max_invocador(n):
+    return _entero(_lineal(INVOCADOR_DURABILIDAD, n, INVOCADOR_NIVEL_MAX))
 
 
 def durabilidad_max_regen_vital(n):
@@ -279,6 +348,21 @@ def _txt_retirada(n):
             f"{duracion:g} s; luego {recarga:g} s de recarga")
 
 
+def _txt_furia(n):
+    dano, vel, cad, mag = _efecto_furia(n)["furia"]
+    return (f"Último recurso, pelear hasta la muerte: con {FURIA_VIDA:g} de vida o menos, +{_pct(dano)} de daño "
+            f"del arma, +{_pct(vel)} de velocidad, +{cad:g} golpes/s, +{_pct(mag)} de daño mágico y el arma "
+            f"+{_pct(FURIA_ESCALA_ARMA - 1)} más grande")
+
+
+def _txt_invocador(n):
+    s = stats_invocador(n)
+    return (f"Mejora tus invocaciones: lobos +{s['lobos_extra']} (+{s['lobo_vida']} vida, +{s['lobo_dano']} daño, "
+            f"{_pct(s['desangrado'])} desangrado), conejos {s['conejos_iniciales']} (tope {s['conejos_tope']}), "
+            f"araña {s['telaranas']} telarañas (+{s['inmovilizacion']:g} s) · durabilidad "
+            f"{durabilidad_max_invocador(n)}, gasta {INVOCADOR_GASTO} por invocación")
+
+
 def _txt_sombra(tipo, nombre):
     def texto(n):
         s = stats_sombra(tipo, n)
@@ -337,6 +421,12 @@ ANILLOS = {
                        efecto=_efecto_retirada, texto=_txt_retirada),
     "sobrecarga": dict(nombre="Anillo de sobrecarga", rareza=EPICO, colores=(AZUL, AMARILLO),
                        nivel_max=SOBRECARGA_NIVEL_MAX, efecto=_efecto_sobrecarga, texto=_txt_sobrecarga),
+    # Anillos del 02/12/2026
+    "furia":      dict(nombre="Anillo de furia final", rareza=LEGENDARIO, colores=(ROJO_OSCURO, AMARILLO_BRILLANTE),
+                       nivel_max=FURIA_NIVEL_MAX, efecto=_efecto_furia, texto=_txt_furia),
+    "invocador":  dict(nombre="Anillo invocador maestro", rareza=EPICO, colores=(VERDE, OSCURO, PLATEADO),
+                       nivel_max=INVOCADOR_NIVEL_MAX, efecto=_efecto_invocador, texto=_txt_invocador,
+                       durabilidad=durabilidad_max_invocador),
 }
 
 
@@ -471,7 +561,7 @@ class ColeccionTalismanes:
         """True si conseguir otro igual sirve de algo (sube de nivel o lo repara)."""
         return self.anillos.get(id_anillo, 0) < ANILLOS[id_anillo]["nivel_max"] or self.esta_gastado(id_anillo)
 
-    # ---- Durabilidad (Anillo de regeneración vital)
+    # ---- Durabilidad (anillos de regeneración vital e invocador maestro)
     def durabilidad_max(self, id_anillo):
         return ANILLOS[id_anillo]["durabilidad"](self.anillos[id_anillo])
 
@@ -479,16 +569,21 @@ class ColeccionTalismanes:
         """True si un anillo con durabilidad no está al máximo (otro igual lo repararía)."""
         if "durabilidad" not in ANILLOS[id_anillo] or id_anillo not in self.anillos:
             return False
-        return self.durabilidad.get(id_anillo, 0) < self.durabilidad_max(id_anillo)
+        return self.durabilidad_actual(id_anillo) < self.durabilidad_max(id_anillo)
+
+    def durabilidad_actual(self, id_anillo):
+        """Durabilidad que le queda (sin registrar = entera, p. ej. si el nivel se puso a mano)."""
+        return self.durabilidad.get(id_anillo, self.durabilidad_max(id_anillo))
 
     def esta_roto(self, id_anillo):
-        return "durabilidad" in ANILLOS[id_anillo] and self.durabilidad.get(id_anillo, 0) <= 0
+        return (id_anillo in self.anillos and "durabilidad" in ANILLOS[id_anillo]
+                and self.durabilidad_actual(id_anillo) <= 0)
 
     def desgastar(self, id_anillo, cantidad):
         """Gasta durabilidad de un anillo equipado. Devuelve True si se acaba de romper."""
         if self.esta_roto(id_anillo):
             return False
-        self.durabilidad[id_anillo] = max(0.0, round(self.durabilidad[id_anillo] - cantidad, 3))
+        self.durabilidad[id_anillo] = max(0.0, round(self.durabilidad_actual(id_anillo) - cantidad, 3))
         return self.durabilidad[id_anillo] <= 0
 
     # ---- Anillos permanentes (Anillo de brújula): no se pierden al morir
@@ -601,11 +696,17 @@ class ColeccionTalismanes:
                 continue
             d = ANILLOS[h]
             for clave, valor in d["efecto"](self.anillos[h]).items():
-                if isinstance(valor, tuple):           # regen_vida, concentracion: no se suman
+                if isinstance(valor, tuple):           # regen_vida, concentracion, furia: no se suman
                     total[clave] = valor
                 else:
                     total[clave] = round(total.get(clave, 0) + valor, 4)
         return total
+
+
+def texto_resultado(resultado, estaba_roto=False):
+    """Texto corto de lo que pasó al conseguir un anillo (agregar_anillo)."""
+    texto = {"nuevo": "conseguido", "mejorado": "mejorado", "reparado": "reparado", "maximo": "al máximo"}[resultado]
+    return texto + " y reparado" if resultado == "mejorado" and estaba_roto else texto
 
 
 def texto_efecto(id_obj, nivel):
@@ -615,9 +716,26 @@ def texto_efecto(id_obj, nivel):
 
 
 # ---------------------------------------------------------------- Dibujo
-def dibujar_anillo(pantalla, centro, radio, id_anillo, tiempo=0.0):
-    """Anillo visto de frente: aro grueso con su color (o sus colores por tramos)."""
+def _dibujar_grietas(pantalla, cx, cy, radio, grosor, color):
+    """Grietas en zigzag que atraviesan el aro (anillos rotos)."""
+    for ang in (math.radians(55), math.radians(200), math.radians(320)):
+        ux, uy = math.cos(ang), -math.sin(ang)
+        px, py = -uy, ux
+        fuera, dentro = radio + 1, radio - grosor - 1
+        medio = (fuera + dentro) / 2
+        puntos = [(cx + ux * fuera, cy + uy * fuera),
+                  (cx + ux * medio + px * 2, cy + uy * medio + py * 2),
+                  (cx + ux * dentro - px, cy + uy * dentro - py)]
+        pygame.draw.lines(pantalla, color, False, [(round(x), round(y)) for x, y in puntos], 2)
+
+
+def dibujar_anillo(pantalla, centro, radio, id_anillo, tiempo=0.0, gastado=False):
+    """Anillo visto de frente: aro grueso con su color (o sus colores por tramos). 'gastado': un
+    anillo con durabilidad que se quedó sin ella: más oscuro, sin brillo y con grietas (perdió su
+    magia hasta que otro igual lo repare)."""
     colores = ANILLOS[id_anillo]["colores"]
+    if gastado:
+        colores = tuple(tuple(round(c * OSCURECER_GASTADO) for c in col) for col in colores)
     cx, cy = centro
     grosor = max(3, radio // 3)
     # sombra
@@ -634,11 +752,16 @@ def dibujar_anillo(pantalla, centro, radio, id_anillo, tiempo=0.0):
     # contorno claro para que el azul marino se vea en fondo oscuro
     pygame.draw.circle(pantalla, (200, 205, 220), (cx, cy), radio, 1)
     pygame.draw.circle(pantalla, (60, 64, 76), (cx, cy), radio - grosor, 1)
-    # brillo
-    pygame.draw.arc(pantalla, (255, 255, 255), pygame.Rect(cx - radio + 2, cy - radio + 2, radio * 2 - 4, radio * 2 - 4),
-                    math.radians(100), math.radians(150), 2)
+    if gastado:
+        _dibujar_grietas(pantalla, cx, cy, radio, grosor, COLOR_GRIETA_GASTADO)
+    else:
+        # brillo
+        pygame.draw.arc(pantalla, (255, 255, 255), pygame.Rect(cx - radio + 2, cy - radio + 2, radio * 2 - 4, radio * 2 - 4),
+                        math.radians(100), math.radians(150), 2)
     rareza = ANILLOS[id_anillo]["rareza"]
-    if rareza in (EPICO, LEGENDARIO):
+    if gastado and rareza in (EPICO, LEGENDARIO):
+        pygame.draw.circle(pantalla, (70, 70, 76), (cx, cy - radio), max(3, radio // 4))     # gema apagada
+    elif rareza in (EPICO, LEGENDARIO):
         # gema arriba
         gema = DORADO if rareza == LEGENDARIO else CELESTE
         pulso = 1 + int(abs(math.sin(tiempo * 3)) * 2)
@@ -667,13 +790,18 @@ def dibujar_totem(pantalla, centro, radio):
 
 
 def dibujar_anillo_roto(pantalla, centro, radio):
-    """Anillo roto: aro gris abierto con una grieta."""
+    """Anillo roto del Gacha (no se repara, solo se vende): aro abierto de hierro oxidado, con
+    manchas de óxido y grietas."""
     cx, cy = centro
     grosor = max(3, radio // 3)
     rect = pygame.Rect(cx - radio, cy - radio, radio * 2, radio * 2)
     pygame.draw.arc(pantalla, (10, 12, 16), rect.move(2, 3), 0.5, math.tau - 0.3, grosor)
     pygame.draw.arc(pantalla, COLOR_ROTO, rect, 0.5, math.tau - 0.3, grosor)
-    pygame.draw.line(pantalla, (60, 58, 56), (cx + radio // 3, cy - radio), (cx + radio // 2, cy - radio // 2), 2)
+    r_medio = radio - grosor / 2
+    for ang in (1.0, 2.1, 3.3, 4.4, 5.4):           # manchas de óxido
+        pygame.draw.circle(pantalla, COLOR_OXIDO_OSCURO,
+                           (round(cx + math.cos(ang) * r_medio), round(cy - math.sin(ang) * r_medio)), max(1, grosor // 3))
+    _dibujar_grietas(pantalla, cx, cy, radio, grosor, COLOR_GRIETA)
 
 
 def dibujar_campamento(pantalla, centro, radio):
@@ -691,11 +819,11 @@ def dibujar_campamento(pantalla, centro, radio):
     pygame.draw.circle(pantalla, (255, 230, 120), (fx, fy - 3), max(1, radio // 10))
 
 
-def dibujar_objeto(pantalla, centro, radio, id_obj, tiempo=0.0):
+def dibujar_objeto(pantalla, centro, radio, id_obj, tiempo=0.0, gastado=False):
     if id_obj == TOTEM:
         dibujar_totem(pantalla, centro, radio)
     else:
-        dibujar_anillo(pantalla, centro, radio, id_obj, tiempo)
+        dibujar_anillo(pantalla, centro, radio, id_obj, tiempo, gastado)
 
 
 def nombre_objeto(id_obj):

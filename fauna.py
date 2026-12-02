@@ -13,7 +13,7 @@ no afectar el rendimiento aunque el mundo sea enorme.
 import math
 import random
 import pygame
-from habilidades import aplicar_desangrado, factor_dano_corrosion, actualizar_ralentizacion, ralentizacion_total
+from habilidades import aplicar_desangrado, factor_dano_infligido, actualizar_ralentizacion, ralentizacion_total
 from personaje import repartir_dano, REGEN_ESCUDO_RETRASO, REGEN_ESCUDO_POR_SEGUNDO
 from talismanes import marcar_agresor
 import facciones as FC
@@ -100,7 +100,7 @@ def golpear_objetivo(atacante, objetivo, dano, empuje=0):
     if not hasattr(objetivo, "recibir_dano"):
         return False
     hacia = objetivo.posicion - atacante.posicion
-    dano = round(dano * factor_dano_corrosion(atacante), 2)     # Corrosion: pega menos
+    dano = round(dano * factor_dano_infligido(atacante), 2)     # Corrosion o debilidad: pega menos
     if hasattr(objetivo, "_golpe_de_fauna"):
         objetivo._golpe_de_fauna = True     # vendedor: si muere de este golpe no da recompensa
     objetivo.recibir_dano(dano, "fisico", None if empuje > 0 else hacia)

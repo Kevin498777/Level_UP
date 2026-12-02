@@ -8,7 +8,7 @@ from personaje import (Personaje, repartir_dano, REGEN_ESCUDO_RETRASO, REGEN_ESC
                        REGEN_ENERGIA_POR_PUNTO, REGEN_ENERGIA_TOPE)
 from habilidades import (dibujar_panel_habilidades, dibujar_badge_ayuda, dibujar_tooltip, PIXELES_POR_PUNTO_EMPUJE,
                          actualizar_anulacion_escudo_magico, actualizar_ralentizacion, aplicar_quemadura,
-                         aplicar_veneno, aplicar_corrosion, factor_dano_corrosion, enemigo_en,
+                         aplicar_veneno, aplicar_corrosion, factor_dano_infligido, enemigo_en,
                          COLOR_VENENO, encender_combustible,
                          animaciones_activas, set_animaciones_activas)
 from herramientas import EspadaLigera, EspadaLarga
@@ -1077,8 +1077,7 @@ def combatiente_golpes(c, dt, enemigos):
             continue
         arma_actual.enemigos_golpeados.add(id(enemigo))
         dano = arma_actual.calcular_dano(c)
-        if c.corrosion is not None:
-            dano = round(dano * factor_dano_corrosion(c), 2)    # corroido: pega menos
+        dano = round(dano * factor_dano_infligido(c), 2)    # corroido o debilitado: pega menos
         if isinstance(enemigo, Personaje):
             golpear_personaje(c, enemigo, dano, arma_actual)
         elif dano > 0 and hasattr(enemigo, "recibir_dano"):
@@ -2171,6 +2170,7 @@ def iniciar_mundo(config):
                     rareza = rz
                     break
             id_obj = random.choice(TL.anillos_de_rareza(rareza))
+            roto = col.esta_roto(id_obj)
             res = col.agregar_anillo(id_obj)
         if res == "maximo":
             col.agregar_roto()
@@ -2178,7 +2178,7 @@ def iniciar_mundo(config):
         elif id_obj == TL.TOTEM:
             texto = f"+1 Tótem de vida (x{col.totems})"
         else:
-            texto = f"{TL.nombre_objeto(id_obj)} Nv {col.anillos[id_obj]}"
+            texto = f"{TL.nombre_objeto(id_obj)} Nv {col.anillos[id_obj]} ({TL.texto_resultado(res, roto)})"
         jugador.recalcular_talismanes()
         textos_flotantes.append([texto, TL.color_objeto(id_obj), jugador.posicion - pygame.Vector2(0, 48), 0.0])
 
@@ -2591,7 +2591,7 @@ def iniciar_mundo(config):
                     if obj is jugador and jugador.invulnerable:
                         continue                        # invulnerable tras otro golpe
                     TL.marcar_agresor(obj, enemigo)     # las sombras de los anillos te defienden
-                    dano = round(arma_enemiga.calcular_dano(enemigo) * factor_dano_corrosion(enemigo), 2)
+                    dano = round(arma_enemiga.calcular_dano(enemigo) * factor_dano_infligido(enemigo), 2)
                     # Escudo desenfundado cubriendo el golpe: como un choque, no hace daño, el
                     # atacante sale repelido con el empuje del escudo y su arma se desgasta 1
                     if obj is jugador and dano > 0 and jugador.bloquear_con_escudo(dano, enemigo.posicion):

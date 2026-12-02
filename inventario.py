@@ -498,10 +498,25 @@ def _descripcion_talisman(jugador, id_obj):
                 f"equipado, gastas uno, vuelves al centro con la vida llena y no pierdes nada.")
     d = TL.ANILLOS[id_obj]
     n = col.anillos[id_obj]
+    if col.esta_roto(id_obj):
+        return (f"{d['nombre']} ROTO (Nv {n}/{d['nivel_max']}): perdió su magia y no da ningún efecto. "
+                f"Consigue otro igual (Gacha o vendedor) para repararlo"
+                + (" y subirlo de nivel." if n < d["nivel_max"] else "."))
     sig = (f" Siguiente nivel: {TL.texto_efecto(id_obj, n + 1)}." if n < d["nivel_max"]
-           else " Nivel máximo: si te sale otro, te da un anillo roto.")
+           else " Nivel máximo: si te sale otro, te da un anillo roto (o lo repara si está gastado).")
     return (f"{d['nombre']} ({TL.NOMBRE_RAREZA[d['rareza']]}, Nv {n}/{d['nivel_max']}): "
             f"{TL.texto_efecto(id_obj, n)}.{sig} Se mejora consiguiendo otro igual.")
+
+
+def _subtitulo_anillo(col, id_obj):
+    """Rareza y nivel; en los anillos con durabilidad, la que les queda (o ROTO)."""
+    d = TL.ANILLOS[id_obj]
+    sub = f"{TL.NOMBRE_RAREZA[d['rareza']]} · Nv {col.anillos[id_obj]}/{d['nivel_max']}"
+    if col.esta_roto(id_obj):
+        return sub + " · ROTO"
+    if "durabilidad" in d:
+        return sub + f" · Dur. {math.ceil(col.durabilidad_actual(id_obj))}/{col.durabilidad_max(id_obj)}"
+    return sub
 
 
 def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin):
@@ -539,13 +554,12 @@ def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, 
         color = TL.color_objeto(id_obj)
         pygame.draw.rect(pantalla, COLOR_TARJETA_HOVER if hover else COLOR_TARJETA, r, border_radius=10)
         pygame.draw.rect(pantalla, color, r, width=2, border_radius=10)
-        TL.dibujar_objeto(pantalla, (r.x + 26, r.y + 28), 16, id_obj, tiempo)
+        TL.dibujar_objeto(pantalla, (r.x + 26, r.y + 28), 16, id_obj, tiempo, gastado=col.esta_roto(id_obj))
         _texto(pantalla, f_txt, _recortar(f_txt, TL.nombre_objeto(id_obj), r.width - 58), (255, 255, 255), (r.x + 50, r.y + 10))
         if id_obj == TL.TOTEM:
             sub = f"x{col.totems} / {TL.TOTEM_MAX}"
         else:
-            d = TL.ANILLOS[id_obj]
-            sub = f"{TL.NOMBRE_RAREZA[d['rareza']]} · Nv {col.anillos[id_obj]}/{d['nivel_max']}"
+            sub = _subtitulo_anillo(col, id_obj)
         _texto(pantalla, f_mini, sub, color, (r.x + 50, r.y + 30))
         lineas = _envolver(f_mini, TL.texto_efecto(id_obj, col.anillos.get(id_obj, 0)), r.width - 20)
         if len(lineas) > 2:
@@ -587,14 +601,13 @@ def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, 
         pygame.draw.rect(pantalla, COLOR_TARJETA_HOVER if hover else COLOR_TARJETA, r, border_radius=8)
         pygame.draw.rect(pantalla, color if (hover or equipado) else COLOR_BORDE, r, width=2 if equipado else 1,
                          border_radius=8)
-        TL.dibujar_objeto(pantalla, (r.x + 26, r.y + r.height // 2), 14, id_obj, tiempo)
+        TL.dibujar_objeto(pantalla, (r.x + 26, r.y + r.height // 2), 14, id_obj, tiempo, gastado=col.esta_roto(id_obj))
         nombre = TL.nombre_objeto(id_obj).replace("Anillo de ", "")
         _texto(pantalla, f_txt, nombre[:1].upper() + nombre[1:], (255, 255, 255), (r.x + 46, r.y + 6))
         if id_obj == TL.TOTEM:
             sub = f"Tótem · x{col.totems}"
         else:
-            d = TL.ANILLOS[id_obj]
-            sub = f"{TL.NOMBRE_RAREZA[d['rareza']]} · Nv {col.anillos[id_obj]}/{d['nivel_max']}"
+            sub = _subtitulo_anillo(col, id_obj)
         _texto(pantalla, f_mini, sub, color, (r.x + 46, r.y + 24))
         rb = pygame.Rect(r.right - 72, r.bottom - 21, 64, 17)
         if equipado:

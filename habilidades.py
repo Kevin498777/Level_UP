@@ -32,8 +32,25 @@ def aplicar_ralentizacion(objetivo, porcentaje):
     objetivo.tiempo_ralentizacion = DURACION_RALENTIZACION
 
 
+# Debilidad (Cacería del Zorro): resta un porcentaje de velocidad y del daño que hace durante
+# un tiempo. No se suma: se queda la más fuerte y la duración más larga.
+def aplicar_debilidad(objetivo, porcentaje, duracion):
+    activa = getattr(objetivo, "tiempo_debilidad", 0.0) > 0
+    objetivo.debilidad = max(porcentaje, objetivo.debilidad if activa else 0.0)
+    objetivo.tiempo_debilidad = max(duracion, objetivo.tiempo_debilidad if activa else 0.0)
+
+
+def debilidad_activa(entidad):
+    return getattr(entidad, "debilidad", 0.0) if getattr(entidad, "tiempo_debilidad", 0.0) > 0 else 0.0
+
+
 def actualizar_ralentizacion(objetivo, dt):
-    """Descuenta la ralentizacion y la retira al terminar."""
+    """Descuenta la ralentizacion y la debilidad y las retira al terminar."""
+    if getattr(objetivo, "tiempo_debilidad", 0.0) > 0:
+        objetivo.tiempo_debilidad -= dt
+        if objetivo.tiempo_debilidad <= 0:
+            objetivo.tiempo_debilidad = 0.0
+            objetivo.debilidad = 0.0
     if getattr(objetivo, "tiempo_ralentizacion", 0.0) <= 0:
         return
     objetivo.tiempo_ralentizacion -= dt
@@ -1817,8 +1834,12 @@ def resumen_habilidad(hab):
             detalles += f" · Emboscada +{hab.bono_emboscada * 100:.0f}%"
             if hab.tiene_ejecucion:
                 detalles += " · Ejecución"
+    elif hab.nombre == "Cacería del Zorro":
+        detalles = f"{hab.duracion_activa:g}s (+{hab.porcentaje * 100:.0f}% Vel y Daño) · R{ZORRO_RADIO} | CD {hab.duracion_cooldown:g}s"
+        if hab.potenciada_activa:
+            detalles += f" · +{FESTIN_CURACION} vida/s"
     elif hab.nombre == "Sombra Araña":
-        detalles = f"Inmoviliza {hab.inmovilizacion:.0f}s · Telarañas {len(hab.telaranas)}/{hab.MAX_TELARANAS}"
+        detalles = f"Inmoviliza {hab.inmovilizacion:.0f}s · Telarañas {len(hab.telaranas)}/{hab.max_telaranas}"
     else:
         detalles = hab.descripcion[:52]
     return detalles
@@ -2127,6 +2148,7 @@ class OrdenesSombrias:
     RADIO_LLAMADA = 50          # clic a esta distancia del jugador = llamarlas de vuelta
 
     def _iniciar_ordenes(self):
+        self.mejoras = None             # anillo invocador maestro al invocar (talismanes.stats_invocador)
         self.modo_combate = False       # tecla mantenida (en guardia)
         self.objetivo = None            # None (seguir), Vector2 (punto) o enemigo (perseguir)
         self._pasivo_al_soltar = False
@@ -2146,6 +2168,8 @@ class OrdenesSombrias:
         blanco = enemigo_en(punto, enemigos, self.RADIO_SELECCION)
         if blanco is not None:
             costo = getattr(self, "costo_orden_ataque", 0)
+            if costo > 0 and self.mejoras:
+                costo = max(0, costo - self.mejoras["descuento_orden"])
             if costo > 0:
                 if jugador.energia < costo:
                     return                 # sin energia no puedes ordenar el ataque
@@ -2155,6 +2179,16 @@ class OrdenesSombrias:
             self.objetivo = None
         else:
             self.objetivo = pygame.Vector2(punto)
+
+    def _tomar_mejoras(self, jugador):
+        """Al invocar: guarda las mejoras del anillo invocador maestro (si lo lleva) y le gasta
+        su durabilidad (una vez por invocacion, no por criatura)."""
+        self.mejoras = getattr(jugador, "invocador", None)
+        if self.mejoras and hasattr(jugador, "desgastar_invocador"):
+            jugador.desgastar_invocador()
+
+    def _recarga_al_morir_todos(self):
+        return self.mejoras["recarga_muerte"] if self.mejoras else self.COOLDOWN_MUERTE
 
     def _validar_objetivo(self):
         """Si el enemigo perseguido muere, las criaturas vuelven a seguir al jugador."""
@@ -2420,7 +2454,7 @@ CORROSION_RELOJES_REGEN = ("tiempo_sin_dano_escudo", "tiempo_sin_dano_escudo_mag
 
 class EfectoCorrosion:
     """Corrosion: mientras dura, el 'nivel' sube CORROSION_PASO por segundo hasta 'tope'.
-    - Dano del corroido x (1 - nivel) (factor_dano_corrosion) y lo frena ese porcentaje
+    - Dano del corroido x (1 - nivel) (factor_dano_infligido) y lo frena ese porcentaje
       (ralentizacion_total; la fauna recorta su desplazamiento en AnimalCombatible._frenar).
     - Escudos: cada subida quita CORROSION_PASO de su maximo y no se regeneran mientras dure.
     - Energia (si tiene): no se regenera y pierde CORROSION_DRENAJE_ENERGIA del maximo por segundo.
@@ -2493,17 +2527,18 @@ def aplicar_corrosion(objetivo, tope, duracion, impacto=False):
 
 def ralentizacion_total(entidad):
     """Ralentizacion que sufre una entidad: la mas fuerte entre la de Onda Sonora (y otras
-    ralentizaciones con duracion) y la de la corrosion. No se suman."""
+    ralentizaciones con duracion), la de la corrosion y la debilidad. No se suman."""
     ondas = getattr(entidad, "ralentizacion", 0.0) if getattr(entidad, "tiempo_ralentizacion", 0.0) > 0 else 0.0
     c = getattr(entidad, "corrosion", None)
     corrosion = c.nivel if c is not None and c.activo else 0.0
-    return max(ondas, corrosion)
+    return max(ondas, corrosion, debilidad_activa(entidad))
 
 
-def factor_dano_corrosion(entidad):
-    """Multiplicador del dano que hace una entidad corroida (1.0 sin corrosion)."""
+def factor_dano_infligido(entidad):
+    """Multiplicador del dano que hace una entidad corroida y/o debilitada (1.0 sin ninguna)."""
     c = getattr(entidad, "corrosion", None)
-    return 1.0 - c.nivel if c is not None and c.activo else 1.0
+    corrosion = c.nivel if c is not None and c.activo else 0.0
+    return (1.0 - corrosion) * (1.0 - debilidad_activa(entidad))
 
 
 def aplicar_veneno(objetivo, total, duracion):
@@ -2612,20 +2647,25 @@ class InvocacionConejos(OrdenesSombrias, HabilidadBase):
         cantidad = min(cantidad, max(0, disponibles))
         if cantidad <= 0:
             return
+        m = self.mejoras
+        vida = self.vida_conejo + (m["conejo_vida"] if m else 0)
+        velocidad = round(self.velocidad_conejo + (m["conejo_velocidad"] if m else 0), 2)
+        dano = round(self.dano_conejo + (m["conejo_dano"] if m else 0), 2)
         rad = math.radians(jugador.angulo)
         atras = pygame.Vector2(-math.sin(rad), math.cos(rad))  # opuesto al frente
         base = jugador.posicion + atras * (jugador.radio + 22)
         for _ in range(cantidad):
             off = pygame.Vector2(random.uniform(-28, 28), random.uniform(-28, 28))
-            self.conejos.append(Conejo(base.x + off.x, base.y + off.y,
-                                       self.vida_conejo, self.velocidad_conejo, self.dano_conejo))
+            self.conejos.append(Conejo(base.x + off.x, base.y + off.y, vida, velocidad, dano))
 
     def ejecutar_activacion(self, jugador):
         # Estado propio: INVOCADO (no se puede volver a lanzar hasta que mueran todos)
         self.estado = "INVOCADO"
         self.timer_reproduccion = 0.0
         self.objetivo = None
-        self._invocar(jugador, self.CANTIDAD_INICIAL)
+        self._tomar_mejoras(jugador)
+        self.max_conejos = self.mejoras["conejos_tope"] if self.mejoras else self.MAX_CONEJOS
+        self._invocar(jugador, self.mejoras["conejos_iniciales"] if self.mejoras else self.CANTIDAD_INICIAL)
 
     def actualizar(self, dt, jugador):
         super().actualizar(dt, jugador)  # alertas y temporizador de recarga
@@ -2645,10 +2685,10 @@ class InvocacionConejos(OrdenesSombrias, HabilidadBase):
         else:
             self.timer_reproduccion = 0.0
 
-        # Al morir todos: 30s de recarga antes de poder reinvocar
+        # Al morir todos: 30s de recarga antes de poder reinvocar (25 s con el anillo invocador)
         if self.estado == "INVOCADO" and not self.conejos:
             self.estado = "COOLDOWN"
-            self.tiempo_restante_cooldown = self.duracion_cooldown
+            self.tiempo_restante_cooldown = self._recarga_al_morir_todos()
             self.objetivo = None
 
     def dibujar_invocaciones(self, pantalla, desplazamiento=(0, 0)):
@@ -2662,7 +2702,7 @@ class InvocacionConejos(OrdenesSombrias, HabilidadBase):
 class Lobo(EntidadInvocada):
     """Lobo invocado: cuerpo gris con orejas y ojos. Segunda invocacion sombria. Al hacer
     dano tiene un 33% de aplicar desangrado al objetivo. En modo combate le brillan los ojos."""
-    PROB_DESANGRADO = 0.33
+    prob_desangrado = 0.33        # el anillo invocador maestro la cambia en los lobos que invoca
     RANGO_SEGUIR = 110
     MULT_SEGUIR = 26.0
     MULT_MERODEO = 13.0
@@ -2675,7 +2715,7 @@ class Lobo(EntidadInvocada):
     def atacar(self, objetivo):
         """Inflige dano fisico y, con 33% de probabilidad, aplica desangrado al objetivo."""
         aplicado = super().atacar(objetivo)
-        if aplicado and aplicado > 0 and random.random() < self.PROB_DESANGRADO:
+        if aplicado and aplicado > 0 and random.random() < self.prob_desangrado:
             aplicar_desangrado(objetivo)
         return aplicado
 
@@ -2750,16 +2790,24 @@ class InvocacionLobos(OrdenesSombrias, HabilidadBase):
         rad = math.radians(jugador.angulo)
         atras = pygame.Vector2(-math.sin(rad), math.cos(rad))  # opuesto al frente
         base = jugador.posicion + atras * (jugador.radio + 26)
+        m = self.mejoras
+        vida = self.vida_lobo + (m["lobo_vida"] if m else 0)
+        dano = round(self.dano_lobo + (m["lobo_dano"] if m else 0), 2)
         for _ in range(cantidad):
             off = pygame.Vector2(random.uniform(-34, 34), random.uniform(-34, 34))
-            self.lobos.append(Lobo(base.x + off.x, base.y + off.y,
-                                   self.vida_lobo, self.velocidad_lobo, self.dano_lobo))
+            lobo = Lobo(base.x + off.x, base.y + off.y, vida, self.velocidad_lobo, dano)
+            if m:
+                lobo.prob_desangrado = m["desangrado"]
+            self.lobos.append(lobo)
 
     def ejecutar_activacion(self, jugador):
         # Estado propio: INVOCADO (no se puede relanzar hasta que mueran todos)
         self.estado = "INVOCADO"
         self.objetivo = None
-        self._invocar(jugador, self.CANTIDAD)
+        self._tomar_mejoras(jugador)
+        cantidad = self.CANTIDAD + (self.mejoras["lobos_extra"] if self.mejoras else 0)
+        self.max_invocaciones = cantidad
+        self._invocar(jugador, cantidad)
 
     def actualizar(self, dt, jugador):
         super().actualizar(dt, jugador)  # alertas y temporizador de recarga
@@ -2769,10 +2817,10 @@ class InvocacionLobos(OrdenesSombrias, HabilidadBase):
             l.actualizar(dt, jugador, self.objetivo, self.modo_combate)
         self.lobos = [l for l in self.lobos if l.vivo]
 
-        # Al morir todos: 30s de recarga antes de poder reinvocar
+        # Al morir todos: 30s de recarga antes de poder reinvocar (25 s con el anillo invocador)
         if self.estado == "INVOCADO" and not self.lobos:
             self.estado = "COOLDOWN"
-            self.tiempo_restante_cooldown = self.duracion_cooldown
+            self.tiempo_restante_cooldown = self._recarga_al_morir_todos()
             self.objetivo = None
 
     def dibujar_invocaciones(self, pantalla, desplazamiento=(0, 0)):
@@ -4598,6 +4646,11 @@ class InvocacionArana(OrdenesSombrias, HabilidadBase):
         atras = pygame.Vector2(-math.sin(rad), math.cos(rad))   # opuesto al frente
         base = jugador.posicion + atras * (jugador.radio + 16)
         self.aranas = [Arana(base.x, base.y, 1, self.VELOCIDAD, 0)]
+        self._tomar_mejoras(jugador)
+
+    @property
+    def max_telaranas(self):
+        return self.mejoras["telaranas"] if self.mejoras else self.MAX_TELARANAS
 
     def ordenar(self, punto, jugador, enemigos):
         """La arana siempre va a un PUNTO (no persigue enemigos)."""
@@ -4605,9 +4658,16 @@ class InvocacionArana(OrdenesSombrias, HabilidadBase):
         self.objetivo = pygame.Vector2(punto)
 
     def _tejer(self, jugador, punto):
-        radio = round(jugador.radio * 1.6)   # un poco mas grande que el jugador
-        self.telaranas.append(Telarana(punto.x, punto.y, radio, self.inmovilizacion, self.dano_telarana))
-        if len(self.telaranas) > self.MAX_TELARANAS:
+        radio = jugador.radio * 1.6          # un poco mas grande que el jugador
+        inmovilizacion, dano = self.inmovilizacion, self.dano_telarana
+        m = self.mejoras
+        if m:                                # anillo invocador maestro
+            radio *= m["radio_telarana"]
+            inmovilizacion += m["inmovilizacion"]
+            if dano > 0:                     # solo si ya hace dano (Sombra Arana nv20)
+                dano = round(dano + m["dano_telarana"], 2)
+        self.telaranas.append(Telarana(punto.x, punto.y, round(radio), inmovilizacion, dano))
+        while len(self.telaranas) > self.max_telaranas:
             self.telaranas.pop(0)            # quita la mas vieja
         self.aranas = []
         self.objetivo = None
@@ -4643,6 +4703,198 @@ class InvocacionArana(OrdenesSombrias, HabilidadBase):
             a.dibujar(pantalla, desplazamiento)
 
 
+# -----------------------------
+# HABILIDAD: CACERIA DEL ZORRO (potenciador; potenciada: Festin del Cazador)
+# -----------------------------
+ZORRO_RADIO = 500                     # px de la onda (sigue al lanzador)
+ZORRO_VELOCIDAD_ONDA = 1000.0         # px/s al salir
+ZORRO_VELOCIDAD_VUELTA = 1400.0       # px/s al volver al personaje (absorbe la energia de alrededor)
+ZORRO_DURACION_MAS = 1.5              # s de la animacion de "+" alrededor del personaje
+ZORRO_COLOR = (255, 150, 50)
+FESTIN_COLOR = (230, 40, 40)
+# Pares = (valor en el nivel 1, valor en el nivel 20), lineales
+ZORRO_BUFF = (0.10, 0.40)             # -% velocidad y daño a los tocados, +% al lanzador
+ZORRO_ENERGIA_GANADA = (20, 40)       # energia que gana el lanzador si la onda toca a alguien
+ZORRO_COSTE = (10, 50)
+ZORRO_RECARGA = (60.0, 30.0)
+ZORRO_DURACION = (6.0, 20.0)
+ZORRO_BUFF_SIN_OBJETIVO = 0.10        # si la onda no toca a nadie (y no gana energia)
+# Festin del Cazador: pares = (valor en el nivel 20, valor en el nivel 30), lineales
+FESTIN_BUFF = (0.40, 0.70)
+FESTIN_COSTE = (50, 80)
+FESTIN_RECARGA = (30.0, 10.0)
+FESTIN_DURACION = (20.0, 40.0)
+FESTIN_BUFF_SIN_OBJETIVO = 0.15       # si no toca a nadie: sin curacion ni energia
+FESTIN_ENERGIA_GANADA = ZORRO_ENERGIA_GANADA[1]
+FESTIN_CURACION = 1                   # vida por segundo mientras dura (si toco a alguien)
+FESTIN_ENERGIA = 1                    # energia extra por segundo mientras dura (si toco a alguien)
+
+
+def _entre(par, t):
+    a, b = par
+    return a + (b - a) * t
+
+
+class CaceriaDelZorro(HabilidadBase):
+    """
+    Potenciador. Al activarla sale una onda sonora de ZORRO_RADIO px que sigue al personaje y no
+    hace dano: a cada enemigo que toca lo debilita (-% de velocidad y de dano) hasta que termina
+    la habilidad, y el lanzador gana el mismo +% de velocidad y de dano (arma y magico) y una vez
+    ZORRO_ENERGIA_GANADA de energia. Si no toca a nadie, solo +10 % (Festin: +15 %) y nada mas.
+    Al llegar al borde la onda vuelve al personaje y aparecen unos "+" a su alrededor.
+    Festin del Cazador (potenciada, nivel 20 desbloqueada -> 30): onda roja y, si toco a alguien,
+    +1 de vida y +1 de energia por segundo mientras dura.
+    """
+    NIVEL_BASE_MAX = 20
+    POTENCIADA = {"nombre": "Festín del Cazador", "nivel_max": 30, "costo_mejora": 2}
+    COLORES_MARCO = (FESTIN_COLOR, ZORRO_COLOR)
+
+    def __init__(self):
+        super().__init__(
+            nombre="Cacería del Zorro",
+            descripcion="Onda de 500 px sin daño: debilita a quien toca (-velocidad y -daño) y tú ganas lo mismo y energía.",
+            costo_energia=ZORRO_COSTE[0],
+            duracion_activa=ZORRO_DURACION[0],
+            duracion_cooldown=ZORRO_RECARGA[0],
+            tecla=pygame.K_2,
+            tecla_str="2"
+        )
+        self.onda = None          # [radio, "sale" / "vuelve"] mientras la onda esta en el aire
+        self.golpeados = set()
+        self.alcanzo = False      # la onda toco a alguien: buff completo
+        self.t_mas = 0.0          # s que le quedan a la animacion de "+"
+        self._t_festin = 0.0
+
+    def _aplicar_nivel(self):
+        """
+        Cacería del Zorro (nivel 1 a 20), lineal: buff 10 % -> 40 %, energia ganada 20 -> 40,
+        coste 10 -> 50 En., recarga 60 -> 30 s, duracion 6 -> 20 s.
+        Festin del Cazador (nivel 20 a 30), lineal: buff 40 % -> 70 %, coste 50 -> 80 En.,
+        recarga 30 -> 10 s, duracion 20 -> 40 s; energia ganada 40.
+        """
+        if self.potenciada_activa:
+            t = (self.nivel - self.NIVEL_BASE_MAX) / (self.POTENCIADA["nivel_max"] - self.NIVEL_BASE_MAX)
+            self.porcentaje = round(_entre(FESTIN_BUFF, t), 4)
+            self.costo_energia = round(_entre(FESTIN_COSTE, t))
+            self.duracion_cooldown = round(_entre(FESTIN_RECARGA, t), 2)
+            self.duracion_activa = round(_entre(FESTIN_DURACION, t), 2)
+            self.buff_sin_objetivo = FESTIN_BUFF_SIN_OBJETIVO
+            self.energia_ganada = FESTIN_ENERGIA_GANADA
+            return
+        t = (self.nivel - 1) / (self.NIVEL_BASE_MAX - 1)
+        self.porcentaje = round(_entre(ZORRO_BUFF, t), 4)
+        self.energia_ganada = round(_entre(ZORRO_ENERGIA_GANADA, t), 2)
+        self.costo_energia = round(_entre(ZORRO_COSTE, t))
+        self.duracion_cooldown = round(_entre(ZORRO_RECARGA, t), 2)
+        self.duracion_activa = round(_entre(ZORRO_DURACION, t), 2)
+        self.buff_sin_objetivo = ZORRO_BUFF_SIN_OBJETIVO
+
+    def desbloquear_potenciada(self):
+        resultado = super().desbloquear_potenciada()
+        self._aplicar_nivel()          # en el nivel 20 ya es Festin del Cazador
+        return resultado
+
+    def ejecutar_activacion(self, jugador):
+        super().ejecutar_activacion(jugador)
+        self.onda = [0.0, "sale"]
+        self.golpeados = set()
+        self.alcanzo = False
+        self.t_mas = 0.0
+        self._t_festin = 0.0
+
+    def terminar_activo(self, jugador):
+        super().terminar_activo(jugador)
+        self.onda = None
+        self.t_mas = 0.0
+
+    @property
+    def buff_actual(self):
+        """+% de velocidad y de dano que da ahora mismo al lanzador (0 si no esta activa)."""
+        if self.estado != "ACTIVA":
+            return 0.0
+        return self.porcentaje if self.alcanzo else self.buff_sin_objetivo
+
+    @property
+    def bono_dano_arma(self):
+        return self.buff_actual
+
+    @property
+    def bono_magico_habilidad(self):
+        return self.buff_actual
+
+    def actualizar_dano_enemigos(self, dt, enemigos, jugador):
+        """Avanza la onda (centrada en el lanzador): al salir debilita a cada enemigo que toca;
+        al llegar a ZORRO_RADIO vuelve al personaje y empiezan los "+"."""
+        if self.estado != "ACTIVA" or self.onda is None:
+            return
+        radio, fase = self.onda
+        if fase == "sale":
+            radio = min(ZORRO_RADIO, radio + ZORRO_VELOCIDAD_ONDA * dt)
+            for e in enemigos:
+                if e is jugador or id(e) in self.golpeados or not getattr(e, "vivo", True):
+                    continue
+                if (e.posicion - jugador.posicion).length() - getattr(e, "radio", 0) <= radio:
+                    self.golpeados.add(id(e))
+                    self._debilitar(e, jugador)
+            if radio >= ZORRO_RADIO:
+                fase = "vuelve"
+        else:
+            radio -= ZORRO_VELOCIDAD_VUELTA * dt
+            if radio <= jugador.radio:
+                self.onda = None
+                self.t_mas = ZORRO_DURACION_MAS
+                return
+        self.onda = [radio, fase]
+
+    def _debilitar(self, enemigo, jugador):
+        """Debilita al enemigo hasta que termina la habilidad; el primero da la energia."""
+        aplicar_debilidad(enemigo, self.porcentaje, self.tiempo_restante_activo)
+        if not self.alcanzo:
+            self.alcanzo = True
+            jugador.energia = min(jugador.energia_max, round(jugador.energia + self.energia_ganada, 2))
+
+    def actualizar(self, dt, jugador):
+        super().actualizar(dt, jugador)
+        self.t_mas = max(0.0, self.t_mas - dt)
+        if not (self.estado == "ACTIVA" and self.potenciada_activa and self.alcanzo):
+            self._t_festin = 0.0
+            return
+        # Festin del Cazador: +1 de vida y +1 de energia por segundo mientras dura
+        self._t_festin += dt
+        while self._t_festin >= 1.0:
+            self._t_festin -= 1.0
+            if jugador.vida < jugador.vida_max:
+                jugador.curar(FESTIN_CURACION)
+            jugador.energia = min(jugador.energia_max, round(jugador.energia + FESTIN_ENERGIA, 2))
+
+    def dibujar_aura(self, pantalla, jugador, desplazamiento=(0, 0)):
+        """Onda naranja (Festin: roja) alrededor del personaje; al volver, rayas hacia dentro; al
+        terminar, unos "+" que suben alrededor del personaje."""
+        color = FESTIN_COLOR if self.potenciada_activa else ZORRO_COLOR
+        cx = round(jugador.posicion.x - desplazamiento[0])
+        cy = round(jugador.posicion.y - desplazamiento[1])
+        if self.onda is not None:
+            radio, fase = self.onda
+            r = max(2, round(radio))
+            pygame.draw.circle(pantalla, color, (cx, cy), r, 3 if fase == "sale" else 2)
+            if fase == "vuelve":
+                for i in range(12):
+                    ang = math.tau * i / 12
+                    ux, uy = math.cos(ang), math.sin(ang)
+                    pygame.draw.line(pantalla, color, (round(cx + ux * r), round(cy + uy * r)),
+                                     (round(cx + ux * (r - 18)), round(cy + uy * (r - 18))), 2)
+        if self.t_mas > 0:
+            prog = 1.0 - self.t_mas / ZORRO_DURACION_MAS
+            lado = max(2, round(5 * (1.0 - prog)) + 2)
+            for i in range(6):
+                ang = math.tau * i / 6 + prog
+                d = jugador.radio + 8 + 10 * prog
+                px = round(cx + math.cos(ang) * d)
+                py = round(cy + math.sin(ang) * d - 14 * prog)
+                pygame.draw.line(pantalla, color, (px - lado, py), (px + lado, py), 2)
+                pygame.draw.line(pantalla, color, (px, py - lado), (px, py + lado), 2)
+
+
 HABILIDADES_DISPONIBLES = {
     "Destello": Destello,
     "Burst de Fuerza": BurstDeFuerza,
@@ -4658,13 +4910,16 @@ HABILIDADES_DISPONIBLES = {
     "Golpe de Suerte": GolpeDeSuerte,
     "Sombra Araña": InvocacionArana,
     "Paso 0": Paso0,
-    "Disparo Venenoso": DisparoVenenoso
+    "Disparo Venenoso": DisparoVenenoso,
+    "Cacería del Zorro": CaceriaDelZorro
 }
 
 # Artes de las Sombras (invocaciones): solo el jugador. Ningun NPC (humanos, semihumanos, elfos,
 # enanos) sale con ellas (indicaciones del usuario del 02/12/2026).
 ARTES_DE_LAS_SOMBRAS = ("Invocar Conejos", "Invocar Lobos", "Sombra Araña")
-HABILIDADES_NPC = tuple(sorted(n for n in HABILIDADES_DISPONIBLES if n not in ARTES_DE_LAS_SOMBRAS))
+# Solo el jugador: las Artes de las Sombras y las que el cerebro de los NPC aun no sabe usar
+HABILIDADES_SOLO_JUGADOR = ARTES_DE_LAS_SOMBRAS + ("Cacería del Zorro",)
+HABILIDADES_NPC = tuple(sorted(n for n in HABILIDADES_DISPONIBLES if n not in HABILIDADES_SOLO_JUGADOR))
 
 def crear_habilidad(nombre):
     cls = HABILIDADES_DISPONIBLES.get(nombre)

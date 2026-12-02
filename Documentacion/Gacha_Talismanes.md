@@ -175,7 +175,44 @@ Con el nivel máximo fijo por rareza (02/12/2026) los valores del nivel 1 y del 
 | Regeneración de vida | 0.1 cada 2 s | 0.2 cada 2 s | 0.3 cada 1 s |
 
 - **Campamento rápido** (Gacha, peso 6): una pequeña tienda triangular. Se acumulan hasta **5**. **[G]** monta uno donde estás (uno a la vez); de noche, **[G]** a su lado duerme hasta el amanecer, te levanta con la vida, la energía y los escudos llenos y lo gasta. De día no se puede dormir.
-- **Anillo roto**: no hace nada y se acumula sin límite. Sale en lugar de "Nada" y de los premios repetidos (categoría agotada, orbe del oso o [T] con todo al máximo). El **vendedor ambulante** te compra cada uno por **10 monedas** (botones para vender uno o todos en su tienda, que se abre aunque ya no te pueda vender ningún anillo).
+- **Anillo roto** (del Gacha): un aro abierto de **hierro oxidado**, con manchas de óxido y grietas. No hace nada, **no se puede reparar** y se acumula sin límite. Sale en lugar de "Nada" y de los premios repetidos (categoría agotada, orbe del oso o [T] con todo al máximo). El **vendedor ambulante** te compra cada uno por **10 monedas** (botones para vender uno o todos en su tienda, que se abre aunque ya no te pueda vender ningún anillo).
+
+### Anillos gastados: se rompen y se reparan (02/12/2026)
+
+Los anillos con **durabilidad** (**regeneración vital** e **invocador maestro**) se **rompen** al gastarla: pierden su magia y no dan ningún efecto, aunque sigan equipados. Se ven con su diseño de siempre pero **más oscuros** (40 % de su color), sin brillo, con la gema apagada (épicos y legendarios) y con **grietas** claras. En el inventario su tarjeta dice **ROTO** (si no, muestra la durabilidad que les queda, p. ej. "Dur. 97/100").
+
+- **Reparar:** consigue **otro igual** (Gacha, orbe del oso o vendedor). Si no está al máximo, sube de nivel y se repara; si ya está al máximo, solo se repara (vuelve a su durabilidad máxima).
+- Por eso un anillo **al máximo pero roto** sigue saliendo en el Gacha y en los vendedores; reparado y al máximo ya no sale.
+- No es lo mismo que el **anillo roto del Gacha** (ver arriba): ese no se repara, solo se vende.
+
+### Anillos nuevos (02/12/2026)
+
+**Anillo de furia final** (legendario, 3 niveles; rojo oscuro y amarillo brillante): "Último recurso, pelear hasta la muerte". Solo funciona mientras tengas **1 de vida o menos** (contando decimales, p. ej. 0.7). No tiene recarga: se apaga en cuanto tienes más de 1 de vida. Mientras está activo, el personaje brilla en rojo oscuro y amarillo y el arma (y su hitbox) es un **20 %** más grande (espadas y dagas). Se suma con los demás anillos.
+
+| Efecto (con 1 de vida o menos) | Nv 1 | Nv 2 | Nv 3 |
+|---|---|---|---|
+| Daño del arma | +10 % | +55 % | +100 % |
+| Velocidad | +10 % | +30 % | +50 % |
+| Cadencia | +0.5 | +1.25 | +2 golpes/s |
+| Daño mágico | +20 % | +35 % | +50 % |
+
+**Anillo invocador maestro** (épico, 5 niveles; verde, oscuro y plateado). Mejora las invocaciones de las **habilidades** (no las sombras de los anillos). Se puede llevar sin habilidades de invocación, pero entonces no hace nada. Las mejoras se toman **al invocar**. Tiene **durabilidad 30 → 100**: cada invocación gasta **3**, sin importar cuántas criaturas salgan. Roto deja de mejorar; otro igual lo sube de nivel y lo repara.
+
+| Mejora | Nv 1 | Nv 2 | Nv 3 | Nv 4 | Nv 5 |
+|---|---|---|---|---|---|
+| Lobos extra (base 3) | +1 | +1 | +2 | +2 | +2 |
+| Vida / daño físico de cada lobo | +3 / +2 | +6 / +4 | +8 / +6 | +11 / +8 | +13 / +10 |
+| Desangrado de los lobos (base 33 %) | 35 % | 36.25 % | 37.5 % | 38.75 % | 40 % |
+| Orden de ataque de los lobos | −1 En. | −1 | −2 | −2 | −2 |
+| Conejos al invocar (base 5) | 6 | 7 | 8 | 9 | 10 |
+| Tope de conejos (base 50) | 51 | 53 | 56 | 58 | 60 |
+| Vida / velocidad / daño de cada conejo | +1 / +1 / +0.4 | +2 / +1.38 / +1.38 | +3 / +1.75 / +2.35 | +4 / +2.12 / +3.32 | +5 / +2.5 / +4.3 |
+| Telarañas a la vez (base 3) | 3 | 4 | 4 | 5 | 5 |
+| Inmovilización de la telaraña | +1 s | +2 s | +3 s | +4 s | +5 s |
+| Daño/s de la telaraña (solo con Sombra Araña en nv20) | +0.5 | +1.38 | +2.25 | +3.12 | +4 |
+| Durabilidad | 30 | 48 | 65 | 83 | 100 |
+
+Con cualquier nivel: la recarga al morir todos los lobos o todos los conejos baja de **30 s** a **25 s** y las telarañas son un **25 %** más grandes.
 
 ### Prueba
 
