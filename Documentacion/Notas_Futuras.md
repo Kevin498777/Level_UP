@@ -581,18 +581,101 @@ EF=Escudo Fisico
 
 
 
+### Sistema de dia y noche
+Agregemos el sistema de dia y noche 
+Quiero que en el dia ya no hayan luciernagas y que dure el dia 10 minutos
+Igualmente la noche durara 10 minutos
+Ahora que en la noche ya no hayan mariposas y salgan las luciernagas ademas que el mapa se oscuresca un poco no tanto como cuando te metes en un arbusto pero si un poco 
+Ademas agregaras las siguentes interaciones
+En la noche los conejos se meteran a sus madrigeras los ciervos se tumbaran en el suelo simulando que estan descanzando y su rango de detecion bajara un poco aunque siguiran igual que si se asustan salen corriendo 
+Los lobos estan mas activos y ganan un +10% de velocidad de movimiento todo lo demas sigue igual por ahora.
+
+# Anillos
+
+Anillo sobrecarga
+Rareza(x)
+Nvx
+Escalado x
+Despues de perder el escudo Magico libera una onda sonora de realiza 10 a 30 puntos de daño magico y empuja a todos los enemigos al rededor 
+
+
+Anillo fantasma
+Rareza(x)
+Nvx
+Trasparencia 10% -> 50%
+Te vuelve trasparente un 10% a 50% (no invisible como paso 0 solo trasparente si te detectan enemigos)
+
+
+Anillo Velocidad acuatica
+Rareza(x)
+Nvx
+Escalado x
+Aumenta la velocidad en el agua de un 5% -> 30% (Ya no tienes el nerf de velocidad en el agua en cambio es buff de velocidad, pero en agua profunda aun es del -30% se cancelarian al maximo)
+El daño resivido en la zona profunda es de 0
+
+Anillo concentracion marina
+Rareza(x)
+Nvx
+Escalado x
+Multiplica por 3 -> 6 la recarga de energia pero disminuye la velocidad de movimiento 
+En agua normal 3x -> x6 regeneracion de energia
+En agua profunda x6 -> x8 regeneracion de energia
+En agua normal -60 % de velocidad 
+En agua profunda -90 % de velocidad
+El daño resivido en la zona profunda aun es de -10 de vida/s
+
+
+Campamento rapido
+Crea un pequeño campamento como un tringulo donde se puede dormir solo se puede usar una vez y se puede acumular hasta 5 veces
+
+Anillo roto 
+Un anillo sin ninguna utilidad aparente perdio su magia hace muchos años 
+Se puede acumular de forma infinita y remplaza cuando no te sale nada y tambien remplaza si te sale algo repetido al maximo estos se les puede vender al mercader cada uno por 10 monedas agregale esta opcion al mercader  
+
+Anillo Caballero de la noche
+Rareza(x)
+Nvx
+Escalado x
+En la noche ya no se oscurece
+aumenta tu velocidad de movimiento un +5%
+
+Anillo retirada veloz
+Si esta por debajo del 10% de vida 
+Aumenta la velocidad de movimiento un 90% por 5s despues entra en un cd de 100s
+
+
+Rebalance El Anillo de sacrificio
+vida máxima          |-30 % de vida |-50%  |-80%
+Escudo físico máx    |+10           |+20   |+40
+Escudo mágico máx    |+10           |+20   |+40
+Velocidad base       |+3 %          |+6 %  |+18%
+Daño del arma        |+3 %          |+6 %  |+18%
+Daño mágico          |+3 %          |+6 %  |+18%
+Cadencia             |0.1           |0.2   |0.3
+regeneracion de vida |+0.1 cada 2s  |0.2/2s|0.3/1s
+
+Anillo sol y luna
 
 
 
 
 
+# Habilidades
 
-
-
-
-
-
-
-
-
-
+Nombre
+    Caceria del zorro
+Categoria
+    Potenciador
+Forma de activación
+    Instantanea mienstras que cualquier enemigo este en su rango
+Tipo de efecto
+    Al activarse absorve genera una onda sonora el cual no hace daño pero a quien golpea lo devlita un 50% de velocidad de movimiento y un 50% de daño y el usuario gana un 50% de velocidad de movieminto y un 50% de daño
+    puede afectar a multiples objetivos
+Escalado y balance (del nivel 1 al 20)
+    Comienza con un 10% de velociadd y 10% de daño escalando de forma lineal a 50% de vlocidad y 50% de daño tanto al objetivo como al usuario
+Coste de energía
+    Comienza con 10 de energia y escala de forma lineal a 50 de energia
+Enfriamiento / recarga
+    Enfriamiento de 60s y escala con el nivel a 30s
+Duración activa
+    Emieza con 6s y escala hasta 
