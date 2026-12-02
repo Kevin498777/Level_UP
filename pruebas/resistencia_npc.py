@@ -21,6 +21,8 @@ Uso (desde la carpeta del proyecto):
     python -B pruebas/resistencia_npc.py --nivel 15      los humanos empiezan en el nivel 15 (para
                                                          medir la XP por minuto de los tramos altos)
     python -B pruebas/resistencia_npc.py --semilla 7     otra partida (semilla del mundo y de los NPC)
+    python -B pruebas/resistencia_npc.py --solo-humanos  sin las demas razas (para medir cuanto
+                                                         estorban como peligro y competencia)
 Escribe FALLO en las comprobaciones que no se cumplen (codigo de salida 1)."""
 import gc
 import os
@@ -82,6 +84,7 @@ class Guion:
         self.proceso = psutil.Process()
         self.subidas = 0
         self.muertes = 0
+        self.muertes_por_npc = 0                    # las que remato otro personaje (no la fauna)
         self.reapariciones = 0
         self.nivel_max = 1
         self.vistos = set()
@@ -131,6 +134,7 @@ def main():
     minutos = float(args[args.index("--minutos") + 1]) if "--minutos" in args else 30.0
     nivel = int(args[args.index("--nivel") + 1]) if "--nivel" in args else 1
     semilla = int(args[args.index("--semilla") + 1]) if "--semilla" in args else SEMILLA
+    solo_humanos = "--solo-humanos" in args
     random.seed(semilla)
     guion = Guion(minutos, nivel)
 
@@ -151,6 +155,8 @@ def main():
     def retirar_contado(ctx):
         caidos = retirar(ctx)
         guion.muertes += sum(1 for c in caidos if getattr(c, "raza", None) == "Humanos")
+        guion.muertes_por_npc += sum(1 for c in caidos if getattr(c, "raza", None) == "Humanos"
+                                     and isinstance(getattr(c, "ultimo_agresor", None), PJ.Personaje))
         return caidos
     mundo.retirar_combatientes_muertos = retirar_contado
     # Simulacion completa en todo el mapa: los 6 humanos siempre activos
@@ -167,6 +173,7 @@ def main():
 
     hab = [habilidades.crear_habilidad(n) for n in ("Destello", "Cortar", "Escudo") if n in habilidades.HABILIDADES_DISPONIBLES]
     config = {"npc": True, "semilla_npc": semilla, "nombre": "Resistencia", "vida": VIDA_INMORTAL,
+              "npc_razas": ("Humanos",) if solo_humanos else None,
               "energia": 100, "fuerza": 2, "habilidades": hab, "herramienta": herramientas.crear_herramienta("Espada Larga")}
     print("Resistencia: %.0f min de juego con los humanos desde el nivel %d (simulacion completa)..." % (minutos, nivel),
           flush=True)
@@ -199,7 +206,8 @@ def main():
         else:                                   # con --nivel cambia mucho lo que pasa en pantalla
             print("     (informativo) " + texto)    # (un humano que reaparece con invocaciones...)
     comprobar(guion.subidas > 0, "los humanos suben de nivel (%d subidas, nivel maximo %d)" % (guion.subidas, guion.nivel_max))
-    print("     muertes de humanos %d, reapariciones %d" % (guion.muertes, guion.reapariciones))
+    print("     muertes de humanos %d (%d a manos de otros personajes), reapariciones %d" % (
+        guion.muertes, guion.muertes_por_npc, guion.reapariciones))
     if guion.ctx is not None:
         for h in guion.humanos():
             print("     %-9s nv%-2d %-14s %s" % (h.nombre, h.nivel, h.herramienta.nombre if h.herramienta else "-",

@@ -1981,22 +1981,28 @@ def iniciar_mundo(config):
         ctx.cola_rutas = ColaRutas(ctx.rejilla_paso)
         aparicion = datos_mapa.get("aparicion", {})
         semilla_npc = config.get("semilla_npc")
-        poblaciones.append(PoblacionHumanos(ctx, aparicion.get("Humanos", []), random.Random(semilla_npc)))
-        poblaciones.append(PoblacionHumanos(
-            ctx, aparicion.get("Semihumanos", []), random.Random(None if semilla_npc is None else semilla_npc + 1),
-            cantidad=SH.SEMIHUMANOS_CANTIDAD, crear=SH.crear_por_indice, reaparicion=SH.REAPARICION))
-        poblaciones.append(PoblacionHumanos(
-            ctx, aparicion.get("Elfos", []), random.Random(None if semilla_npc is None else semilla_npc + 2),
-            cantidad=EL.ELFOS_CANTIDAD, crear=EL.crear_elfo, reaparicion=EL.REAPARICION,
-            clase_cerebro=EL.CerebroElfo, elegir_punto=EL.elegir_punto(vegetacion, aparicion.get("Elfos", []))))
-        poblaciones.append(PoblacionHumanos(
-            ctx, aparicion.get("Enanos", []), random.Random(None if semilla_npc is None else semilla_npc + 3),
-            cantidad=EN.ENANOS_CANTIDAD, crear=EN.crear_enano, reaparicion=EN.REAPARICION,
-            elegir_punto=EN.elegir_punto(fauna, ctx.rejilla_paso, aparicion.get("Enanos", []))))
-        poblaciones.append(PoblacionHumanos(
-            ctx, aparicion.get("Guardian", []), random.Random(None if semilla_npc is None else semilla_npc + 4),
-            cantidad=GU.GUARDIAN_CANTIDAD, crear=GU.creador(aparicion.get("Guardian", [])), reaparicion=GU.REAPARICION,
-            clase_cerebro=GU.CerebroGuardian, elegir_punto=GU.elegir_punto(aparicion.get("Guardian", []))))
+        razas = config.get("npc_razas")         # pruebas: solo estas razas (por defecto, todas)
+        if razas is None or "Humanos" in razas:
+            poblaciones.append(PoblacionHumanos(ctx, aparicion.get("Humanos", []), random.Random(semilla_npc)))
+        if razas is None or "Semihumanos" in razas:
+            poblaciones.append(PoblacionHumanos(
+                ctx, aparicion.get("Semihumanos", []), random.Random(None if semilla_npc is None else semilla_npc + 1),
+                cantidad=SH.SEMIHUMANOS_CANTIDAD, crear=SH.crear_por_indice, reaparicion=SH.REAPARICION))
+        if razas is None or "Elfos" in razas:
+            poblaciones.append(PoblacionHumanos(
+                ctx, aparicion.get("Elfos", []), random.Random(None if semilla_npc is None else semilla_npc + 2),
+                cantidad=EL.ELFOS_CANTIDAD, crear=EL.crear_elfo, reaparicion=EL.REAPARICION,
+                clase_cerebro=EL.CerebroElfo, elegir_punto=EL.elegir_punto(vegetacion, aparicion.get("Elfos", []))))
+        if razas is None or "Enanos" in razas:
+            poblaciones.append(PoblacionHumanos(
+                ctx, aparicion.get("Enanos", []), random.Random(None if semilla_npc is None else semilla_npc + 3),
+                cantidad=EN.ENANOS_CANTIDAD, crear=EN.crear_enano, reaparicion=EN.REAPARICION,
+                elegir_punto=EN.elegir_punto(fauna, ctx.rejilla_paso, aparicion.get("Enanos", []))))
+        if razas is None or "Guardian" in razas:
+            poblaciones.append(PoblacionHumanos(
+                ctx, aparicion.get("Guardian", []), random.Random(None if semilla_npc is None else semilla_npc + 4),
+                cantidad=GU.GUARDIAN_CANTIDAD, crear=GU.creador(aparicion.get("Guardian", [])), reaparicion=GU.REAPARICION,
+                clase_cerebro=GU.CerebroGuardian, elegir_punto=GU.elegir_punto(aparicion.get("Guardian", []))))
 
     # Capa oscura para simular la poca visibilidad dentro de un arbusto
     capa_oscura = pygame.Surface((mundo_w, mundo_h), pygame.SRCALPHA)

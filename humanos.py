@@ -68,6 +68,7 @@ class PoblacionHumanos:
         self.esperas = {}               # indice -> segundos para reaparecer
         self.vivos = {}                 # indice -> personaje
         self._temidos = {}              # indice -> especies que le mataron (se conserva al reaparecer)
+        self._cacerias = {}             # indice -> exito de sus cacerias (se conserva al reaparecer)
         for k in range(cantidad):
             self._nacer(k, self.elegir_punto(k, self.rng) if self.elegir_punto else self.puntos[k % len(self.puntos)])
 
@@ -80,6 +81,7 @@ class PoblacionHumanos:
         else:
             cerebro.__init__(Navegador(self.ctx.cola_rutas), cerebro.rng, odio=False)   # otra vida, otro estilo
             cerebro.temidos = dict(self._temidos.get(k, {}))
+            cerebro.cacerias = {e: list(r) for e, r in self._cacerias.get(k, {}).items()}
         humano.indice_humano = k
         self.ctx.agregar_combatiente(humano, cerebro)
         self.vivos[k] = humano
@@ -94,6 +96,7 @@ class PoblacionHumanos:
         if asesino is not None and not isinstance(asesino, Personaje):
             cerebro.recordar_muerte(asesino)
         self._temidos[k] = dict(cerebro.temidos)
+        self._cacerias[k] = {e: list(r) for e, r in cerebro.cacerias.items()}
         del self.vivos[k]
         self.esperas[k] = self.reaparicion
 

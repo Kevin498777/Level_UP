@@ -218,6 +218,13 @@ for nombre_raza, crear in (("semihumanos", SH.crear_por_indice), ("elfos", EL.cr
     vistas = {h.nombre for k in range(500) for h in crear(k, (0, 0), random.Random(k)).habilidades}
     comprobar(not vistas & set(HU.ARTES_DE_LAS_SOMBRAS) and len(vistas) == len(HU.HABILIDADES_HUMANOS),
               "500 %s: ninguna de las Artes de las Sombras (%d habilidades posibles)" % (nombre_raza, len(vistas)))
+
+cb = CB.CerebroBot(None, random.Random(1))
+comprobar(abs(cb.exito_caza("Venado") - 0.5) < 1e-9, "exito de caza: empieza en el 50 %")
+for _ in range(8):
+    cb._anotar_caza(type("Venado", (), {})(), False)
+comprobar(cb.exito_caza("Venado") < 0.15 and abs(cb.exito_caza("Lobo") - 0.5) < 1e-9,
+          "8 venados fallados: exito %.2f (el lobo sigue en 0.50)" % cb.exito_caza("Venado"))
 comprobar("hereje" in TB.CAMPOS_TRANSITORIOS, "la tumba no revierte el titulo Hereje")
 
 print("\nRESULTADO:", "TODO OK" if not fallos else "%d FALLOS" % len(fallos))
