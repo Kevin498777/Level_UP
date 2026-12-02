@@ -87,7 +87,7 @@ Jugando **2 horas más** en el nivel 20 (≈55 tiradas más), de los que siguen 
 
 ## 2. Talismanes
 
-Solo dan efecto si están **equipados** en uno de los **3 huecos**: como máximo **1 legendario** y **2 épicos** a la vez. Un anillo repetido **sube un nivel** ese anillo, hasta su máximo. Se equipan y se quitan en la pestaña **Talismanes** del inventario [I].
+Solo dan efecto si están **equipados** en uno de los **huecos**, que dependen del nivel del personaje (02/12/2026): **3** del nivel 1 al 9, **4** del 10 al 19 y **5** desde el 20. Como máximo a la vez: **1 legendario**, **2 épicos**, **3 especiales** y **4 comunes** (el Tótem no cuenta para estos límites). Si alguna vez tienes menos huecos que anillos equipados, se juntan a la izquierda y los que sobran se quitan solos (vuelven a la colección). Un anillo repetido **sube un nivel** ese anillo, hasta su máximo, que es **el mismo para toda la rareza**: común **10**, especial **7**, épico **5** y legendario **3**. Se equipan y se quitan en la pestaña **Talismanes** del inventario [I].
 
 Cuando el Gacha da un anillo, primero se sortea la rareza y luego un anillo de esa rareza al azar, solo entre los que aún pueden subir (ver 1.2).
 
@@ -101,7 +101,7 @@ Cuando el Gacha da un anillo, primero se sortea la rareza y luego un anillo de e
 | Especial | | Defensa física | Café | +20/7 (≈2.86) de escudo físico máximo, y +10 % de regeneración del escudo físico (fijo) | 7 | +20 |
 | Épico | 9 % | Vida | Rosa y rojo | +4 de vida máxima | 5 | +20 |
 | Épico | | Cadencia | Amarillo y azul | +0.3 golpes/s | 5 | +1.5 |
-| Épico | | Sombra lobo | Oscuro y morado | Una sombra de lobo que te defiende (ver abajo) | 10 | daño 30, reaparece en 4 s |
+| Épico | | Sombra lobo | Oscuro y morado | Una sombra de lobo que te defiende (ver abajo) | 5 | daño 30, reaparece en 4 s |
 | Legendario | 1 % | Regeneración inversa | Rosa, azul marino y dorado | +0.3 de vida por segundo (siempre, también en combate) | 3 | +0.9/s |
 
 Detalles:
@@ -115,7 +115,7 @@ Detalles:
 
 - Cada uno da **una** sombra (no se reproduce) que **te sigue** y **no se controla**.
 - **Solo ataca** a quien te haya atacado **a ti o a ella** en los últimos 6 s (animales o el maniquí). Si tú atacas a algo que no te ataca (p. ej. un venado), no te ayuda.
-- Su vida y velocidad son las de la habilidad de invocación al nivel equivalente: anillo 1 – 10 = habilidad 1, 3, 5, 7, 9, 12, 14, 16, 18, 20. El **daño** va en línea recta: conejo **1 → 7.7**, lobo **4 → 30** (el lobo conserva el 33 % de desangrado).
+- Su vida y velocidad son las de la habilidad de invocación al nivel equivalente: conejo 1 – 10 = habilidad 1, 3, 5, 7, 9, 12, 14, 16, 18, 20; lobo 1 – 5 = habilidad 1, 5, 9, 16, 20. El **daño** va en línea recta: conejo **1 → 7.7**, lobo **4 → 30** (el lobo conserva el 33 % de desangrado).
 - Si muere, reaparece a tu lado: conejo **10 s → 5 s**, lobo **8 s → 4 s** según el nivel.
 - Cuenta como una de **tus sombras**: los animales pasivos huyen de ella, lo que mate te da XP y monedas, y desaparece si quitas el anillo, si mueres o si te salva un tótem (después vuelve con su tiempo de reaparición). Es independiente de las habilidades Invocar Conejos e Invocar Lobos.
 
@@ -155,12 +155,14 @@ Con las monedas de caza más **+20 por nivel**, un bot que tiraba en cuanto junt
 
 | Rareza | Anillo | Efecto | Nivel máx. | Nv 1 → máx. |
 |---|---|---|---|---|
-| Común | Fantasma | Tu cuerpo se vuelve transparente (solo visual: no es invisibilidad, te siguen detectando) | 5 | 10 % → 50 % |
-| Común | Caballero de la noche | La noche no te oscurece el mapa y, de noche, +velocidad | 5 | +1 % → +5 % |
-| Especial | Velocidad acuática | En el agua no te frena y vas más rápido; en la zona profunda la penalización es −30 % (con el nivel máximo se anula) y no recibes daño | 6 | +5 % → +30 % |
-| Especial | Concentración marina | Regeneración de energía en agua x3 → x6 y en la profunda x6 → x8, pero en el agua vas un −60 % y en la profunda un −90 % (sigue haciendo −10/s) | 4 | x6 / x8 |
-| Especial | Retirada veloz | Por debajo del 10 % de vida: +90 % de velocidad durante 5 s; luego 100 s de recarga | 1 | — |
+| Común | Fantasma | Tu cuerpo se vuelve transparente (solo visual: no es invisibilidad, te siguen detectando) | 10 | 10 % → 50 % |
+| Común | Caballero de la noche | La noche no te oscurece el mapa y, de noche, +velocidad | 10 | +1 % → +5 % |
+| Especial | Velocidad acuática | En el agua no te frena y vas más rápido; en la zona profunda la penalización es −30 % (con el nivel máximo se anula) y no recibes daño | 7 | +5 % → +30 % |
+| Especial | Concentración marina | Regeneración de energía en agua x3 → x6 y en la profunda x6 → x8, pero en el agua vas un −60 % y en la profunda un −90 % (sigue haciendo −10/s) | 7 | x6 / x8 |
+| Especial | Retirada veloz | Por debajo del 10 % de vida: +90 % de velocidad unos segundos; luego una recarga | 7 | 2 s / 160 s → 5 s / 100 s |
 | Épico | Sobrecarga | Al perder el escudo mágico suelta una onda sónica (160 px) que hace daño mágico y empuja a los enemigos cercanos (la anulación de Cortar no la dispara) | 5 | 10 → 30 |
+
+Con el nivel máximo fijo por rareza (02/12/2026) los valores del nivel 1 y del máximo no cambiaron, solo se repartieron en más o menos niveles: brújula en 10 niveles (y su velocidad hacia la tumba sube a +5 → +60 %), mapa (radio 2000 → 3500 px; tumba y vendedores desde el nivel 4) en 7 y sombra lobo en 5.
 
 **Sacrificio (rebalance del 01/12/2026)**, por nivel:
 

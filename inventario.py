@@ -93,6 +93,15 @@ def _moneda(pantalla, centro, r):
     pygame.draw.circle(pantalla, COLOR_MONEDA_BORDE, centro, max(2, r - 6), 1)
 
 
+def _recortar(fuente, texto, ancho):
+    """El texto tal cual si cabe en 'ancho'; si no, cortado con puntos suspensivos."""
+    if fuente.size(texto)[0] <= ancho:
+        return texto
+    while texto and fuente.size(texto + "…")[0] > ancho:
+        texto = texto[:-1]
+    return texto.rstrip() + "…"
+
+
 def _envolver(fuente, texto, ancho):
     palabras, lineas, linea = texto.split(), [], ""
     for p in palabras:
@@ -256,7 +265,7 @@ def dibujar_inventario(pantalla, area, jugador, fuentes, tiempo, estado=None):
         _caja_descripcion(pantalla, f_txt, pygame.Rect(x0, caja.bottom - 14 - alto_desc, ancho_util, alto_desc),
                           descripcion, estado, tiempo,
                           "Pasa el ratón sobre un talismán para ver su efecto. Pulsa Equipar o Quitar. "
-                          "Solo funcionan los equipados (3 huecos).")
+                          "Solo funcionan los equipados (3 huecos; 4 desde el nivel 10 y 5 desde el 20).")
         botones["__inv_fondo__"] = caja
         return botones
 
@@ -504,13 +513,19 @@ def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, 
     descripcion = None
 
     _texto(pantalla, f_sub, "Equipados", COLOR_TEXTO, (x0, y))
-    _texto(pantalla, f_mini, "3 huecos · máx. 1 legendario y 2 épicos · solo dan efecto los equipados",
-           COLOR_TEXTO_SUAVE, (x0 + 100, y + 4))
+    _texto(pantalla, f_mini, f"{len(col.huecos)} huecos · máx. 1 legendario, 2 épicos, 3 especiales y 4 comunes"
+           " · solo dan efecto los equipados", COLOR_TEXTO_SUAVE, (x0 + 100, y + 4))
     y += 26
-    ancho_hueco = (ancho - 2 * 12) // TL.HUECOS
+    ancho_hueco = (ancho - (TL.HUECOS_MAX - 1) * 12) // TL.HUECOS_MAX
     alto_hueco = 104
-    for i, id_obj in enumerate(col.huecos):
+    for i in range(TL.HUECOS_MAX):
         r = pygame.Rect(x0 + i * (ancho_hueco + 12), y, ancho_hueco, alto_hueco)
+        if i >= len(col.huecos):                # hueco que se gana al subir de nivel
+            desde = next(d for d, h in TL.HUECOS_POR_NIVEL if h > i)
+            pygame.draw.rect(pantalla, (16, 18, 24), r, border_radius=10)
+            _texto(pantalla, f_txt, f"Nivel {desde}", (80, 88, 104), r.center, centro=True)
+            continue
+        id_obj = col.huecos[i]
         hover = r.collidepoint(raton)
         if id_obj is None:
             pygame.draw.rect(pantalla, (22, 25, 33), r, border_radius=10)
@@ -524,17 +539,19 @@ def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, 
         color = TL.color_objeto(id_obj)
         pygame.draw.rect(pantalla, COLOR_TARJETA_HOVER if hover else COLOR_TARJETA, r, border_radius=10)
         pygame.draw.rect(pantalla, color, r, width=2, border_radius=10)
-        TL.dibujar_objeto(pantalla, (r.x + 34, r.y + 40), 20, id_obj, tiempo)
-        _texto(pantalla, f_txt, TL.nombre_objeto(id_obj), (255, 255, 255), (r.x + 64, r.y + 12))
+        TL.dibujar_objeto(pantalla, (r.x + 26, r.y + 28), 16, id_obj, tiempo)
+        _texto(pantalla, f_txt, _recortar(f_txt, TL.nombre_objeto(id_obj), r.width - 58), (255, 255, 255), (r.x + 50, r.y + 10))
         if id_obj == TL.TOTEM:
             sub = f"x{col.totems} / {TL.TOTEM_MAX}"
         else:
             d = TL.ANILLOS[id_obj]
             sub = f"{TL.NOMBRE_RAREZA[d['rareza']]} · Nv {col.anillos[id_obj]}/{d['nivel_max']}"
-        _texto(pantalla, f_mini, sub, color, (r.x + 64, r.y + 32))
-        lineas = _envolver(f_mini, TL.texto_efecto(id_obj, col.anillos.get(id_obj, 0)), r.width - 76)
+        _texto(pantalla, f_mini, sub, color, (r.x + 50, r.y + 30))
+        lineas = _envolver(f_mini, TL.texto_efecto(id_obj, col.anillos.get(id_obj, 0)), r.width - 20)
+        if len(lineas) > 2:
+            lineas[1] = _recortar(f_mini, lineas[1] + " …", r.width - 20)
         for k, linea in enumerate(lineas[:2]):
-            _texto(pantalla, f_mini, linea, COLOR_TEXTO, (r.x + 64, r.y + 50 + k * 14))
+            _texto(pantalla, f_mini, linea, COLOR_TEXTO, (r.x + 10, r.y + 50 + k * 14))
         _boton_texto(pantalla, f_mini, pygame.Rect(r.right - 70, r.bottom - 26, 60, 20), "Quitar", True,
                      botones, f"__inv__quitar__{i}", color=(230, 120, 110))
         if hover:

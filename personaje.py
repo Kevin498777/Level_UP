@@ -1,8 +1,8 @@
 import pygame
 import math
 from herramientas import EspadaLigera, HERRAMIENTAS_DISPONIBLES, crear_herramienta
-from talismanes import (ColeccionTalismanes, GestorSombras, BRUJULA_ANGULO, RETIRADA_UMBRAL, RETIRADA_DURACION,
-                        RETIRADA_RECARGA, RETIRADA_VELOCIDAD, ACUATICA_DEBUFF_PROFUNDA, CONCENTRACION_DEBUFF_AGUA,
+from talismanes import (ColeccionTalismanes, GestorSombras, BRUJULA_ANGULO, RETIRADA_UMBRAL, huecos_de_nivel,
+                        RETIRADA_VELOCIDAD, ACUATICA_DEBUFF_PROFUNDA, CONCENTRACION_DEBUFF_AGUA,
                         CONCENTRACION_DEBUFF_PROFUNDA, SOBRECARGA_RADIO, SOBRECARGA_EMPUJE,
                         SOBRECARGA_DURACION_ONDA)
 from habilidades import (combinar_buffs, factor_duplicado, PIXELES_POR_PUNTO_EMPUJE,
@@ -147,7 +147,7 @@ class Personaje:
         self.monedas = 0                 # monedas de la caza (por ahora no se gastan; se pierden al morir)
         self.tiradas_sin_legendario = 0  # tiradas del Gacha desde el ultimo anillo legendario (garantia)
         self.habilidades_potenciadas = set()   # nombres de habilidades potenciadas (Gacha desde nivel 20)
-        # Talismanes (anillos y Tótem de vida): solo dan efecto los equipados en los 3 huecos.
+        # Talismanes (anillos y Tótem de vida): solo dan efecto los equipados en sus huecos (3/4/5 según el nivel).
         self.talismanes = ColeccionTalismanes()
         self._bonos_talismanes = {}      # bonos aditivos ya sumados a las stats (para poder quitarlos)
         self.bono_velocidad = 0.0        # +% sobre la velocidad base (anillo de viento)
@@ -174,7 +174,7 @@ class Personaje:
         self.dano_sobrecarga = 0.0       # anillo de sobrecarga: daño de la onda (0 = sin anillo)
         self.ondas_sobrecarga = []       # [centro, segundos] de las ondas que se están viendo
         self._escudo_magico_previo = 0.0
-        self.retirada = False            # anillo de retirada veloz equipado
+        self.retirada = None             # anillo de retirada veloz equipado: (duración, recarga)
         self.t_retirada = 0.0            # s que le quedan al aumento de velocidad
         self.recarga_retirada = 0.0      # s de espera hasta poder volver a activarse
         self.sombras_anillo = GestorSombras()   # sombras de conejo / lobo de los anillos
@@ -323,7 +323,7 @@ class Personaje:
         self.concentracion = b.get("concentracion")
         self.bono_noche = b.get("noche_pct", 0.0)
         self.dano_sobrecarga = b.get("sobrecarga", 0.0)
-        self.retirada = bool(b.get("retirada"))
+        self.retirada = b.get("retirada")
         if not self.retirada:
             self.t_retirada = 0.0
         niveles_sombra = {}
@@ -340,19 +340,19 @@ class Personaje:
         """Anillo de regeneración vital: gasta 1 de durabilidad por segundo mientras la energía no
         está llena (roto deja de dar su efecto). Anillo de regeneración inversa: cura su cantidad
         cada intervalo, en todo momento. Anillo de retirada veloz: por debajo de RETIRADA_UMBRAL de
-        la vida da su velocidad RETIRADA_DURACION s y después espera RETIRADA_RECARGA s."""
+        la vida da su velocidad unos segundos y después espera su recarga (ambos según el nivel)."""
         col = self.talismanes
         if (col.esta_equipado("regen_vital") and self.energia < self.energia_max
                 and col.desgastar("regen_vital", dt)):
             self.recalcular_talismanes()
         if self.t_retirada > 0:
             self.t_retirada = max(0.0, self.t_retirada - dt)
-            if self.t_retirada == 0:
-                self.recarga_retirada = RETIRADA_RECARGA      # la recarga empieza al terminar
+            if self.t_retirada == 0 and self.retirada:
+                self.recarga_retirada = self.retirada[1]      # la recarga empieza al terminar
         elif self.recarga_retirada > 0:
             self.recarga_retirada = max(0.0, self.recarga_retirada - dt)
         elif self.retirada and 0 < self.vida < self.vida_max * RETIRADA_UMBRAL:
-            self.t_retirada = RETIRADA_DURACION
+            self.t_retirada = self.retirada[0]
         if not self.regen_vida:
             self._t_regen_vida = 0.0
             return
@@ -862,6 +862,7 @@ class Personaje:
         if self.nivel >= self.nivel_maximo:
             return self.nivel
         self.nivel += 1
+        self.talismanes.ajustar_huecos(huecos_de_nivel(self.nivel))   # 3 / 4 / 5 huecos de anillos
         self.puntos_mejora += PUNTOS_MEJORA_POR_NIVEL
         self.monedas += MONEDAS_POR_NIVEL
         if self.nivel >= self.nivel_maximo:

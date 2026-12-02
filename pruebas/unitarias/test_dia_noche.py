@@ -149,8 +149,8 @@ comprobar(j.vida_max == 100 and j.cadencia == 0 and j.regen_vida is None, "al qu
 print("--- anillos nuevos")
 j = con_anillo(jug(), "fantasma", 1)
 comprobar(j.transparencia == 0.10 and j.detectable, "fantasma nv1: 10 % transparente y te siguen detectando")
-j = con_anillo(jug(), "fantasma", 5)
-comprobar(j.transparencia == 0.50, "fantasma nv5: 50 %")
+j = con_anillo(jug(), "fantasma", 10)
+comprobar(j.transparencia == 0.50, "fantasma nv10: 50 %")
 lienzo = pygame.Surface((200, 200)); lienzo.fill((0, 0, 0))
 j.posicion = pygame.Vector2(100, 100)
 j.dibujar(lienzo, pygame.font.SysFont(None, 12), (0, 0))
@@ -167,13 +167,13 @@ base = jug()
 comprobar(velocidad(base, agua=True) == 1.5 and velocidad(base, profunda=True) == 0.6, "sin anillos: agua -50 %, profunda -80 %")
 j = con_anillo(jug(), "acuatica", 1)
 comprobar(velocidad(j, agua=True) == 3.15 and velocidad(j) == 3.0, "velocidad acuatica nv1: en agua +5 % (3.15) y fuera nada")
-j = con_anillo(jug(), "acuatica", 6)
+j = con_anillo(jug(), "acuatica", 7)
 comprobar(velocidad(j, agua=True) == 3.9 and velocidad(j, profunda=True) == 3.0,
-          "velocidad acuatica nv6: agua +30 %% (%.2f), profunda -30 + 30 = 0 (%.2f)" % (velocidad(j, agua=True), velocidad(j, profunda=True)))
+          "velocidad acuatica nv7: agua +30 %% (%.2f), profunda -30 + 30 = 0 (%.2f)" % (velocidad(j, agua=True), velocidad(j, profunda=True)))
 j = con_anillo(jug(), "concentracion", 1)
 comprobar(velocidad(j, agua=True) == 1.2 and velocidad(j, profunda=True) == 0.4, "concentracion: agua -60 % (1.2), profunda -90 % (minimo 0.4)")
-comprobar(j.concentracion == (3.0, 6.0) and con_anillo(jug(), "concentracion", 4).concentracion == (6.0, 8.0),
-          "concentracion: energia x3/x6 en nv1 y x6/x8 en nv4")
+comprobar(j.concentracion == (3.0, 6.0) and con_anillo(jug(), "concentracion", 7).concentracion == (6.0, 8.0),
+          "concentracion: energia x3/x6 en nv1 y x6/x8 en nv7")
 
 def energia_en(j, segundos, agua=False, profunda=False):
     j.energia = 0; j.tiempo_regen = 0
@@ -184,22 +184,24 @@ def energia_en(j, segundos, agua=False, profunda=False):
 
 comprobar(energia_en(jug(), 30.1, agua=True) == 20, "sin anillo: x2 en agua (20 en 30 s quieto)")
 comprobar(energia_en(con_anillo(jug(), "concentracion", 1), 30.1, agua=True) == 30, "concentracion nv1: x3 en agua (30 en 30 s)")
-comprobar(energia_en(con_anillo(jug(), "concentracion", 4), 30.1, profunda=True) == 80, "concentracion nv4: x8 en la profunda (80 en 30 s)")
+comprobar(energia_en(con_anillo(jug(), "concentracion", 7), 30.1, profunda=True) == 80, "concentracion nv7: x8 en la profunda (80 en 30 s)")
 
-j = con_anillo(jug(), "caballero", 5)
-comprobar(velocidad(j) == 3.0 and abs(velocidad(j, noche=True) - 3.15) < 1e-9, "caballero nv5: +5 % solo de noche")
+j = con_anillo(jug(), "caballero", 10)
+comprobar(velocidad(j) == 3.0 and abs(velocidad(j, noche=True) - 3.15) < 1e-9, "caballero nv10: +5 % solo de noche")
 comprobar(con_anillo(jug(), "caballero", 1).bono_noche == 0.01, "caballero nv1: +1 %")
 
-j = con_anillo(jug(vida=100), "retirada", 1)
+comprobar(con_anillo(jug(), "retirada", 1).retirada == (2.0, 160.0) and con_anillo(jug(), "retirada", 4).retirada == (3.5, 130.0),
+          "retirada: nv1 2 s y 160 s de recarga, nv4 3.5 s y 130 s")
+j = con_anillo(jug(vida=100), "retirada", 7)
 j.vida = 11
 j.actualizar_talismanes(DT)
 comprobar(j.t_retirada == 0, "retirada: con el 11 % de vida no se activa")
 j.vida = 9
 j.actualizar_talismanes(DT)
-comprobar(j.t_retirada == TL.RETIRADA_DURACION and abs(velocidad(j) - 5.7) < 1e-9, "por debajo del 10 %%: +90 %% de velocidad (%.2f)" % velocidad(j))
+comprobar(j.t_retirada == 5.0 and abs(velocidad(j) - 5.7) < 1e-9, "por debajo del 10 %%: +90 %% de velocidad (%.2f)" % velocidad(j))
 for _ in range(int(5 * 60) + 2):
     j.actualizar_talismanes(DT)
-comprobar(j.t_retirada == 0 and j.recarga_retirada > 99 and velocidad(j) == 3.0, "dura 5 s y luego entra en 100 s de recarga")
+comprobar(j.t_retirada == 0 and j.recarga_retirada > 99 and velocidad(j) == 3.0, "nv7: dura 5 s y luego entra en 100 s de recarga")
 for _ in range(99 * 60):
     j.actualizar_talismanes(DT)
 comprobar(j.t_retirada == 0, "durante la recarga no vuelve a activarse")

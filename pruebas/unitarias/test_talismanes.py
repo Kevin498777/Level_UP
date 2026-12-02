@@ -24,17 +24,16 @@ def subir(j, a, n):
     for _ in range(n): j.talismanes.agregar_anillo(a)
 
 # --- rarezas y niveles maximos
-esperado = dict(viento=(TL.COMUN, 10), fuerza=(TL.COMUN, 10), energia=(TL.COMUN, 10), sombra_conejo=(TL.COMUN, 10),
-                def_magica=(TL.ESPECIAL, 7), def_fisica=(TL.ESPECIAL, 7),
-                vida=(TL.EPICO, 5), cadencia=(TL.LEGENDARIO, 3), sombra_lobo=(TL.EPICO, 10), regeneracion=(TL.LEGENDARIO, 3),
-                # anillos nuevos del 27/11/2026
-                regen_vital=(TL.COMUN, 10), brujula=(TL.COMUN, 5), mapa=(TL.ESPECIAL, 3), potenciador=(TL.ESPECIAL, 7),
-                recarga=(TL.EPICO, 5), sacrificio=(TL.LEGENDARIO, 3),
-                # anillos nuevos del 01/12/2026
-                fantasma=(TL.COMUN, 5), caballero=(TL.COMUN, 5), acuatica=(TL.ESPECIAL, 6),
-                concentracion=(TL.ESPECIAL, 4), retirada=(TL.ESPECIAL, 1), sobrecarga=(TL.EPICO, 5))
-check({a: (d["rareza"], d["nivel_max"]) for a, d in TL.ANILLOS.items()} == esperado,
-      "rarezas y niveles: 8 comunes, 7 especiales, 4 epicos (vida, sombra lobo, recarga, sobrecarga), 3 legendarios (cadencia, regeneracion, sacrificio)")
+C, E, P, L = TL.COMUN, TL.ESPECIAL, TL.EPICO, TL.LEGENDARIO
+esperado = dict(viento=C, fuerza=C, energia=C, sombra_conejo=C, regen_vital=C, brujula=C, fantasma=C, caballero=C,
+                def_magica=E, def_fisica=E, mapa=E, potenciador=E, acuatica=E, concentracion=E, retirada=E,
+                vida=P, sombra_lobo=P, recarga=P, sobrecarga=P,
+                cadencia=L, regeneracion=L, sacrificio=L)
+check({a: d["rareza"] for a, d in TL.ANILLOS.items()} == esperado,
+      "rarezas: 8 comunes, 7 especiales, 4 epicos (vida, sombra lobo, recarga, sobrecarga), 3 legendarios (cadencia, regeneracion, sacrificio)")
+check(TL.NIVEL_MAX_RAREZA == {C: 10, E: 7, P: 5, L: 3}
+      and all(d["nivel_max"] == TL.NIVEL_MAX_RAREZA[d["rareza"]] for d in TL.ANILLOS.values()),
+      "nivel maximo fijo por rareza (02/12): comun 10, especial 7, epico 5, legendario 3")
 c = TL.ColeccionTalismanes()
 check(c.agregar_anillo("fuerza") == "nuevo" and c.agregar_anillo("fuerza") == "mejorado", "nuevo y repetido")
 for _ in range(20): c.agregar_anillo("fuerza")
@@ -51,7 +50,37 @@ check(not ok and "épico" in m, "un tercer epico no: " + str(m))
 c.quitar(1)
 check(c.equipar("regeneracion")[0] and c.equipar("def_fisica")[0], "legendario + especial")
 ok, m = c.equipar("viento")
-check(not ok and "huecos" in m, "un cuarto objeto no cabe")
+check(not ok and "huecos" in m and len(c.huecos) == 3, "nivel 1: 3 huecos, un cuarto objeto no cabe")
+
+# --- huecos segun el nivel (02/12): 3 hasta el 9, 4 del 10 al 19 y 5 desde el 20
+check([TL.huecos_de_nivel(n) for n in (1, 9, 10, 19, 20, 30, 40)] == [3, 3, 4, 4, 5, 5, 5], "huecos 3 / 4 (nv10) / 5 (nv20)")
+j = jug()
+for _ in range(8): j.subir_nivel()
+check(j.nivel == 9 and len(j.talismanes.huecos) == 3, "nivel 9: 3 huecos")
+j.subir_nivel()
+check(len(j.talismanes.huecos) == 4, "al subir al nivel 10 se gana el 4.o hueco")
+for _ in range(10): j.subir_nivel()
+check(j.nivel == 20 and len(j.talismanes.huecos) == 5, "nivel 20: 5 huecos")
+for _ in range(20): j.subir_nivel()
+check(len(j.talismanes.huecos) == 5, "nivel %d: siguen 5" % j.nivel)
+c = TL.ColeccionTalismanes()
+for a in TL.ANILLOS: c.agregar_anillo(a)
+c.ajustar_huecos(5)
+check(all(c.equipar(a)[0] for a in ("viento", "fuerza", "energia", "brujula")), "4 comunes a la vez")
+ok, m = c.equipar("fantasma")
+check(not ok and m == "Solo puedes equipar 4 comunes a la vez", "un quinto comun no: " + str(m))
+c = TL.ColeccionTalismanes(); [c.agregar_anillo(a) for a in TL.ANILLOS]; c.ajustar_huecos(5)
+check(all(c.equipar(a)[0] for a in ("mapa", "acuatica", "retirada")), "3 especiales a la vez")
+ok, m = c.equipar("def_fisica")
+check(not ok and m == "Solo puedes equipar 3 especiales a la vez", "un cuarto especial no: " + str(m))
+ok, m = c.equipar("sacrificio")
+check(ok and c.equipar("vida")[0] and not c.equipar("cadencia")[0], "5 huecos: 3 especiales + legendario + epico, 2.o legendario no")
+c.agregar_totem()
+check("huecos" in c.equipar(TL.TOTEM)[1], "con los 5 llenos el totem no cabe")
+c.quitar(1)
+quitados = c.ajustar_huecos(3)
+check(quitados == ["vida"] and c.huecos == ["mapa", "retirada", "sacrificio"] and "vida" in c.anillos,
+      "con menos huecos se juntan y se quitan los ultimos (vuelven a la coleccion): %s" % quitados)
 
 # --- efectos
 j = jug(); v0 = j.vida_max
@@ -92,12 +121,13 @@ check(s1["dano"] == 0.5 and s10["dano"] == 5.0 and s1["reaparicion"] == 10 and s
       "conejo: dano 0.5 -> 5, reaparece 10 s -> 5 s")
 hc = H.InvocacionConejos()
 check(s1["vida"] == hc.vida_conejo, "conejo nv1 = vida de la habilidad nv1")
-l1 = TL.stats_sombra("lobo", 1); l10 = TL.stats_sombra("lobo", 10)
+l1 = TL.stats_sombra("lobo", 1); l5 = TL.stats_sombra("lobo", 5)
 hl = H.InvocacionLobos()
 while hl.subir_nivel(): pass
-check(l1["dano"] == 4 and l10["dano"] == 30 and l10["vida"] == hl.vida_lobo and l1["reaparicion"] == 8 and l10["reaparicion"] == 4,
-      "lobo: dano 4 -> 30, vida nv10 = habilidad nv20 (%d), reaparece 8 s -> 4 s" % l10["vida"])
-check(TL.stats_sombra("lobo", 5)["reaparicion"] == round(8 - 4 * 4 / 9, 2), "reaparicion lineal (lobo nv5: %.2f s)" % TL.stats_sombra("lobo", 5)["reaparicion"])
+check(l1["dano"] == 4 and l5["dano"] == 30 and l5["vida"] == hl.vida_lobo and l1["reaparicion"] == 8 and l5["reaparicion"] == 4,
+      "lobo (epico, 5 niveles): dano 4 -> 30, vida nv5 = habilidad nv20 (%d), reaparece 8 s -> 4 s" % l5["vida"])
+check(TL.stats_sombra("lobo", 3)["reaparicion"] == 6 and TL.stats_sombra("lobo", 3)["dano"] == 17,
+      "lineal (lobo nv3: dano 17, reaparece en 6 s)")
 
 j = jug(); j.posicion = pygame.Vector2(1000, 1000)
 subir(j, "sombra_lobo", 1); j.talismanes.equipar("sombra_lobo"); j.recalcular_talismanes()
@@ -139,5 +169,8 @@ j = jug(); j.talismanes.agregar_totem()
 check(not j.talismanes.usar_totem(), "sin equipar no salva")
 j.talismanes.equipar(TL.TOTEM)
 check(j.talismanes.usar_totem() and TL.TOTEM not in j.talismanes.huecos, "equipado salva y libera el hueco al gastarse")
+# --- brujula (02/12): +5 % en nv1 -> +60 % en nv10 caminando hacia la tumba
+check(TL.ANILLOS["brujula"]["efecto"](1) == {"brujula_pct": 0.05} and TL.ANILLOS["brujula"]["efecto"](10) == {"brujula_pct": 0.6},
+      "brujula: +5 % (nv1) -> +60 % (nv10) hacia la tumba")
 print("\nRESULTADO:", "TODO OK" if not fallos else "%d FALLOS" % len(fallos))
 sys.exit(1 if fallos else 0)

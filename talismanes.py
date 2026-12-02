@@ -2,8 +2,9 @@
 Talismanes: anillos y Tótem de vida (fase 1 del sistema de Gacha).
 
 - Los anillos se consiguen (más adelante, en el Gacha) y se mejoran al conseguir uno repetido,
-  hasta su nivel máximo. Solo dan su efecto si están EQUIPADOS en uno de los 3 huecos
-  (máximo 1 legendario y 2 épicos equipados a la vez).
+  hasta su nivel máximo. Solo dan su efecto si están EQUIPADOS en uno de los huecos
+  (3, 4 desde el nivel 10 y 5 desde el 20; máximo 1 legendario, 2 épicos, 3 especiales y
+  4 comunes a la vez). Todos los anillos de una rareza tienen el mismo nivel máximo (10/7/5/3).
 - El Tótem de vida se acumula (hasta 5) y ocupa UN hueco con toda su pila. Si mueres con él
   equipado, gastas uno, vuelves al centro y no pierdes nada.
 - Todo esto se pierde al morir sin tótem (vive dentro del Personaje).
@@ -20,11 +21,23 @@ NOMBRE_RAREZA = {COMUN: "Común", ESPECIAL: "Especial", EPICO: "Épico", LEGENDA
 COLOR_RAREZA = {COMUN: (170, 176, 188), ESPECIAL: (90, 170, 255), EPICO: (190, 110, 255), LEGENDARIO: (255, 190, 60)}
 # Probabilidad de cada rareza cuando el Gacha da un anillo (fase 3)
 PROB_RAREZA = {COMUN: 0.60, ESPECIAL: 0.30, EPICO: 0.09, LEGENDARIO: 0.01}
-# Máximo de anillos equipados a la vez por rareza (None = sin límite propio)
-MAX_EQUIPADOS_RAREZA = {LEGENDARIO: 1, EPICO: 2}
+# Máximo de anillos equipados a la vez por rareza (el tótem no cuenta)
+MAX_EQUIPADOS_RAREZA = {COMUN: 4, ESPECIAL: 3, EPICO: 2, LEGENDARIO: 1}
+PLURAL_RAREZA = {COMUN: "comunes", ESPECIAL: "especiales", EPICO: "épicos", LEGENDARIO: "legendarios"}
+# Nivel máximo de todos los anillos de cada rareza (02/12/2026)
+NIVEL_MAX_RAREZA = {COMUN: 10, ESPECIAL: 7, EPICO: 5, LEGENDARIO: 3}
 
-HUECOS = 3                       # huecos de equipamiento (anillos y tótem)
+# Huecos de equipamiento (anillos y tótem) según el nivel del personaje (02/12/2026):
+# (desde el nivel, huecos)
+HUECOS_POR_NIVEL = ((1, 3), (10, 4), (20, 5))
+HUECOS = HUECOS_POR_NIVEL[0][1]          # al empezar
+HUECOS_MAX = HUECOS_POR_NIVEL[-1][1]
 PRECIO_ANILLO_ROTO = 10          # monedas que da el vendedor por cada anillo roto (menos que la tirada)
+
+
+def huecos_de_nivel(nivel):
+    """Huecos de anillos y tótem que tiene un personaje de este nivel."""
+    return max(h for desde, h in HUECOS_POR_NIVEL if nivel >= desde)
 
 # ---------------------------------------------------------------- Colores de cada anillo
 BLANCO = (238, 238, 242)
@@ -51,20 +64,20 @@ VIDA_POR_NIVEL = 4                     # épico: +4 por nivel (máx. +20)
 CADENCIA_POR_NIVEL = 0.5               # legendario: +0.5 golpes/s por nivel (máx. +1.5 en nv3)
 
 # Anillos nuevos (27/11/2026). Pares = (valor en nivel 1, valor en nivel máximo), lineales.
-REGEN_VITAL_NIVEL_MAX = 10
+REGEN_VITAL_NIVEL_MAX = NIVEL_MAX_RAREZA[COMUN]
 REGEN_VITAL_ENERGIA = (0.05, 0.50)     # +% a la regeneración de energía
 REGEN_VITAL_DURABILIDAD = (1000, 3000) # pierde 1 por segundo mientras la energía no está llena
-BRUJULA_NIVEL_MAX = 5
-BRUJULA_VELOCIDAD = (0.05, 0.20)       # +% de velocidad mientras caminas hacia la tumba
+BRUJULA_NIVEL_MAX = NIVEL_MAX_RAREZA[COMUN]
+BRUJULA_VELOCIDAD = (0.05, 0.60)       # +% de velocidad mientras caminas hacia la tumba
 BRUJULA_ANGULO = 30.0                  # grados de margen respecto a la dirección de la tumba
-MAPA_NIVEL_MAX = 3
-MAPA_RADIO = (2000, 2000, 3500)        # px de mundo que abarca el minimapa (radio) por nivel
-MAPA_NIVEL_MARCAS = 2                  # desde este nivel muestra la tumba y los vendedores
-POTENCIADOR_NIVEL_MAX = 7
+MAPA_NIVEL_MAX = NIVEL_MAX_RAREZA[ESPECIAL]
+MAPA_RADIO = (2000, 3500)              # px de mundo que abarca el minimapa (radio), lineal
+MAPA_NIVEL_MARCAS = 4                  # desde este nivel muestra la tumba y los vendedores
+POTENCIADOR_NIVEL_MAX = NIVEL_MAX_RAREZA[ESPECIAL]
 POTENCIADOR_MAGICO = (0.03, 0.20)      # +% al daño mágico
-RECARGA_NIVEL_MAX = 5
+RECARGA_NIVEL_MAX = NIVEL_MAX_RAREZA[EPICO]
 RECARGA_REDUCCION = (0.04, 0.20)       # -% a la recarga de las habilidades (tope: el del nv5)
-SACRIFICIO_NIVEL_MAX = 3
+SACRIFICIO_NIVEL_MAX = NIVEL_MAX_RAREZA[LEGENDARIO]
 # Rebalance del 01/12/2026: valores por nivel (1, 2, 3), no lineales
 SACRIFICIO_VIDA = (0.30, 0.50, 0.80)   # -% de la vida máxima (después de todos los bonus)
 SACRIFICIO_DEFENSA = (10, 20, 40)      # escudo físico y mágico máximos
@@ -74,37 +87,39 @@ SACRIFICIO_MAGICO = (0.03, 0.06, 0.18) # daño mágico
 SACRIFICIO_CADENCIA = (0.1, 0.2, 0.3)  # golpes/s
 SACRIFICIO_REGEN = ((0.1, 2.0), (0.2, 2.0), (0.3, 1.0))   # (vida, cada cuántos s)
 # Anillos del 01/12/2026. Pares = (valor en nivel 1, valor en nivel máximo), lineales.
-SOBRECARGA_NIVEL_MAX = 5
+SOBRECARGA_NIVEL_MAX = NIVEL_MAX_RAREZA[EPICO]
 SOBRECARGA_DANO = (10.0, 30.0)         # daño mágico de la onda al perder el escudo mágico
 SOBRECARGA_RADIO = 160                 # px alrededor del personaje
 SOBRECARGA_EMPUJE = 20                 # puntos de empuje a cada enemigo alcanzado
 SOBRECARGA_DURACION_ONDA = 0.35        # s que se ve el anillo de la onda (solo visual)
-FANTASMA_NIVEL_MAX = 5
+FANTASMA_NIVEL_MAX = NIVEL_MAX_RAREZA[COMUN]
 FANTASMA_TRANSPARENCIA = (0.10, 0.50)  # solo visual: los enemigos te siguen detectando
-ACUATICA_NIVEL_MAX = 6
+ACUATICA_NIVEL_MAX = NIVEL_MAX_RAREZA[ESPECIAL]
 ACUATICA_VELOCIDAD = (0.05, 0.30)      # +% de velocidad en el agua (sin el -50 % del agua)
 ACUATICA_DEBUFF_PROFUNDA = 0.30        # en la zona profunda el -80 % pasa a -30 %
-CONCENTRACION_NIVEL_MAX = 4
+CONCENTRACION_NIVEL_MAX = NIVEL_MAX_RAREZA[ESPECIAL]
 CONCENTRACION_AGUA = (3.0, 6.0)        # x regeneración de energía en agua (sustituye al x2)
 CONCENTRACION_PROFUNDA = (6.0, 8.0)    # x en la zona profunda (sustituye al x4)
 CONCENTRACION_DEBUFF_AGUA = 0.60       # -60 % de velocidad en agua (sustituye al -50 %)
 CONCENTRACION_DEBUFF_PROFUNDA = 0.90   # -90 % en la zona profunda (sustituye al -80 %)
-CABALLERO_NIVEL_MAX = 5
+CABALLERO_NIVEL_MAX = NIVEL_MAX_RAREZA[COMUN]
 CABALLERO_VELOCIDAD = (0.01, 0.05)     # +% de velocidad de noche (y la noche no te oscurece)
+RETIRADA_NIVEL_MAX = NIVEL_MAX_RAREZA[ESPECIAL]
 RETIRADA_UMBRAL = 0.10                 # se activa por debajo del 10 % de la vida máxima
 RETIRADA_VELOCIDAD = 0.90              # +90 % de velocidad
-RETIRADA_DURACION = 5.0                # s
-RETIRADA_RECARGA = 100.0               # s de espera después de terminar
+RETIRADA_DURACION = (2.0, 5.0)         # s que dura (nivel 1 y máximo)
+RETIRADA_RECARGA = (160.0, 100.0)      # s de espera después de terminar
 DEFENSA_MAXIMA = 20                    # especiales: +20 de escudo repartido en 7 niveles
-DEFENSA_NIVEL_MAX = 7
+DEFENSA_NIVEL_MAX = NIVEL_MAX_RAREZA[ESPECIAL]
 REGEN_ESCUDO_ANILLO = 0.10             # +10 % fijo a la regeneración de ese escudo
 REGEN_VIDA_POR_NIVEL = 0.3             # legendario: vida por segundo por nivel
 REGEN_VIDA_INTERVALO = 1.0             # se aplica cada segundo
 
-# Anillos de sombra: el nivel del anillo (1-10) usa la vida y la velocidad de la habilidad
-# de invocación a este nivel (1-20); el daño y la reaparición van en línea recta.
-NIVEL_HABILIDAD_SOMBRA = (1, 3, 5, 7, 9, 12, 14, 16, 18, 20)
-SOMBRA_NIVEL_MAX = 10
+# Anillos de sombra: el nivel del anillo usa la vida y la velocidad de la habilidad de
+# invocación a este nivel (1-20); el daño y la reaparición van en línea recta. El conejo es
+# común (10 niveles) y el lobo épico (5 niveles, mismo rango que cuando tenía 10).
+NIVEL_HABILIDAD_SOMBRA = {"conejo": (1, 3, 5, 7, 9, 12, 14, 16, 18, 20), "lobo": (1, 5, 9, 16, 20)}
+SOMBRA_NIVEL_MAX = {"conejo": NIVEL_MAX_RAREZA[COMUN], "lobo": NIVEL_MAX_RAREZA[EPICO]}
 SOMBRA_CONEJO_DANO = (0.5, 5.0)        # daño del conejo en nivel 1 y 10 del anillo
 SOMBRA_CONEJO_REAPARICION = (10.0, 5.0)
 SOMBRA_LOBO_DANO = (4.0, 30.0)
@@ -119,7 +134,7 @@ COLOR_CAMPAMENTO = (225, 150, 70)
 COLOR_ROTO = (128, 124, 120)
 
 
-def _lineal(par, n, n_max=SOMBRA_NIVEL_MAX, decimales=2):
+def _lineal(par, n, n_max, decimales=2):
     a, b = par
     return round(a + (b - a) * (n - 1) / (n_max - 1), decimales)
 
@@ -131,18 +146,19 @@ def _defensa(n):
 def stats_sombra(tipo, n):
     """Vida, velocidad, daño y segundos de reaparición de la sombra de un anillo de nivel n."""
     import habilidades as H
-    nivel_hab = NIVEL_HABILIDAD_SOMBRA[n - 1]
+    nivel_hab = NIVEL_HABILIDAD_SOMBRA[tipo][n - 1]
+    n_max = SOMBRA_NIVEL_MAX[tipo]
     if tipo == "conejo":
         h = H.InvocacionConejos()
         while h.nivel < nivel_hab and h.subir_nivel():
             pass
-        return dict(vida=h.vida_conejo, velocidad=h.velocidad_conejo, dano=_lineal(SOMBRA_CONEJO_DANO, n),
-                    reaparicion=_lineal(SOMBRA_CONEJO_REAPARICION, n))
+        return dict(vida=h.vida_conejo, velocidad=h.velocidad_conejo, dano=_lineal(SOMBRA_CONEJO_DANO, n, n_max),
+                    reaparicion=_lineal(SOMBRA_CONEJO_REAPARICION, n, n_max))
     h = H.InvocacionLobos()
     while h.nivel < nivel_hab and h.subir_nivel():
         pass
-    return dict(vida=h.vida_lobo, velocidad=h.velocidad_lobo, dano=_lineal(SOMBRA_LOBO_DANO, n),
-                reaparicion=_lineal(SOMBRA_LOBO_REAPARICION, n))
+    return dict(vida=h.vida_lobo, velocidad=h.velocidad_lobo, dano=_lineal(SOMBRA_LOBO_DANO, n, n_max),
+                reaparicion=_lineal(SOMBRA_LOBO_REAPARICION, n, n_max))
 
 
 def _efecto_viento(n): return {"velocidad_pct": round(VIENTO_VEL_POR_NIVEL * n, 4)}
@@ -174,7 +190,8 @@ def _efecto_sobrecarga(n): return {"sobrecarga": _lineal(SOBRECARGA_DANO, n, SOB
 def _efecto_fantasma(n): return {"transparencia": _lineal(FANTASMA_TRANSPARENCIA, n, FANTASMA_NIVEL_MAX, 4)}
 def _efecto_acuatica(n): return {"agua_pct": _lineal(ACUATICA_VELOCIDAD, n, ACUATICA_NIVEL_MAX, 4)}
 def _efecto_caballero(n): return {"noche_pct": _lineal(CABALLERO_VELOCIDAD, n, CABALLERO_NIVEL_MAX, 4)}
-def _efecto_retirada(n): return {"retirada": 1}
+def _efecto_retirada(n):
+    return {"retirada": (_lineal(RETIRADA_DURACION, n, RETIRADA_NIVEL_MAX), _lineal(RETIRADA_RECARGA, n, RETIRADA_NIVEL_MAX))}
 
 
 def _efecto_concentracion(n):
@@ -187,7 +204,7 @@ def durabilidad_max_regen_vital(n):
 
 
 def radio_mapa(n):
-    return MAPA_RADIO[n - 1]
+    return round(_lineal(MAPA_RADIO, n, MAPA_NIVEL_MAX))
 
 
 def _txt_viento(n): return f"+{VIENTO_VEL_POR_NIVEL * n * 100:g}% de velocidad base"
@@ -257,8 +274,9 @@ def _txt_caballero(n):
 
 
 def _txt_retirada(n):
+    duracion, recarga = _efecto_retirada(n)["retirada"]
     return (f"Por debajo del {_pct(RETIRADA_UMBRAL)} de vida: +{_pct(RETIRADA_VELOCIDAD)} de velocidad "
-            f"{RETIRADA_DURACION:g} s; luego {RETIRADA_RECARGA:g} s de recarga")
+            f"{duracion:g} s; luego {recarga:g} s de recarga")
 
 
 def _txt_sombra(tipo, nombre):
@@ -271,26 +289,26 @@ def _txt_sombra(tipo, nombre):
 
 # id -> definición
 ANILLOS = {
-    "viento":     dict(nombre="Anillo de viento", rareza=COMUN, colores=(BLANCO,), nivel_max=10,
+    "viento":     dict(nombre="Anillo de viento", rareza=COMUN, colores=(BLANCO,), nivel_max=NIVEL_MAX_RAREZA[COMUN],
                        efecto=_efecto_viento, texto=_txt_viento),
-    "fuerza":     dict(nombre="Anillo de fuerza", rareza=COMUN, colores=(NARANJA,), nivel_max=10,
+    "fuerza":     dict(nombre="Anillo de fuerza", rareza=COMUN, colores=(NARANJA,), nivel_max=NIVEL_MAX_RAREZA[COMUN],
                        efecto=_efecto_fuerza, texto=_txt_fuerza),
-    "energia":    dict(nombre="Anillo de energía", rareza=COMUN, colores=(AZUL_MARINO,), nivel_max=10,
+    "energia":    dict(nombre="Anillo de energía", rareza=COMUN, colores=(AZUL_MARINO,), nivel_max=NIVEL_MAX_RAREZA[COMUN],
                        efecto=_efecto_energia, texto=_txt_energia),
-    "sombra_conejo": dict(nombre="Anillo sombra conejo", rareza=COMUN, colores=(OSCURO,), nivel_max=SOMBRA_NIVEL_MAX,
+    "sombra_conejo": dict(nombre="Anillo sombra conejo", rareza=COMUN, colores=(OSCURO,), nivel_max=SOMBRA_NIVEL_MAX["conejo"],
                           efecto=_efecto_sombra_conejo, texto=_txt_sombra("conejo", "conejo")),
     "def_magica": dict(nombre="Anillo de defensa mágica", rareza=ESPECIAL, colores=(AZUL,), nivel_max=DEFENSA_NIVEL_MAX,
                        efecto=_efecto_def_magica, texto=_txt_def_magica),
     "def_fisica": dict(nombre="Anillo de defensa física", rareza=ESPECIAL, colores=(CAFE,), nivel_max=DEFENSA_NIVEL_MAX,
                        efecto=_efecto_def_fisica, texto=_txt_def_fisica),
-    "vida":       dict(nombre="Anillo de vida", rareza=EPICO, colores=(ROSA, ROJO), nivel_max=5,
+    "vida":       dict(nombre="Anillo de vida", rareza=EPICO, colores=(ROSA, ROJO), nivel_max=NIVEL_MAX_RAREZA[EPICO],
                        efecto=_efecto_vida, texto=_txt_vida),
-    "cadencia":   dict(nombre="Anillo de cadencia", rareza=LEGENDARIO, colores=(AMARILLO, AZUL), nivel_max=3,
+    "cadencia":   dict(nombre="Anillo de cadencia", rareza=LEGENDARIO, colores=(AMARILLO, AZUL), nivel_max=NIVEL_MAX_RAREZA[LEGENDARIO],
                        efecto=_efecto_cadencia, texto=_txt_cadencia),
-    "sombra_lobo": dict(nombre="Anillo sombra lobo", rareza=EPICO, colores=(OSCURO, MORADO), nivel_max=SOMBRA_NIVEL_MAX,
+    "sombra_lobo": dict(nombre="Anillo sombra lobo", rareza=EPICO, colores=(OSCURO, MORADO), nivel_max=SOMBRA_NIVEL_MAX["lobo"],
                         efecto=_efecto_sombra_lobo, texto=_txt_sombra("lobo", "lobo")),
     "regeneracion": dict(nombre="Anillo de regeneración inversa", rareza=LEGENDARIO,
-                         colores=(ROSA, AZUL_MARINO, DORADO), nivel_max=3,
+                         colores=(ROSA, AZUL_MARINO, DORADO), nivel_max=NIVEL_MAX_RAREZA[LEGENDARIO],
                          efecto=_efecto_regeneracion, texto=_txt_regeneracion),
     # Anillos nuevos (27/11/2026)
     "regen_vital": dict(nombre="Anillo de regeneración vital", rareza=COMUN, colores=(AZUL_MARINO, VERDE_LIMA),
@@ -315,7 +333,7 @@ ANILLOS = {
                        nivel_max=ACUATICA_NIVEL_MAX, efecto=_efecto_acuatica, texto=_txt_acuatica),
     "concentracion": dict(nombre="Anillo de concentración marina", rareza=ESPECIAL, colores=(AZUL, VERDE_MENTA),
                           nivel_max=CONCENTRACION_NIVEL_MAX, efecto=_efecto_concentracion, texto=_txt_concentracion),
-    "retirada":   dict(nombre="Anillo de retirada veloz", rareza=ESPECIAL, colores=(BLANCO, ROJO), nivel_max=1,
+    "retirada":   dict(nombre="Anillo de retirada veloz", rareza=ESPECIAL, colores=(BLANCO, ROJO), nivel_max=RETIRADA_NIVEL_MAX,
                        efecto=_efecto_retirada, texto=_txt_retirada),
     "sobrecarga": dict(nombre="Anillo de sobrecarga", rareza=EPICO, colores=(AZUL, AMARILLO),
                        nivel_max=SOBRECARGA_NIVEL_MAX, efecto=_efecto_sobrecarga, texto=_txt_sobrecarga),
@@ -422,7 +440,8 @@ def anillos_de_rareza(rareza):
 
 
 class ColeccionTalismanes:
-    """Anillos conseguidos (id -> nivel), tótems acumulados y los 3 huecos equipados."""
+    """Anillos conseguidos (id -> nivel), tótems acumulados y los huecos equipados (3, 4 o 5 según
+    el nivel del personaje: ajustar_huecos)."""
 
     def __init__(self):
         self.anillos = {}
@@ -515,6 +534,17 @@ class ColeccionTalismanes:
         self.anillos_rotos -= vendidos
         return vendidos
 
+    # ---- Huecos según el nivel
+    def ajustar_huecos(self, cantidad):
+        """Deja 'cantidad' huecos. Si sobran anillos equipados se juntan a la izquierda y se quitan los
+        de los últimos huecos (vuelven a la colección). Devuelve los que se quitaron."""
+        if cantidad >= len(self.huecos):
+            self.huecos += [None] * (cantidad - len(self.huecos))
+            return []
+        puestos = self.equipados()
+        self.huecos = puestos[:cantidad] + [None] * max(0, cantidad - len(puestos))
+        return puestos[cantidad:]
+
     # ---- Equipar
     def equipados(self):
         return [h for h in self.huecos if h is not None]
@@ -527,7 +557,7 @@ class ColeccionTalismanes:
         if self.esta_equipado(id_obj):
             return "Ya está equipado"
         if None not in self.huecos:
-            return "Los 3 huecos están ocupados: quita uno primero"
+            return f"Los {len(self.huecos)} huecos están ocupados: quita uno primero"
         if id_obj == TOTEM:
             return None if self.totems > 0 else "No tienes tótems"
         if id_obj not in self.anillos:
@@ -537,7 +567,8 @@ class ColeccionTalismanes:
         if tope is not None:
             n = sum(1 for h in self.equipados() if h != TOTEM and ANILLOS[h]["rareza"] == rareza)
             if n >= tope:
-                return f"Solo puedes equipar {tope} {NOMBRE_RAREZA[rareza].lower()}{'s' if tope > 1 else ''} a la vez"
+                nombre = PLURAL_RAREZA[rareza] if tope > 1 else NOMBRE_RAREZA[rareza].lower()
+                return f"Solo puedes equipar {tope} {nombre} a la vez"
         return None
 
     def equipar(self, id_obj):
@@ -548,7 +579,7 @@ class ColeccionTalismanes:
         return True, None
 
     def quitar(self, hueco):
-        if 0 <= hueco < HUECOS:
+        if 0 <= hueco < len(self.huecos):
             self.huecos[hueco] = None
 
     # ---- Tótem
