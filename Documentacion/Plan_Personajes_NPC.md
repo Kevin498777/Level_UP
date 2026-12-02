@@ -390,11 +390,16 @@ Comunes: habilidades **al azar y fijas** (no las cambian), **nivel máximo 20**,
 - **Pruebas:** `test_elfos.py` (estadísticas, nivel 30, 79 % de 2000 nacimientos en bosque, ocultos al nacer, se esconden explorando y esperan, emboscada a 230 px sin salir del arbusto, no salen a por presas lejanas escondidos, huyen a un arbusto). `duelos_npc.py --npc elfo`.
 
 ### 5.3 Enanos (4)
-- **Espada Larga o Mandoble**; habilidades al azar y fijas; vida 120 · fuerza 4 · velocidad 1 · cadencia +0 · energía 50 · escudos 30.
+- **Espada Larga o Mandoble**; habilidades al azar y fijas; vida ~~120~~ **100** · fuerza ~~4~~ **3.5** · velocidad 1 · cadencia +0 · energía 50 · escudos ~~30~~ **20** (balance del 01/12).
 - **Nivel máximo 30**.
 - Odio: humano 10 % · elfo 30 % · semihumano 10 %.
 - No atacan osos y los osos no los atacan.
 - **Aparecen en cuevas de oso** (no se quedan en ellas).
+
+#### Resultado 6.3 (01/12/2026)
+- **`enanos.py`**: `crear_enano` (Espada Larga o Mandoble, nivel máximo 30, una potenciada al azar en el 20 —lo confirmaste—) y `elegir_punto`: nacen a la salida de una cueva de oso al azar (17 en el mapa, en celda libre) y enseguida se van a explorar. Los osos no les atacan ni ellos a los osos (Fase 5).
+- **Balance:** con los valores del plan (vida 120, fuerza 4, escudos 30) ganaban el 82 % de los duelos contra jabalí y lobo solitario, muy por encima del resto (semihumanos 44–53 %, elfos 78 % solo contra el lobo). Quedan en **vida 100, fuerza 3.5, escudos 20**: 75 %. Siguen siendo los más duros (tanques con armas pesadas).
+- **Pruebas:** `test_enanos.py` (estadísticas, armas, nivel 30 con potenciada, nacen junto a las cuevas en celda libre, se alejan a explorar, reaparecen en una cueva). `duelos_npc.py --npc enano`.
 
 ### 5.4 Guardián (semidiós, 1)
 - **Mandoble al máximo**, sin habilidades; vida 999 · fuerza 9 · velocidad 1 · cadencia +4 · energía 0 · escudos 999.
@@ -463,7 +468,7 @@ Si una fase se pasa del presupuesto: primero se optimiza (rejillas, pensar menos
 
 1. **Semihumano oso, velocidad −1:** con velocidad base 1 quedaría en 0 (no se movería). ¿Es "−1 respecto al normal" (es decir, 0.5?), o un modificador del −10 %? *(Resuelto el 01/12: era un error; velocidad 0.8 con el balance de la Fase 6.1.)*
 2. **Cadencia +4** (oso semihumano, guardián): es mucho (el máximo del jugador al nivel 30 todo en cadencia es +12). ¿Se queda así? *(Oso: +1 tras el balance del 01/12. Guardián: se decide en la Fase 6.4.)*
-3. **Humanos y enanos, potenciadas:** ¿los humanos pueden conseguir potenciadas (como el jugador, con el Gacha) o ninguna? ¿Y los enanos, que suben al 30? *(Humanos resuelto en la Fase 4: una sola potenciada, elegida al azar al llegar al nivel 20. Enanos: abierto, Fase 6.)*
+3. **Humanos y enanos, potenciadas:** ¿los humanos pueden conseguir potenciadas (como el jugador, con el Gacha) o ninguna? ¿Y los enanos, que suben al 30? *(Resuelto: humanos y enanos, una sola potenciada al azar en el nivel 20; enanos confirmado el 01/12.)*
 4. **Nivel máximo de los humanos:** ¿40 como el jugador? *(Resuelto en la Fase 4: 40.)*
 5. **Economía de los NPC:** ¿usan monedas, el Gacha o los vendedores? ¿Recogen cofres, frutales y orbes? *(Resuelto en la Fase 4 para los humanos: no usan monedas, Gacha ni vendedores y no tocan frutales, cofres ni orbes.)*
 6. **Recompensa por matar a un NPC:** ¿cuánta XP y monedas te dan (según su nivel)? *(Resuelto el 27/11: lo que mata un NPC no te da XP ni monedas. Humanos, Fase 4: matar a uno te da 2 × su nivel de XP, 5 + su nivel de monedas y +10 de "asesino". El resto de razas, en la Fase 6.)*

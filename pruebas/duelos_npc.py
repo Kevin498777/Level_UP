@@ -10,7 +10,7 @@ El bot caza aunque la presa este por encima de su nivel: se mide si gana, no si 
 Uso (desde la carpeta del proyecto):
     python -B pruebas/duelos_npc.py                  16 duelos por especie y nivel (~8 min)
     python -B pruebas/duelos_npc.py --n 40           mas duelos
-    python -B pruebas/duelos_npc.py --npc oso        un semihumano (lobo, conejo, oso, cocodrilo) o "elfo" en vez de un humano
+    python -B pruebas/duelos_npc.py --npc oso        un semihumano (lobo, conejo, oso, cocodrilo) "elfo" o "enano" en vez de un humano
     python -B pruebas/duelos_npc.py --especies Jabali,LoboSolitario --niveles 1,5,10
 """
 import collections
@@ -35,6 +35,7 @@ import cerebro as CB
 import humanos as HU
 import semihumanos as SH
 import elfos as EL
+import enanos as EN
 from navegacion import ColaRutas, Navegador
 from personaje import Personaje
 from spawn import Casa
@@ -79,6 +80,8 @@ def duelo(ctx, charcos, jugador, especie, nivel, rng, tipo=None):
     base = lugar_libre(ctx, charcos, rng)
     if tipo == "elfo":
         h = EL.crear_elfo(0, base, rng)
+    elif tipo == "enano":
+        h = EN.crear_enano(0, base, rng)
     else:
         h = SH.crear_semihumano(tipo, base, rng) if tipo else HU.crear_humano(0, base, rng)
     clase = EL.CerebroElfo if tipo == "elfo" else CB.CerebroBot
