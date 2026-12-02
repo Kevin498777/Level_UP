@@ -398,15 +398,16 @@ Utiliza Dagas del tirano
     Espectro al maximo
     Maldad
 
-    Dis
     pasivas
     Regenera 10 de vida por segundo
     regenera 1 de defensa fisica y magica por segundo
     Tiene corrocion en disparos cada 5s (no acumulable)
+Aparece desde nivel 35
     
 
 
 Vestia Mitica
+Aparece desde nivel 35
 
 ### A
 Demonios de rango bajo
@@ -415,16 +416,20 @@ Demonios de rango bajo
     Palabras malditas al maximo 
     pasivas
     Regeneracion 1 de vida por segundo 
+    Aparece desde nivel 30
 
 
 Dragones
     |700 HP|D=70(M)|V=120|XP=150|Di=100|CM=1|E=40|DF=100/DM=100
     activas
     pasivas
+    Aparece desde nivel 30
+
 Golems del infinito
     |500 HP|D=50(M)|V=50|XP=100|Di=60|CM=1|E=20|DF=500/DM=500
     activas
     pasivas
+    Aparece desde nivel 30
 
 ### B
 Ogro General
@@ -432,6 +437,8 @@ Ogro General
     |250 HP|D=30(F)|V=60|XP=30|Di=30|CM=4 grupos|E=20|DF=50
     Tienen de mascota a un lobo normal y atacan el lobo y el ogro general
     Primero atacan los ogros normales y si muere alguno el ataca 
+    Aparece desde nivel 15
+
 Minutauros
     |300 HP|D=35(M)|V=80|XP=40|Di=40|CM=5|E=20|DF=50/DM=50
     activa
@@ -439,7 +446,9 @@ Minutauros
     {Taurus: Se ponen su ojos rojos y empieza a empestir con las siguietes estadisticas D=40(M)|V=100 }
     pasiva
     {20% probabilidad de aplicar Desangrado.} 
-    {Si su vida baja del 50% activa modo Taurus}   
+    {Si su vida baja del 50% activa modo Taurus}
+    Aparece desde nivel 15  
+
 Tigre blanco
     |350 HP|D=40(M)|V=120|XP=50|Di=60|CM=3|E=20|
     Activa
@@ -447,8 +456,11 @@ Tigre blanco
     pasiva
     {30% probabilidad de aplicar Desangrado.}
     {Rugido intimidante cada 15 s: 1 de daño mágico y 20% de ralentización, ademas este te bloquea tu habilidad 4 por 10s.}
+    Aparece desde nivel 12
 
 Espiritus elementales  (Fuego,Agua,Tierra,Viento)
+Aparece desde nivel 12
+Aun no pensados
 
 ### C
 Ogros
@@ -456,19 +468,23 @@ Ogros
     |120 HP|D=25(F)|V=50|XP=20|Di=20|CM=4 grupos|E=15|DF=30
     Tienen de mascota a un lobo normal y atacan el lobo y el ogro
     Hay grupos de 2 ogros y un ogro general
+    Aparece desde nivel 12
 Goblin General
     Utiliza un mazo
     |100 HP|D=20(F)|V=70|XP=15|Di=15|CM=5 madrigera|E=20|DF=25
     {Golpe brutal:Realiza un golpe al suelo generando una onda sonora que hace 40 de daño mágico y 20% de ralentización.}
+    Aparece desde nivel 10
 Oso blanco
     |200 HP|D=30(F)|V/H=100/130|XP=25|Di=20|CM=10|E=30 fijo|
     activa
     {Rugido feroz cada 10 s: 35 de daño mágico y 20% de ralentización.}
     Se cura en combate 1 de vida cada 2 segundos
+    Aparece desde nivel 10
 
 Goblin magico
     |30 HP|Carga de fuego a nivel 20|V=50|XP=10|Di=10|CM=5 manadas|E=20|DM=15
     {Dispara carga de fuego a nivel 15 la carga por 3 a 5 segundos}
+    Aparece desde nivel 7
 
 - *Lobo Solitario*
     |50 HP|D=18(F)|V/H=40/165|XP=10|Di=10|CM=6|E=10|
@@ -476,6 +492,7 @@ Goblin magico
     {Onda Sonora cada 10 s: 5 de daño mágico y 10% de ralentización.}
     pasiva
     {20% probabilidad de aplicar Desangrado.}
+    Aparece desde nivel 7
 
 ### D
 Goblins (manada)
@@ -495,22 +512,29 @@ Goblins (manada)
     goblin arquero 2 a 3
     Maximo goblins por madrigera 6
     Si se destruye una madrigera tarda 3 minutos en aparecer otra en otro bosque aleatorio
+    Aparece desde nivel 5
 
 *Lobo Alfa*
     |40 HP|D=15(F)|V/H=40/165|XP=8|Di=7–10|CM=1 por manada|E=1/daño|
     pasiva
     {30% probabilidad de aplicar Desangrado. Lidera la manada y otorga +3 XP al eliminarla completa.}
+    Aparece desde nivel 5
+
 Ranas venenosas (color verde y en la espalda morado esta es diferente y mas grande a las ranas normales)
     |30 HP|D=5(M)|V=50|XP=8|Di=8|CM=20|E=10|
     pasiva
     {Veneno: Si te golpea te aplica veneno el cual dura 30s y quita 1 de daño magico por segundo}
     Esta solo aparece 1 o 2 en los lagos de cualquier tipo de lago y reapacere 1 cada minuto sin pasar el maximo
+    Aparece desde nivel 5
+
 *Oso*
     |150 HP|D=15–25(F)|V/H=90/120|XP=15|Di=8–12|CM=12|E=25 fijo|
     activa
     {Rugido cada 10 s: 10 de daño mágico y 30% de ralentización.}
     pasiva
     {Resta 30% extra directamente al escudo. Habita en cuevas indestructibles.}
+    Aparece desde nivel 1
+
 Armadillo magico
     |100 HP|D=20(M)|V=80|XP=10|Di=8|CM=15|E=25 fijo|EM=50/EF=50|CM=30
     activa
@@ -518,6 +542,7 @@ Armadillo magico
     pasiva
     {Caparazon de acero: Si su vida baja del 10% genera 3 parpadeos azules cada segundo despues activa caparazon de acero el cual se vuelve invulnerable lo cual comienza a curarse 5 puntos de vida por segundo y sale hasta que este al maximo de vida, la habildiad cortar o desmantelar cancela esta pasiva}
     Este aparece mas en la zona montañosa y reaparece 1 cada minuto sin pasar el maximo
+    Aparece desde nivel 5
 
 Gran Slime
     |80 HP|D=22(M)|V=50|XP=5|Di=6(100%)|CM=10|E=40|R=1 cada 1 minuto mientras exista 1
@@ -525,44 +550,54 @@ Gran Slime
     {Cada 5 segundos da un gran salto que genera daño en area (D=10) en una onda pequeña y relentiza un 15%}
     pasiva
     {Se divide en dos slimes}
+    Aparece desde nivel 5
 
 ### F
-*Jabalí*
-    |40–70 HP|D=10–18(F)|V/H=30/195/175|XP=5|Di=2–5(70%)|CM=40|E=40|
-    pasiva
-    {Al recibir daño entra en Rabia durante 6 s y embiste al agresor con empuje masivo.}
 *Lobos (Manada)*
     |25 HP|D=8(F)|V/H=40/165/210|XP=5|Di=5–10|CM=8 manadas (4 c/u)|E=1/daño|
     pasiva
     {10% probabilidad de aplicar Desangrado. Huyen si queda solo 1.}
+    Aparece desde nivel 5
+
 *Cocodrilo*
     |70 HP + 30 Escudo(F)|D=18–30(F)|V/H=210/65|XP=10|Di=6–12|CM=2–3 por lago|E=20 fijo|
     pasiva
     {Emboscada sumergida: intocable hasta entrar en zona profunda del lago. Escudo físico regenerable.}
+    Aparece desde nivel 5
+
 *Jabalí*
     |40–70 HP|D=10–18(F)|V/H=30/195/175|XP=5|Di=2–5(70%)|CM=40|E=40|
     pasiva
     {Al recibir daño entra en Rabia durante 6 s y embiste al agresor con empuje masivo.}
+    Aparece desde nivel 1
+    
 *Zorro*
     |15–30 HP|D=5–10(F)|V/H=42/150(x1.3 cazando)/150|XP=3|Di=1–3(40%)|CM=30|E=1/daño|
     pasiva
     {Roba 30% de velocidad al objetivo fijado. Caza conejos. 30% de activar Paso 0 (invisibilidad 5 s).}
+    Aparece desde nivel 1
+
 *Venado*
     |20–40 HP|D=0|V/H=40/235|XP=2|Di=1–2(25%)|CM=70|
     pasiva
     {Muy tímido (huye a 160 px). Regenera +1 HP cada 2 s después de recibir daño.}
+    Aparece desde nivel 1
+
 *Conejo Salvaje*
     |5–20 HP|D=0|V/H=45/160|XP=0.5|Di=1(5%)|CM=15 madrigueras (2–10 c/u)|
     pasiva
     {Huye a su madriguera al detectar peligro a 100 px y se oculta durante 60 s.}
+    Aparece desde nivel 1
 
 - Slimes 
     |40 HP|D=16(M)|V=40|XP=3|Di=4(100%)|CM=20|E=20|R=1 cada 1 minuto mientras exista 1
     pasiva
     {Se divide en 4 slime pequeños}
+    Aparece desde nivel 5
 
 - Slimes pequeños
     |10 HP|D=4(M)|V=20|XP=0.5|Di=2(50%)|CM=40|E=10|R=2 cada 1 minuto mientras exista cualquier tipo de slime
+    Aparece desde nivel 1
 
 HP = Vida
 D  = Daño
@@ -580,102 +615,30 @@ EM=Escudo Magico
 EF=Escudo Fisico
 
 
-
-### Sistema de dia y noche
-Agregemos el sistema de dia y noche 
-Quiero que en el dia ya no hayan luciernagas y que dure el dia 10 minutos
-Igualmente la noche durara 10 minutos
-Ahora que en la noche ya no hayan mariposas y salgan las luciernagas ademas que el mapa se oscuresca un poco no tanto como cuando te metes en un arbusto pero si un poco 
-Ademas agregaras las siguentes interaciones
-En la noche los conejos se meteran a sus madrigeras los ciervos se tumbaran en el suelo simulando que estan descanzando y su rango de detecion bajara un poco aunque siguiran igual que si se asustan salen corriendo 
-Los lobos estan mas activos y ganan un +10% de velocidad de movimiento todo lo demas sigue igual por ahora.
-
 # Anillos
-
-Anillo sobrecarga
-Rareza(x)
-Nvx
-Escalado x
-Despues de perder el escudo Magico libera una onda sonora de realiza 10 a 30 puntos de daño magico y empuja a todos los enemigos al rededor 
-
-
-Anillo fantasma
-Rareza(x)
-Nvx
-Trasparencia 10% -> 50%
-Te vuelve trasparente un 10% a 50% (no invisible como paso 0 solo trasparente si te detectan enemigos)
-
-
-Anillo Velocidad acuatica
-Rareza(x)
-Nvx
-Escalado x
-Aumenta la velocidad en el agua de un 5% -> 30% (Ya no tienes el nerf de velocidad en el agua en cambio es buff de velocidad, pero en agua profunda aun es del -30% se cancelarian al maximo)
-El daño resivido en la zona profunda es de 0
-
-Anillo concentracion marina
-Rareza(x)
-Nvx
-Escalado x
-Multiplica por 3 -> 6 la recarga de energia pero disminuye la velocidad de movimiento 
-En agua normal 3x -> x6 regeneracion de energia
-En agua profunda x6 -> x8 regeneracion de energia
-En agua normal -60 % de velocidad 
-En agua profunda -90 % de velocidad
-El daño resivido en la zona profunda aun es de -10 de vida/s
-
-
-Campamento rapido
-Crea un pequeño campamento como un tringulo donde se puede dormir solo se puede usar una vez y se puede acumular hasta 5 veces
-
-Anillo roto 
-Un anillo sin ninguna utilidad aparente perdio su magia hace muchos años 
-Se puede acumular de forma infinita y remplaza cuando no te sale nada y tambien remplaza si te sale algo repetido al maximo estos se les puede vender al mercader cada uno por 10 monedas agregale esta opcion al mercader  
-
-Anillo Caballero de la noche
-Rareza(x)
-Nvx
-Escalado x
-En la noche ya no se oscurece
-aumenta tu velocidad de movimiento un +5%
-
-Anillo retirada veloz
-Si esta por debajo del 10% de vida 
-Aumenta la velocidad de movimiento un 90% por 5s despues entra en un cd de 100s
-
-
-Rebalance El Anillo de sacrificio
-vida máxima          |-30 % de vida |-50%  |-80%
-Escudo físico máx    |+10           |+20   |+40
-Escudo mágico máx    |+10           |+20   |+40
-Velocidad base       |+3 %          |+6 %  |+18%
-Daño del arma        |+3 %          |+6 %  |+18%
-Daño mágico          |+3 %          |+6 %  |+18%
-Cadencia             |0.1           |0.2   |0.3
-regeneracion de vida |+0.1 cada 2s  |0.2/2s|0.3/1s
-
 Anillo sol y luna
 
 
 
 
 
-# Habilidades
+### Mapas Nuevos
+Yo diseñare una maqueta en pixel art y tu la diseñaras deacuerdo a la maqueta a escala real
 
-Nombre
-    Caceria del zorro
-Categoria
-    Potenciador
-Forma de activación
-    Instantanea mienstras que cualquier enemigo este en su rango
-Tipo de efecto
-    Al activarse absorve genera una onda sonora el cual no hace daño pero a quien golpea lo devlita un 50% de velocidad de movimiento y un 50% de daño y el usuario gana un 50% de velocidad de movieminto y un 50% de daño
-    puede afectar a multiples objetivos
-Escalado y balance (del nivel 1 al 20)
-    Comienza con un 10% de velociadd y 10% de daño escalando de forma lineal a 50% de vlocidad y 50% de daño tanto al objetivo como al usuario
-Coste de energía
-    Comienza con 10 de energia y escala de forma lineal a 50 de energia
-Enfriamiento / recarga
-    Enfriamiento de 60s y escala con el nivel a 30s
-Duración activa
-    Emieza con 6s y escala hasta 
+* Mapa Humano 
+Mapa Humano un mapa de 10000 px cuadrado de diametro
+Es una especie de reino donde hay 20 humanos diambulando viviendo 
+
+* Mapa Elfico 
+Un bosque gigante separado por 3 zonas 
+zona central bosque gigante 2/4 de todo el mapa zona central
+zona izquierda bosque oscuro 1/4 de todo el mapa
+Zona derecha bosque invernal 1/4 de todo el mapa 
+En los circulos que se muestran es la zona de deambulacion de los elfos
+En la zona final sur se encuntra el castillo elfico 
+
+* Mapa Enano
+camino rocoso lleno de piedras la cual es una linea recta hasta el final hay una pequeña grieta donde lleva a la aldea enana donde hay casas como se muestra el mapa y al final el castillo enano 
+
+* Mapa semihumanos
+El mapa semihumano es una pradera con algunas cuantas casas y un lago gigante en la parte superior con una cascada callendo desde la parte superiorizquierda de aguas negras la cual son los desechos de la ciudad humana motivo por la cual los semihumanos tienen odio hacia los humanos en la parte de abajo solo hay piedras tambian hay arboles pero no bosques
