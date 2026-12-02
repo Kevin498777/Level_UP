@@ -40,7 +40,7 @@ CARGA_EMBOSCADA = (5.0, 5.4)    # s de carga del arco desde el arbusto (al 100 %
 def crear_elfo(k, punto, rng):
     """Un elfo de nivel 1 con Arco y 3 habilidades al azar."""
     e = ESTADISTICAS
-    habs = [H.crear_habilidad(n) for n in rng.sample(sorted(H.HABILIDADES_DISPONIBLES), 3)]
+    habs = [H.crear_habilidad(n) for n in rng.sample(H.HABILIDADES_NPC, 3)]
     for h, (tecla, texto) in zip(habs, TECLAS):
         h.asignar_tecla(tecla, texto)
     p = Personaje("Elfo %d" % (k + 1), punto[0], punto[1], 1, e["velocidad"], e["vida"], e["fuerza"], e["energia"],

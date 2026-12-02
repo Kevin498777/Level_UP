@@ -20,6 +20,7 @@ Uso (desde la carpeta del proyecto):
     python -B pruebas/resistencia_npc.py --minutos 5     mas corta
     python -B pruebas/resistencia_npc.py --nivel 15      los humanos empiezan en el nivel 15 (para
                                                          medir la XP por minuto de los tramos altos)
+    python -B pruebas/resistencia_npc.py --semilla 7     otra partida (semilla del mundo y de los NPC)
 Escribe FALLO en las comprobaciones que no se cumplen (codigo de salida 1)."""
 import gc
 import os
@@ -128,7 +129,8 @@ def main():
     args = sys.argv[1:]
     minutos = float(args[args.index("--minutos") + 1]) if "--minutos" in args else 30.0
     nivel = int(args[args.index("--nivel") + 1]) if "--nivel" in args else 1
-    random.seed(SEMILLA)
+    semilla = int(args[args.index("--semilla") + 1]) if "--semilla" in args else SEMILLA
+    random.seed(semilla)
     guion = Guion(minutos, nivel)
 
     # XP que gana cada humano (y en que tramo de nivel estaba al ganarla)
@@ -163,7 +165,7 @@ def main():
     pygame.time.Clock = lambda: type("Reloj", (), {"tick": lambda s, fps=0: DT_MS})()
 
     hab = [habilidades.crear_habilidad(n) for n in ("Destello", "Cortar", "Escudo") if n in habilidades.HABILIDADES_DISPONIBLES]
-    config = {"npc": True, "semilla_npc": SEMILLA, "nombre": "Resistencia", "vida": VIDA_INMORTAL,
+    config = {"npc": True, "semilla_npc": semilla, "nombre": "Resistencia", "vida": VIDA_INMORTAL,
               "energia": 100, "fuerza": 2, "habilidades": hab, "herramienta": herramientas.crear_herramienta("Espada Larga")}
     print("Resistencia: %.0f min de juego con los humanos desde el nivel %d (simulacion completa)..." % (minutos, nivel),
           flush=True)

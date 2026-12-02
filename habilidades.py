@@ -4661,6 +4661,11 @@ HABILIDADES_DISPONIBLES = {
     "Disparo Venenoso": DisparoVenenoso
 }
 
+# Artes de las Sombras (invocaciones): solo el jugador. Ningun NPC (humanos, semihumanos, elfos,
+# enanos) sale con ellas (indicaciones del usuario del 02/12/2026).
+ARTES_DE_LAS_SOMBRAS = ("Invocar Conejos", "Invocar Lobos", "Sombra Araña")
+HABILIDADES_NPC = tuple(sorted(n for n in HABILIDADES_DISPONIBLES if n not in ARTES_DE_LAS_SOMBRAS))
+
 def crear_habilidad(nombre):
     cls = HABILIDADES_DISPONIBLES.get(nombre)
     if cls:

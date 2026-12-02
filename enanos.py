@@ -31,7 +31,7 @@ TECLAS = ((pygame.K_2, "2"), (pygame.K_3, "3"), (pygame.K_4, "4"))
 def crear_enano(k, punto, rng):
     """Un enano de nivel 1 con Espada Larga o Mandoble y 3 habilidades al azar."""
     e = ESTADISTICAS
-    habs = [H.crear_habilidad(n) for n in rng.sample(sorted(H.HABILIDADES_DISPONIBLES), 3)]
+    habs = [H.crear_habilidad(n) for n in rng.sample(H.HABILIDADES_NPC, 3)]
     for h, (tecla, texto) in zip(habs, TECLAS):
         h.asignar_tecla(tecla, texto)
     p = Personaje("Enano %d" % (k + 1), punto[0], punto[1], 1, e["velocidad"], e["vida"], e["fuerza"], e["energia"],

@@ -30,8 +30,8 @@ ESTADISTICAS_INICIALES = {"vida": 30, "fuerza": 2, "velocidad": 1, "energia": 10
                           "escudo_magico": 0, "tamano": 1}       # las de main.generar_estadisticas
 COLORES_HUMANOS = ((214, 176, 120), (190, 150, 110), (226, 196, 150), (170, 132, 96), (240, 210, 170), (200, 160, 130))
 TECLAS = ((pygame.K_2, "2"), (pygame.K_3, "3"), (pygame.K_4, "4"))
-ARTES_DE_LAS_SOMBRAS = ("Invocar Conejos", "Invocar Lobos", "Sombra Araña")   # los humanos no las usan
-HABILIDADES_HUMANOS = tuple(sorted(n for n in H.HABILIDADES_DISPONIBLES if n not in ARTES_DE_LAS_SOMBRAS))
+ARTES_DE_LAS_SOMBRAS = H.ARTES_DE_LAS_SOMBRAS    # ningun NPC las usa
+HABILIDADES_HUMANOS = H.HABILIDADES_NPC
 
 
 def crear_humano(indice, punto, rng):

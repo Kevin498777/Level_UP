@@ -213,6 +213,11 @@ comprobar("asesino" in TB.CAMPOS_TRANSITORIOS, "la tumba no revierte el asesino"
 vistas = {h.nombre for k in range(1000) for h in HU.crear_humano(k, (0, 0), random.Random(k)).habilidades}
 comprobar(not vistas & set(HU.ARTES_DE_LAS_SOMBRAS) and len(vistas) == len(HU.HABILIDADES_HUMANOS),
           "1000 humanos: ninguna de las Artes de las Sombras (%d habilidades posibles)" % len(vistas))
+import semihumanos as SH, elfos as EL, enanos as EN
+for nombre_raza, crear in (("semihumanos", SH.crear_por_indice), ("elfos", EL.crear_elfo), ("enanos", EN.crear_enano)):
+    vistas = {h.nombre for k in range(500) for h in crear(k, (0, 0), random.Random(k)).habilidades}
+    comprobar(not vistas & set(HU.ARTES_DE_LAS_SOMBRAS) and len(vistas) == len(HU.HABILIDADES_HUMANOS),
+              "500 %s: ninguna de las Artes de las Sombras (%d habilidades posibles)" % (nombre_raza, len(vistas)))
 comprobar("hereje" in TB.CAMPOS_TRANSITORIOS, "la tumba no revierte el titulo Hereje")
 
 print("\nRESULTADO:", "TODO OK" if not fallos else "%d FALLOS" % len(fallos))

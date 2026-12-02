@@ -51,7 +51,7 @@ def crear_semihumano(tipo, punto, rng):
     """Un semihumano de nivel 1 del tipo indicado, con un arma permitida y 3 habilidades al azar."""
     t = TIPOS[tipo]
     arma = T.crear_herramienta(rng.choice(t["armas"]))
-    habs = [H.crear_habilidad(n) for n in rng.sample(sorted(H.HABILIDADES_DISPONIBLES), 3)]
+    habs = [H.crear_habilidad(n) for n in rng.sample(H.HABILIDADES_NPC, 3)]
     for h, (tecla, texto) in zip(habs, TECLAS):
         h.asignar_tecla(tecla, texto)
     p = Personaje("Semihumano %s" % tipo, punto[0], punto[1], 1, t["velocidad"], t["vida"], t["fuerza"],
