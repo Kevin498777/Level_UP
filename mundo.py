@@ -24,6 +24,7 @@ import facciones as FC
 import semihumanos as SH
 import elfos as EL
 import enanos as EN
+import guardian as GU
 from fauna import SistemaFauna
 from spawn import Casa, RADIO_JARDIN
 from vendedores import SistemaVendedores, dibujar_tienda, rect_tienda, todos_al_maximo
@@ -1327,6 +1328,18 @@ def simular_resumido(c, t, rng=random):
     de su nivel y puede morir segun el peligro de la zona. Las peleas lejos (Fase 5, facciones)
     y el gasto de puntos (Fase 4, inteligencia) llegaran con esas fases."""
     nav = getattr(getattr(c, "cerebro", None), "nav", None)
+    puesto = getattr(c, "puesto", None)            # guardianes: vuelven a su puesto y alli se quedan
+    if puesto is not None:
+        hacia = puesto - c.posicion
+        paso = c.velocidad * 60.0 * t
+        if hacia.length() > paso:
+            hacia.scale_to_length(paso)
+        c.posicion = LIMITE.acotar(c.posicion + hacia, c.radio)
+        c.destino = pygame.Vector2(c.posicion)
+        if nav is not None:
+            nav.objetivo, nav.puntos = None, []
+        regenerar_fuera_de_pelea(c, t)
+        return
     objetivo = nav.objetivo if nav is not None and nav.objetivo is not None else c.destino
     hacia = objetivo - c.posicion
     paso = c.velocidad * 60.0 * t             # 'velocidad' son px por fotograma a 60 fps
@@ -1972,6 +1985,10 @@ def iniciar_mundo(config):
             ctx, aparicion.get("Enanos", []), random.Random(None if semilla_npc is None else semilla_npc + 3),
             cantidad=EN.ENANOS_CANTIDAD, crear=EN.crear_enano, reaparicion=EN.REAPARICION,
             elegir_punto=EN.elegir_punto(fauna, ctx.rejilla_paso, aparicion.get("Enanos", []))))
+        poblaciones.append(PoblacionHumanos(
+            ctx, aparicion.get("Guardian", []), random.Random(None if semilla_npc is None else semilla_npc + 4),
+            cantidad=GU.GUARDIAN_CANTIDAD, crear=GU.crear_guardian, reaparicion=GU.REAPARICION,
+            clase_cerebro=GU.CerebroGuardian, elegir_punto=GU.elegir_punto(aparicion.get("Guardian", []))))
 
     # Capa oscura para simular la poca visibilidad dentro de un arbusto
     capa_oscura = pygame.Surface((mundo_w, mundo_h), pygame.SRCALPHA)
@@ -2571,7 +2588,7 @@ def iniciar_mundo(config):
                 # Un NPC muerto por el jugador (o sus sombras): XP y monedas; si es humano, +10 de "asesino"
                 if (getattr(caido, "raza", None) is not None and getattr(caido, "ultimo_golpe_jugador", False)
                         and es_del_jugador(getattr(caido, "ultimo_agresor", None), jugador)):
-                    xp_h, monedas_h = recompensa_por_humano(caido)
+                    xp_h, monedas_h = GU.recompensa(caido) if caido.raza == FC.GUARDIAN else recompensa_por_humano(caido)
                     niveles = jugador.ganar_xp(xp_h)
                     jugador.monedas += monedas_h
                     if caido.raza == FC.HUMANOS:
@@ -2855,7 +2872,8 @@ def iniciar_mundo(config):
                 objetivos_b.append(("M", (230, 120, 120), pygame.Vector2(maniqui.posicion)))
             objetivos_b.extend(vendedores.brujula())
             for raza_b, letra_b, color_rb in ((FC.HUMANOS, "H", (214, 176, 120)), (FC.SEMIHUMANOS, "S", (150, 120, 100)),
-                                               (FC.ELFOS, "E", EL.COLOR_ELFO), (FC.ENANOS, "N", EN.COLOR_ENANO)):
+                                               (FC.ELFOS, "E", EL.COLOR_ELFO), (FC.ENANOS, "N", EN.COLOR_ENANO),
+                                               (FC.GUARDIAN, "G", GU.COLOR_GUARDIAN)):
                 de_raza = [c for c in ctx.combatientes if getattr(c, "raza", None) == raza_b]
                 if de_raza:
                     cercano_h = min(de_raza, key=lambda c: (c.posicion - jugador.posicion).length_squared())
