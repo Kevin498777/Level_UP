@@ -25,6 +25,7 @@ CAMPOS_TRANSITORIOS = (
     "arbusto_actual", "oculto", "en_agua", "en_agua_profunda", "tiempo_dano_lago",
     "ultimo_agresor", "t_agresor", "visibilidad", "mantiene_ataque", "niebla_previa", "asesino",
     "es_noche", "ondas_sobrecarga", "_escudo_magico_previo",
+    "hereje",                    # titulo: el tiempo sigue corriendo, la tumba no lo devuelve
 )
 
 

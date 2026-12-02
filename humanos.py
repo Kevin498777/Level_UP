@@ -1,7 +1,8 @@
 """Humanos: la primera raza de NPC (Fase 4 del plan de NPC).
 
 - HUMANOS_CANTIDAD (6) en el mapa, en los puntos de aparicion del norte (mapa principal).
-- Estadisticas iniciales normales (las del jugador al crearlo), un arma y 3 habilidades al azar;
+- Estadisticas iniciales normales (las del jugador al crearlo), un arma y 3 habilidades al azar
+  (nunca de las Artes de las Sombras: indicacion del usuario del 02/12/2026);
   nivel maximo 40 (el del jugador) y una sola potenciada desde el nivel 20 (cerebro.py).
 - Sin odio: no empiezan peleas con otros personajes; si les golpean se defienden.
 - Suben de nivel con la XP real de lo que cazan; no usan monedas, Gacha ni vendedores y no tocan
@@ -29,12 +30,14 @@ ESTADISTICAS_INICIALES = {"vida": 30, "fuerza": 2, "velocidad": 1, "energia": 10
                           "escudo_magico": 0, "tamano": 1}       # las de main.generar_estadisticas
 COLORES_HUMANOS = ((214, 176, 120), (190, 150, 110), (226, 196, 150), (170, 132, 96), (240, 210, 170), (200, 160, 130))
 TECLAS = ((pygame.K_2, "2"), (pygame.K_3, "3"), (pygame.K_4, "4"))
+ARTES_DE_LAS_SOMBRAS = ("Invocar Conejos", "Invocar Lobos", "Sombra Araña")   # los humanos no las usan
+HABILIDADES_HUMANOS = tuple(sorted(n for n in H.HABILIDADES_DISPONIBLES if n not in ARTES_DE_LAS_SOMBRAS))
 
 
 def crear_humano(indice, punto, rng):
-    """Un humano de nivel 1 con un arma y 3 habilidades al azar."""
+    """Un humano de nivel 1 con un arma y 3 habilidades al azar (ninguna de las Artes de las Sombras)."""
     arma = T.crear_herramienta(rng.choice(sorted(T.HERRAMIENTAS_DISPONIBLES)))
-    nombres = rng.sample(sorted(H.HABILIDADES_DISPONIBLES), 3)
+    nombres = rng.sample(HABILIDADES_HUMANOS, 3)
     habs = [H.crear_habilidad(n) for n in nombres]
     for h, (tecla, texto) in zip(habs, TECLAS):
         h.asignar_tecla(tecla, texto)
@@ -48,11 +51,16 @@ def crear_humano(indice, punto, rng):
 
 class PoblacionHumanos:
     """Mantiene a los NPC de una raza en el mundo: los crea, los cuenta y los hace reaparecer.
-    'crear(k, punto, rng)' crea el NPC numero k (por defecto un humano); 'reaparicion' en s."""
+    'crear(k, punto, rng)' crea el NPC numero k (por defecto un humano); 'reaparicion' en s;
+    'clase_cerebro' (por defecto CerebroBot); 'elegir_punto(k, rng)' (opcional) decide donde nace,
+    en vez de los puntos de aparicion."""
 
-    def __init__(self, ctx, puntos, rng=None, cantidad=HUMANOS_CANTIDAD, crear=None, reaparicion=REAPARICION):
+    def __init__(self, ctx, puntos, rng=None, cantidad=HUMANOS_CANTIDAD, crear=None, reaparicion=REAPARICION,
+                 clase_cerebro=None, elegir_punto=None):
         self.ctx = ctx
         self.crear = crear or crear_humano
+        self.clase_cerebro = clase_cerebro or CerebroBot
+        self.elegir_punto = elegir_punto
         self.reaparicion = reaparicion
         self.rng = rng or random.Random()
         self.puntos = [pygame.Vector2(p) for p in puntos] or [pygame.Vector2(ctx.limite.centro)]
@@ -61,13 +69,13 @@ class PoblacionHumanos:
         self.vivos = {}                 # indice -> personaje
         self._temidos = {}              # indice -> especies que le mataron (se conserva al reaparecer)
         for k in range(cantidad):
-            self._nacer(k, self.puntos[k % len(self.puntos)])
+            self._nacer(k, self.elegir_punto(k, self.rng) if self.elegir_punto else self.puntos[k % len(self.puntos)])
 
     def _nacer(self, k, punto):
         humano = self.crear(k, punto, self.rng)
         cerebro = self.cerebros.get(k)
         if cerebro is None:
-            cerebro = CerebroBot(Navegador(self.ctx.cola_rutas), random.Random(self.rng.random()), odio=False)
+            cerebro = self.clase_cerebro(Navegador(self.ctx.cola_rutas), random.Random(self.rng.random()), odio=False)
             self.cerebros[k] = cerebro
         else:
             cerebro.__init__(Navegador(self.ctx.cola_rutas), cerebro.rng, odio=False)   # otra vida, otro estilo
@@ -94,7 +102,7 @@ class PoblacionHumanos:
             self.esperas[k] -= dt
             if self.esperas[k] <= 0:
                 del self.esperas[k]
-                self._nacer(k, self.rng.choice(self.puntos))
+                self._nacer(k, self.elegir_punto(k, self.rng) if self.elegir_punto else self.rng.choice(self.puntos))
 
 
 def recompensa_por_humano(humano):

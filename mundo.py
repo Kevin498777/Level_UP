@@ -22,6 +22,10 @@ from diseno_mapa import Diseno
 import fauna as FAUNA
 import facciones as FC
 import semihumanos as SH
+import elfos as EL
+import enanos as EN
+import guardian as GU
+import titulos as TI
 from fauna import SistemaFauna
 from spawn import Casa, RADIO_JARDIN
 from vendedores import SistemaVendedores, dibujar_tienda, rect_tienda, todos_al_maximo
@@ -498,6 +502,9 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
 
     nom_surf = fuente_sub.render(jugador.nombre, True, (255, 255, 255))
     pantalla.blit(nom_surf, (x + 64, avatar_y + 8))
+    if TI.es_hereje(jugador):
+        her_surf = fuente_mini.render(TI.texto_hereje(jugador), True, COLOR_HEREJE)
+        pantalla.blit(her_surf, (x + ancho - 18 - her_surf.get_width(), avatar_y + 10))
 
     estado_mov = "En movimiento" if jugador.esta_en_movimiento() else "Parado (Regen x2)"
     color_mov = (100, 200, 255) if jugador.esta_en_movimiento() else (100, 255, 140)
@@ -787,6 +794,7 @@ COLOR_MIRA = (255, 60, 60)
 # Experiencia y muerte del jugador
 COLOR_XP = (120, 200, 255)
 COLOR_XP_MAX = (255, 215, 120)
+COLOR_HEREJE = (235, 90, 90)          # titulo Hereje (panel y avisos)
 COLOR_MONEDAS = (245, 200, 70)
 DURACION_TEXTO_FLOTANTE = 1.4      # s que dura un "+2 XP" / "NIVEL 5" sobre el personaje
 SUBIDA_TEXTO_FLOTANTE = 40         # px que sube en ese tiempo
@@ -1328,6 +1336,18 @@ def simular_resumido(c, t, rng=random):
     de su nivel y puede morir segun el peligro de la zona. Las peleas lejos (Fase 5, facciones)
     y el gasto de puntos (Fase 4, inteligencia) llegaran con esas fases."""
     nav = getattr(getattr(c, "cerebro", None), "nav", None)
+    puesto = getattr(c, "puesto", None)            # guardianes: vuelven a su puesto y alli se quedan
+    if puesto is not None:
+        hacia = puesto - c.posicion
+        paso = c.velocidad * 60.0 * t
+        if hacia.length() > paso:
+            hacia.scale_to_length(paso)
+        c.posicion = LIMITE.acotar(c.posicion + hacia, c.radio)
+        c.destino = pygame.Vector2(c.posicion)
+        if nav is not None:
+            nav.objetivo, nav.puntos = None, []
+        regenerar_fuera_de_pelea(c, t)
+        return
     objetivo = nav.objetivo if nav is not None and nav.objetivo is not None else c.destino
     hacia = objetivo - c.posicion
     paso = c.velocidad * 60.0 * t             # 'velocidad' son px por fotograma a 60 fps
@@ -1965,6 +1985,18 @@ def iniciar_mundo(config):
         poblaciones.append(PoblacionHumanos(
             ctx, aparicion.get("Semihumanos", []), random.Random(None if semilla_npc is None else semilla_npc + 1),
             cantidad=SH.SEMIHUMANOS_CANTIDAD, crear=SH.crear_por_indice, reaparicion=SH.REAPARICION))
+        poblaciones.append(PoblacionHumanos(
+            ctx, aparicion.get("Elfos", []), random.Random(None if semilla_npc is None else semilla_npc + 2),
+            cantidad=EL.ELFOS_CANTIDAD, crear=EL.crear_elfo, reaparicion=EL.REAPARICION,
+            clase_cerebro=EL.CerebroElfo, elegir_punto=EL.elegir_punto(vegetacion, aparicion.get("Elfos", []))))
+        poblaciones.append(PoblacionHumanos(
+            ctx, aparicion.get("Enanos", []), random.Random(None if semilla_npc is None else semilla_npc + 3),
+            cantidad=EN.ENANOS_CANTIDAD, crear=EN.crear_enano, reaparicion=EN.REAPARICION,
+            elegir_punto=EN.elegir_punto(fauna, ctx.rejilla_paso, aparicion.get("Enanos", []))))
+        poblaciones.append(PoblacionHumanos(
+            ctx, aparicion.get("Guardian", []), random.Random(None if semilla_npc is None else semilla_npc + 4),
+            cantidad=GU.GUARDIAN_CANTIDAD, crear=GU.creador(aparicion.get("Guardian", [])), reaparicion=GU.REAPARICION,
+            clase_cerebro=GU.CerebroGuardian, elegir_punto=GU.elegir_punto(aparicion.get("Guardian", []))))
 
     # Capa oscura para simular la poca visibilidad dentro de un arbusto
     capa_oscura = pygame.Surface((mundo_w, mundo_h), pygame.SRCALPHA)
@@ -2218,9 +2250,11 @@ def iniciar_mundo(config):
         herramienta = equipo_inicial[1]() if equipo_inicial[1] else None
         # Se reinicia el mismo objeto: quien lo referencia (maniqui, fauna) sigue valiendo
         asesino = jugador.asesino               # estadistica oculta: se conserva al morir
+        hereje = jugador.hereje                 # titulo: se conserva al morir (lo quita perder la tumba)
         permanentes = jugador.talismanes.permanentes()   # anillo de brujula: no se pierde al morir
         jugador.__init__(**datos_jugador(nuevas, herramienta))
         jugador.asesino = asesino
+        jugador.hereje = hereje
         jugador.talismanes.conservar(permanentes)
         jugador.recalcular_talismanes()
         aplicar_extras_pruebas(jugador)
@@ -2258,10 +2292,17 @@ def iniciar_mundo(config):
         if tumba is not None:
             tumba.actualizar(dt)
             if tumba.caducada:
+                if getattr(tumba, "hereje", False) and TI.es_hereje(jugador):
+                    TI.quitar_hereje(jugador)       # moriste siendo Hereje y perdiste la tumba
+                    textos_flotantes.append(["Ya no eres Hereje", COLOR_HEREJE,
+                                             jugador.posicion - pygame.Vector2(0, 70), 0.0])
                 tumba = None
                 if not muerto:
                     textos_flotantes.append(["La tumba desapareció", (200, 200, 210),
                                              jugador.posicion - pygame.Vector2(0, 48), 0.0])
+        # Titulo Hereje: se quita pasada 1 hora de juego
+        if TI.actualizar_hereje(jugador, dt):
+            textos_flotantes.append(["Ya no eres Hereje", COLOR_HEREJE, jugador.posicion - pygame.Vector2(0, 70), 0.0])
         # Dia y noche: se para con la pantalla de muerte, como el resto del mundo
         if not muerto:
             ciclo.actualizar(dt)
@@ -2600,11 +2641,15 @@ def iniciar_mundo(config):
                 # Un NPC muerto por el jugador (o sus sombras): XP y monedas; si es humano, +10 de "asesino"
                 if (getattr(caido, "raza", None) is not None and getattr(caido, "ultimo_golpe_jugador", False)
                         and es_del_jugador(getattr(caido, "ultimo_agresor", None), jugador)):
-                    xp_h, monedas_h = recompensa_por_humano(caido)
+                    xp_h, monedas_h = GU.recompensa(caido) if caido.raza == FC.GUARDIAN else recompensa_por_humano(caido)
                     niveles = jugador.ganar_xp(xp_h)
                     jugador.monedas += monedas_h
                     if caido.raza == FC.HUMANOS:
                         jugador.asesino += ASESINO_POR_HUMANO
+                    if caido.raza == FC.GUARDIAN:
+                        TI.dar_hereje(jugador)      # +30 % en los vendedores durante 1 h de juego
+                        textos_flotantes.append(["Título: HEREJE (vendedores +30 %)", COLOR_HEREJE,
+                                                 jugador.posicion - pygame.Vector2(0, 64), 0.0])
                     textos_flotantes.append([f"+{xp_h:g} XP  +{monedas_h} monedas", COLOR_XP, pygame.Vector2(jugador.posicion), 0.0])
                     if niveles:
                         textos_flotantes.append([f"NIVEL {jugador.nivel}  +{niveles * MONEDAS_POR_NIVEL} monedas", COLOR_XP_MAX,
@@ -2692,6 +2737,7 @@ def iniciar_mundo(config):
                 muerto = True
                 # Sin totem: el progreso queda en una tumba donde caiste (sustituye a la anterior)
                 tumba = Tumba(jugador.posicion, guardar_estado(jugador))
+                tumba.hereje = TI.es_hereje(jugador)    # si se pierde, se pierde el titulo
                 inventario_abierto = False   # la pantalla de muerte manda
         # ShadowGOD con la vista alejada: hasta ZOOM_LIENZO_MIN el mundo se dibuja de verdad en un
         # lienzo mas grande que se reduce a la pantalla; mas lejos se ve el mapa entero (imagen fija
@@ -2893,7 +2939,9 @@ def iniciar_mundo(config):
             if maniqui.vivo:
                 objetivos_b.append(("M", (230, 120, 120), pygame.Vector2(maniqui.posicion)))
             objetivos_b.extend(vendedores.brujula())
-            for raza_b, letra_b, color_rb in ((FC.HUMANOS, "H", (214, 176, 120)), (FC.SEMIHUMANOS, "S", (150, 120, 100))):
+            for raza_b, letra_b, color_rb in ((FC.HUMANOS, "H", (214, 176, 120)), (FC.SEMIHUMANOS, "S", (150, 120, 100)),
+                                               (FC.ELFOS, "E", EL.COLOR_ELFO), (FC.ENANOS, "N", EN.COLOR_ENANO),
+                                               (FC.GUARDIAN, "G", GU.COLOR_GUARDIAN)):
                 de_raza = [c for c in ctx.combatientes if getattr(c, "raza", None) == raza_b]
                 if de_raza:
                     cercano_h = min(de_raza, key=lambda c: (c.posicion - jugador.posicion).length_squared())
