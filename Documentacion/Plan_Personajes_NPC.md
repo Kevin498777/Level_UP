@@ -402,18 +402,21 @@ Comunes: habilidades **al azar y fijas** (no las cambian), **nivel máximo 20**,
 - **Pruebas:** `test_enanos.py` (estadísticas, armas, nivel 30 con potenciada, nacen junto a las cuevas en celda libre, se alejan a explorar, reaparecen en una cueva). `duelos_npc.py --npc enano`.
 
 ### 5.4 Guardianes (semidioses, ~~1~~ **2**)
-- **Mandoble al máximo**, sin habilidades; vida 999 · fuerza 9 · velocidad 1 · cadencia ~~+4~~ **+2** · energía 0 · escudos 999.
+- **Mandoble al máximo**, sin habilidades; vida 999 · fuerza 9 · velocidad ~~1~~ **70 px/s con el Mandoble fuera** · cadencia ~~+4~~ **+2** · energía 0 · escudos 999.
 - **No sube de nivel.** Sin odio: solo se defiende si le golpean.
 - Ningún animal lo ataca. ~~Suele estar en el norte del mapa.~~ **Dos, uno a cada lado de la puerta norte, protegiéndola siempre; no se mueven de ahí salvo que les golpeen. El doble de grandes que el jugador y con el Mandoble siempre desenfundado** (tus indicaciones del 02/12).
 
 #### Resultado 6.4 (02/12/2026)
 - **`guardian.py`**: `crear_guardian` (tamaño 2 = radio 40, el doble que el jugador; Mandoble al nivel máximo, desenfundado y sin desgaste; nivel máximo 1), `elegir_punto` (cada uno siempre en su puesto: los 2 puntos `Guardian` del mapa, a 160 px a cada lado de la puerta norte) y `CerebroGuardian`:
   - **Guardia:** quieto en su puesto mirando al sur, con el arma fuera. No caza ni explora.
-  - **Defenderse:** si le golpean persigue a quien le golpeó durante **15 s** desde el último golpe, sin alejarse más de **800 px** de su puesto; luego vuelve a él. El otro guardián no se mueve si a él no le golpean.
+  - **Defenderse (en equipo):** si golpeas a uno van **los dos** a por ti durante **15 s** desde el último golpe, sin alejarse más de **800 px** de su puesto; luego vuelven.
+  - **Bloquear:** a un **asesino** (asesino 100 o más) que se acerca a 500 px de la puerta le cierran el paso: se ponen hombro con hombro delante de ella, mirándole, sin atacarle. Si es **Hereje** no se lo cierran. Aún no hay Ciudad Humana: `guardian.puede_pasar(jugador)` queda listo para cuando la puerta funcione.
   - Lejos de la cámara vuelve a su puesto, no muere por el peligro de la zona y no pelea.
-- **Valores que propuse y aceptaste (02/12):** cadencia **+2** (en vez de +4), **se pueden matar**; matar a uno da **300 XP y 200 monedas** y reaparece en su mismo puesto a los **5 min**. Por fuera de pelea se regenera como los demás NPC (3 % de la vida por segundo), así que hay que matarlo de una vez.
-- **Alcance:** su Mandoble (por su tamaño) golpea hasta 80 px de centro a centro; con el arma fuera camina a unos 42 px/s (el Mandoble frena un 30 %), más despacio que un jugador de nivel 1 (60 px/s).
-- **Pruebas:** `test_guardian.py` (2 en sus puestos a cada lado de la puerta, tamaño, estadísticas, Mandoble al máximo sin desgaste, no sube de nivel, sin odio y sin ataques de animales, 20 s quieto, persigue y hiere al agresor, lo deja a los 15 s o a 800 px y vuelve, resumido vuelve y no muere, recompensa, reaparece en su puesto).
+- **Cadencia +2** (en vez de +4) y **se pueden matar**: matar a uno da **200 XP, 200 monedas y el título Hereje**; reaparece en su mismo puesto a los **5 min**. Fuera de pelea se regenera como los demás NPC (3 % de la vida por segundo): hay que matarlo de una vez.
+- **Título Hereje** (`titulos.py`): los vendedores te cobran un **+30 %**. Se quita **pasada 1 hora de juego** (desde el último guardián que mataste) o si **mueres y pierdes la tumba** (caduca sin recuperarla); morir y recuperar la tumba no lo quita. Se ve en la ficha del personaje con el tiempo que le queda.
+- **Alcance y velocidad:** su Mandoble (por su tamaño) golpea hasta 80 px de centro a centro; con el arma fuera camina a **70 px/s** (un jugador de nivel 1 va a 60).
+- **Humanos sin Artes de las Sombras** (02/12): los humanos ya no pueden salir con Invocar Conejos, Invocar Lobos ni Sombra Araña (`humanos.ARTES_DE_LAS_SOMBRAS`).
+- **Pruebas:** `test_guardian.py` (2 en sus puestos a cada lado de la puerta, tamaño, estadísticas, Mandoble al máximo sin desgaste, no sube de nivel, sin odio y sin ataques de animales, 20 s quieto, persiguen los dos y hieren al agresor a 70 px/s, lo dejan a los 15 s o a 800 px y vuelven, cierran el paso a un asesino sin atacarle y no a un Hereje, resumido vuelve y no muere, recompensa, reaparece en su puesto); `humo_hereje.py` (precios +30 %, 1 hora, en el bucle real: matar a un guardián da el título, morir no lo quita, perder la tumba sí); `test_fase4.py` (1000 humanos sin Artes de las Sombras).
 
 ### Regla común de muerte
 Si muere cualquier NPC, **reaparece en un punto al azar** (según su raza: bosque, cueva, norte…) con sus estadísticas iniciales.
@@ -483,7 +486,7 @@ Si una fase se pasa del presupuesto: primero se optimiza (rejillas, pensar menos
 6. **Recompensa por matar a un NPC:** ¿cuánta XP y monedas te dan (según su nivel)? *(Resuelto el 27/11: lo que mata un NPC no te da XP ni monedas. Humanos, Fase 4: matar a uno te da 2 × su nivel de XP, 5 + su nivel de monedas y +10 de "asesino". El resto de razas, en la Fase 6.)*
 7. **Tiempo de reaparición** de los NPC (los vendedores tardan 5 min). *(Humanos, Fase 4: 5 min, al nivel 1, en uno de sus puntos de aparición.)*
 8. **¿Los NPC atacan a tus invocaciones y anillos de sombra?** ¿Y al maniquí, a los vendedores y a tu tumba? *(Resuelto el 01/12: a tus sombras solo si les atacan; al maniquí, a los vendedores y a la tumba nunca.)*
-9. **Guardián "se defiende":** ¿cuánto tiempo te persigue después de un golpe? Con 999 de vida y escudos, ¿se puede matar (y qué da)? *(Resuelto el 02/12 con la propuesta de Claude: 15 s desde el último golpe y nunca a más de 800 px de su puesto; se puede matar, da 300 XP y 200 monedas y reaparece a los 5 min en su puesto. Son 2, uno a cada lado de la puerta norte.)*
+9. **Guardián "se defiende":** ¿cuánto tiempo te persigue después de un golpe? Con 999 de vida y escudos, ¿se puede matar (y qué da)? *(Resuelto el 02/12 con la propuesta de Claude: 15 s desde el último golpe y nunca a más de 800 px de su puesto; se puede matar, da 200 XP, 200 monedas y el título Hereje (+30 % en los vendedores) y reaparece a los 5 min en su puesto. Son 2, uno a cada lado de la puerta norte, y pelean en equipo.)*
 10. **Elfos ocultos:** dentro de un arbusto, ¿atacan desde ahí (emboscada) o solo se esconden para huir? *(01/12: las dos cosas; emboscan a 280 px y huyen a los arbustos. Si prefieres solo una, se cambia en `elfos.py`.)*
 11. **Semihumano cocodrilo:** ¿aparece cerca de lagos? *(Por ahora no: los 4 semihumanos salen en sus puntos del mapa, al este.)*
 12. **Odio "hacia semihumanos"** de elfos y enanos: ¿vale igual para los 4 tipos? *(Resuelto el 01/12: sí, igual para los 4.)*

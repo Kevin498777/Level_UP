@@ -210,6 +210,10 @@ for _ in range(7):
 comprobar(HU.recompensa_por_humano(victima) == (16, 13), "matar a un humano de nivel 8: 16 XP y 13 monedas")
 comprobar(getattr(Personaje("X", 0, 0, 1, 1, 30, 2, 100, 0, (0, 0, 0), [], None), "asesino", None) == 0, "el jugador empieza con asesino 0")
 comprobar("asesino" in TB.CAMPOS_TRANSITORIOS, "la tumba no revierte el asesino")
+vistas = {h.nombre for k in range(1000) for h in HU.crear_humano(k, (0, 0), random.Random(k)).habilidades}
+comprobar(not vistas & set(HU.ARTES_DE_LAS_SOMBRAS) and len(vistas) == len(HU.HABILIDADES_HUMANOS),
+          "1000 humanos: ninguna de las Artes de las Sombras (%d habilidades posibles)" % len(vistas))
+comprobar("hereje" in TB.CAMPOS_TRANSITORIOS, "la tumba no revierte el titulo Hereje")
 
 print("\nRESULTADO:", "TODO OK" if not fallos else "%d FALLOS" % len(fallos))
 sys.exit(1 if fallos else 0)

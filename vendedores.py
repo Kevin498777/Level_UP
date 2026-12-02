@@ -3,6 +3,7 @@
 - En el mapa hay VENDEDORES a la vez. Cada uno lleva ANILLOS_POR_VENDEDOR anillos distintos
   (dos vendedores si pueden repetir anillo): primero se sortea la rareza (PROB_RAREZA_TIENDA) y
   luego un anillo de esa rareza que el jugador aun pueda subir. Precio segun la rareza.
+  Con el titulo Hereje (titulos.py) cuesta un 30 % mas.
 - Se compra con [E] a RANGO_TIENDA px: un anillo nuevo o +1 nivel (igual que el Gacha).
 - Pasea despacio por el mapa. Si recibe dano (de ti o de la fauna) se vuelve invisible
   DURACION_PASO0 s y huye; al terminar se cura entero. Si muere, otro aparece a los
@@ -15,6 +16,7 @@ import math
 import random
 import pygame
 import talismanes as TL
+import titulos as TI
 
 VENDEDORES = 3
 ANILLOS_POR_VENDEDOR = 5
@@ -150,9 +152,10 @@ class Vendedor:
             return ("Ya lo vendió", True)
         if not puede_subir(jugador, item["anillo"]):
             return (f"{nombre}: ya lo tienes al máximo", True)
-        if jugador.monedas < item["precio"]:
-            return (f"Te faltan {item['precio'] - jugador.monedas} monedas", True)
-        jugador.monedas -= item["precio"]
+        precio = TI.precio(item["precio"], jugador)        # Hereje: +30 %
+        if jugador.monedas < precio:
+            return (f"Te faltan {precio - jugador.monedas} monedas", True)
+        jugador.monedas -= precio
         resultado = jugador.talismanes.agregar_anillo(item["anillo"])
         jugador.recalcular_talismanes()
         item["vendido"] = True
@@ -375,8 +378,9 @@ def dibujar_tienda(pantalla, area, vendedor, jugador, fuentes, tiempo, mensaje=N
         elif al_max:
             estado, color = "Al máximo", (150, 150, 150)
         else:
-            estado = f"{item['precio']} monedas"
-            color = (245, 200, 70) if jugador.monedas >= item["precio"] else (230, 90, 90)
+            precio = TI.precio(item["precio"], jugador)
+            estado = f"{precio} monedas"
+            color = (245, 200, 70) if jugador.monedas >= precio else (230, 90, 90)
         sup = f_nom.render(estado, True, color)
         pantalla.blit(sup, (tarjeta.centerx - sup.get_width() // 2, tarjeta.bottom - 28))
         if not bloqueado:

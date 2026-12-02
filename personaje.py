@@ -223,6 +223,7 @@ class Personaje:
         # Estadistica oculta "asesino": +10 por cada humano que mata el jugador (Fase 4). Con 100
         # no podra entrar en la Ciudad Humana (futuro). Se conserva al morir (mundo.reaparecer).
         self.asesino = 0
+        self.hereje = 0.0                # titulo Hereje: s de juego que le quedan (titulos.py)
         # NPC (Fase 6): nivel maximo propio (semihumanos 20, elfos y enanos 30) y factor de velocidad
         # en el agua (semihumano cocodrilo x3: el agua no le frena, le acelera)
         self.nivel_maximo = NIVEL_MAXIMO

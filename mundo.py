@@ -25,6 +25,7 @@ import semihumanos as SH
 import elfos as EL
 import enanos as EN
 import guardian as GU
+import titulos as TI
 from fauna import SistemaFauna
 from spawn import Casa, RADIO_JARDIN
 from vendedores import SistemaVendedores, dibujar_tienda, rect_tienda, todos_al_maximo
@@ -500,6 +501,9 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
 
     nom_surf = fuente_sub.render(jugador.nombre, True, (255, 255, 255))
     pantalla.blit(nom_surf, (x + 64, avatar_y + 8))
+    if TI.es_hereje(jugador):
+        her_surf = fuente_mini.render(TI.texto_hereje(jugador), True, COLOR_HEREJE)
+        pantalla.blit(her_surf, (x + ancho - 18 - her_surf.get_width(), avatar_y + 10))
 
     estado_mov = "En movimiento" if jugador.esta_en_movimiento() else "Parado (Regen x2)"
     color_mov = (100, 200, 255) if jugador.esta_en_movimiento() else (100, 255, 140)
@@ -789,6 +793,7 @@ COLOR_MIRA = (255, 60, 60)
 # Experiencia y muerte del jugador
 COLOR_XP = (120, 200, 255)
 COLOR_XP_MAX = (255, 215, 120)
+COLOR_HEREJE = (235, 90, 90)          # titulo Hereje (panel y avisos)
 COLOR_MONEDAS = (245, 200, 70)
 DURACION_TEXTO_FLOTANTE = 1.4      # s que dura un "+2 XP" / "NIVEL 5" sobre el personaje
 SUBIDA_TEXTO_FLOTANTE = 40         # px que sube en ese tiempo
@@ -1987,7 +1992,7 @@ def iniciar_mundo(config):
             elegir_punto=EN.elegir_punto(fauna, ctx.rejilla_paso, aparicion.get("Enanos", []))))
         poblaciones.append(PoblacionHumanos(
             ctx, aparicion.get("Guardian", []), random.Random(None if semilla_npc is None else semilla_npc + 4),
-            cantidad=GU.GUARDIAN_CANTIDAD, crear=GU.crear_guardian, reaparicion=GU.REAPARICION,
+            cantidad=GU.GUARDIAN_CANTIDAD, crear=GU.creador(aparicion.get("Guardian", [])), reaparicion=GU.REAPARICION,
             clase_cerebro=GU.CerebroGuardian, elegir_punto=GU.elegir_punto(aparicion.get("Guardian", []))))
 
     # Capa oscura para simular la poca visibilidad dentro de un arbusto
@@ -2242,9 +2247,11 @@ def iniciar_mundo(config):
         herramienta = equipo_inicial[1]() if equipo_inicial[1] else None
         # Se reinicia el mismo objeto: quien lo referencia (maniqui, fauna) sigue valiendo
         asesino = jugador.asesino               # estadistica oculta: se conserva al morir
+        hereje = jugador.hereje                 # titulo: se conserva al morir (lo quita perder la tumba)
         permanentes = jugador.talismanes.permanentes()   # anillo de brujula: no se pierde al morir
         jugador.__init__(**datos_jugador(nuevas, herramienta))
         jugador.asesino = asesino
+        jugador.hereje = hereje
         jugador.talismanes.conservar(permanentes)
         jugador.recalcular_talismanes()
         aplicar_extras_pruebas(jugador)
@@ -2262,10 +2269,17 @@ def iniciar_mundo(config):
         if tumba is not None:
             tumba.actualizar(dt)
             if tumba.caducada:
+                if getattr(tumba, "hereje", False) and TI.es_hereje(jugador):
+                    TI.quitar_hereje(jugador)       # moriste siendo Hereje y perdiste la tumba
+                    textos_flotantes.append(["Ya no eres Hereje", COLOR_HEREJE,
+                                             jugador.posicion - pygame.Vector2(0, 70), 0.0])
                 tumba = None
                 if not muerto:
                     textos_flotantes.append(["La tumba desapareció", (200, 200, 210),
                                              jugador.posicion - pygame.Vector2(0, 48), 0.0])
+        # Titulo Hereje: se quita pasada 1 hora de juego
+        if TI.actualizar_hereje(jugador, dt):
+            textos_flotantes.append(["Ya no eres Hereje", COLOR_HEREJE, jugador.posicion - pygame.Vector2(0, 70), 0.0])
         # Anillo de brujula: el jugador sabe donde esta su tumba (None si no hay)
         jugador.posicion_tumba = pygame.Vector2(tumba.posicion) if tumba is not None and tumba.vivo else None
 
@@ -2593,6 +2607,10 @@ def iniciar_mundo(config):
                     jugador.monedas += monedas_h
                     if caido.raza == FC.HUMANOS:
                         jugador.asesino += ASESINO_POR_HUMANO
+                    if caido.raza == FC.GUARDIAN:
+                        TI.dar_hereje(jugador)      # +30 % en los vendedores durante 1 h de juego
+                        textos_flotantes.append(["Título: HEREJE (vendedores +30 %)", COLOR_HEREJE,
+                                                 jugador.posicion - pygame.Vector2(0, 64), 0.0])
                     textos_flotantes.append([f"+{xp_h:g} XP  +{monedas_h} monedas", COLOR_XP, pygame.Vector2(jugador.posicion), 0.0])
                     if niveles:
                         textos_flotantes.append([f"NIVEL {jugador.nivel}  +{niveles * MONEDAS_POR_NIVEL} monedas", COLOR_XP_MAX,
@@ -2680,6 +2698,7 @@ def iniciar_mundo(config):
                 muerto = True
                 # Sin totem: el progreso queda en una tumba donde caiste (sustituye a la anterior)
                 tumba = Tumba(jugador.posicion, guardar_estado(jugador))
+                tumba.hereje = TI.es_hereje(jugador)    # si se pierde, se pierde el titulo
                 inventario_abierto = False   # la pantalla de muerte manda
         # ShadowGOD con la vista alejada: hasta ZOOM_LIENZO_MIN el mundo se dibuja de verdad en un
         # lienzo mas grande que se reduce a la pantalla; mas lejos se ve el mapa entero (imagen fija
