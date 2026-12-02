@@ -53,6 +53,15 @@ NIVEL_PRESA = {"ConejoSalvaje": 1, "Venado": 1, "Zorro": 1, "Jabali": 16, "Lobo"
                "LoboSolitario": 8, "Cocodrilo": 12, "Oso": 15}
 NIVEL_PRESA_A_DISTANCIA = {"LoboSolitario": 3, "Lobo": 5}       # con Arco o habilidades a distancia
 EVITAR_SI_MATO = 5
+# Exito de las cacerias (Fase 7, 02/12/2026): cada cerebro aprende que parte de las presas de cada
+# especie consigue cazar y elige por XP x exito / distancia. Antes solo miraba la XP / distancia y
+# perseguia sobre todo venados y zorros cercanos que casi nunca alcanzaba (en el nivel 15, 64 cacerias
+# de venado para 11 presas: el 76 % del tiempo cazando y 1.6-2.4 XP/min). Empieza con EXITO_PREVIO
+# (como si hubiera cazado EXITO_PREVIO[0] de EXITO_PREVIO[1]) y se conserva al reaparecer.
+EXITO_PREVIO = (1.0, 2.0)
+# Y no pierde el tiempo con presas que no compensan a su nivel: solo caza lo que da de media al menos
+# XP_ESPERADA_POR_NIVEL x su nivel (XP x exito); con hambre (hambre()) baja hasta 0.
+XP_ESPERADA_POR_NIVEL = 0.04
 # Alcance de cada arma para empezar a golpear: px desde el centro del personaje (tamano 1) hasta el
 # borde de la presa. Medido con las hitboxes del golpe (01/12/2026: Ligera 31, Larga 41, Mandoble
 # 53, Dagas 25) y con un margen del ~10 % porque la presa se mueve. Antes eran 55/70/85/40: los bots
@@ -102,6 +111,7 @@ class CerebroBot:
         self.agresor = None
         self.carga = None               # (habilidad o "arco", segundos que faltan)
         self.temidos = {}               # especie -> veces que le mato
+        self.cacerias = {}              # especie -> [cazadas, intentos] (exito_caza)
         self.vida_previa = None
         self.t_sin_pelea = 0.0
         self.potenciada_elegida = False
@@ -165,9 +175,12 @@ class CerebroBot:
             self.vida_presa = self.presa.vida
             if self.t_caza > TIEMPO_MAX_CAZA:
                 self.ignoradas[id(self.presa)] = IGNORAR_PRESA
+                self._anotar_caza(self.presa, False)
                 self.presa = None
         if self.estado == CAZAR and (self.presa is None or not self.presa.vivo or
                                      (self.presa.posicion - c.posicion).length() > VISION * 1.5):
+            if self.presa is not None:
+                self._anotar_caza(self.presa, not self.presa.vivo)
             self.presa = None
             self._cambiar(c, EXPLORAR)
         if self.estado == HUIR and not self._amenazas(c, ctx, DISTANCIA_A_SALVO):
@@ -214,6 +227,16 @@ class CerebroBot:
             self.nav.parar(c)
 
     # ------------------------------------------------------------ explorar y cazar
+    def exito_caza(self, especie):
+        """Parte de las cacerias de 'especie' que acaban con la presa muerta (aprendida)."""
+        cazadas, intentos = self.cacerias.get(especie, (0, 0))
+        return (cazadas + EXITO_PREVIO[0]) / (intentos + EXITO_PREVIO[1])
+
+    def _anotar_caza(self, presa, cazada):
+        r = self.cacerias.setdefault(type(presa).__name__, [0, 0])
+        r[0] += 1 if cazada else 0
+        r[1] += 1
+
     def hambre(self):
         """Niveles de mas que se atreve a cazar tras un rato sin ganar XP."""
         return min(HAMBRE_MAX, int(self.t_sin_xp // HAMBRE_CADA))
@@ -223,8 +246,12 @@ class CerebroBot:
             return False
         if not FC.puede_atacar_animal(c, a):    # elfos: solo hostiles; enanos: nunca osos
             return False
+        especie = type(a).__name__
+        minimo = XP_ESPERADA_POR_NIVEL * c.nivel * (1 - self.hambre() / HAMBRE_MAX)
+        if getattr(a, "xp", 1.0) * self.exito_caza(especie) < minimo:
+            return False                        # no compensa (a su nivel y con lo que suele fallar)
         # huye mas rapido que el: sin ataques a distancia, no
-        return a_distancia or type(a).__name__ not in PRESAS_HUIDIZAS
+        return a_distancia or especie not in PRESAS_HUIDIZAS
 
     def _elegir_presa(self, c, ctx):
         """La presa ganable que mas XP da por distancia (como el simulador: XP esperada / tiempo)."""
@@ -234,7 +261,7 @@ class CerebroBot:
             if id(a) in self.ignoradas or not self._cazable(c, a, a_distancia):
                 continue
             d = (a.posicion - c.posicion).length()
-            v = getattr(a, "xp", 1.0) / (60.0 + d)
+            v = getattr(a, "xp", 1.0) * self.exito_caza(type(a).__name__) / (60.0 + d)
             if v > valor:
                 mejor, valor = a, v
         return mejor

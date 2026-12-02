@@ -287,7 +287,7 @@ Medición previa (26/11): mover 19 personajes con sus choques cuesta **~10 ms po
 ### Tu comprobación
 - [ ] Seguir a un humano un rato con [C]: caza, huye cuando va mal y no se queda atascado en rocas ni en lagos.
 - [ ] Golpear a un humano: se defiende. No golpearle: te ignora.
-- [ ] Ver a un humano usar habilidades vistosas (invocaciones, Estrella Ígnea, Palabras Malditas) sin cosas raras.
+- [ ] Ver a un humano usar habilidades vistosas (Estrella Ígnea, Palabras Malditas, Onda Sonora) sin cosas raras. (Desde el 02/12 los NPC no usan invocaciones.)
 - [ ] Partida larga (30–60 min): el juego no se vuelve más lento con el tiempo.
 
 **Terminada cuando:** los humanos viven en el mapa de forma creíble y el rendimiento aguanta.
@@ -445,6 +445,36 @@ Si muere cualquier NPC, **reaparece en un punto al azar** (según su raza: bosqu
 - **XP de los NPC recalibrada** sin invocaciones (`pruebas/resistencia_npc.py --semilla`, 6 partidas de 30 min de juego con simulación completa, sin errores ni fugas): nv1–9 **1,38** XP/min (media de 3 semillas: 0,87 / 1,50 / 1,74), nv10–14 **4,32**, nv15–19 **2,62**, nv20+ **5,64** (antes 2,56 / 5,55 / 5,25 / 5,14). Muertes: 9 en 1080 humano-min → `MUERTES_POR_MINUTO_RESUMEN` = 1/120 (antes 1/350). El margen de la resistencia pasa a ±40 %, porque entre semillas varía ±37 % según las armas y habilidades que les tocan.
 - **Lectura:** un NPC que no muere tarda **~6,6 h en llegar al nivel 20** y ~15 h al 30 (el jugador simulado: 2,2 h al 20). El tramo 15–19 es el más lento (2,62 XP/min, una sola semilla: los 6 humanos se quedaron en el 15 toda la partida); hay que revisar qué presas eligen en ese tramo.
 - **Pendiente:** el simulador de progresión del jugador del 24/11 (10 000 partidas) no está en el repositorio, así que no se puede "ampliar" tal cual. Propuesta: medir al jugador en el bucle real con el cerebro de un humano y los 20 NPC presentes, y comparar con un mundo sin NPC.
+
+### Nivel 15 y cacerías que no compensan (02/12/2026)
+- **Diagnóstico** (12 min de juego desde los niveles 1, 10 y 15, contando estados y presas): en el 15 los humanos pasaban hasta el **76 % del tiempo cazando**, sobre todo venados y zorros que casi nunca alcanzan (65 cacerías de venado para 11 presas). Los osos (15 XP) están casi siempre dentro de su cueva y los cocodrilos en la zona profunda, así que no son cazables; el jabalí se abre en el 16.
+- **Cambio en `cerebro.py`:** cada cerebro **aprende el éxito de sus cacerías** por especie (`exito_caza`, empieza en el 50 % y se conserva al reaparecer) y elige por XP × éxito / distancia. Además **no caza lo que no compensa a su nivel**: lo que da de media menos de `XP_ESPERADA_POR_NIVEL` (0,04) × su nivel; con hambre el mínimo baja hasta 0.
+- **Efecto** (misma semilla, antes → después): nivel 15 semilla 7: 1,57 → **3,24** XP/min; nivel 15 semilla 4040: 2,36 → 2,33; nivel 10: 3,36 → 3,24; nivel 1: 1,18 → 1,08. Arregla el caso atascado y no empeora los demás de forma apreciable (son partidas cortas de una semilla).
+
+### Cuánto estorban los NPC (02/12/2026)
+- `resistencia_npc.py --solo-humanos` (opción de mundo `config["npc_razas"]`) deja solo a los humanos. Comparación de 20 min de juego con las mismas semillas, humanos como "jugador simulado":
+
+| Partida | Con todas las razas | Solo humanos |
+|---|---|---|
+| Nivel 1, semilla 4040 | 0,94 XP/min, 1 muerte | 3,04 XP/min, 0 muertes |
+| Nivel 1, semilla 7 | 0,44 XP/min, 3 muertes (las 3 por otros personajes) | 0,37 XP/min, 0 muertes |
+| Nivel 10, semilla 4040 | 5,51 XP/min, 1 muerte (por otro personaje) | 3,36 XP/min, 0 muertes |
+
+- **Lectura:** la diferencia entre partidas (armas y habilidades al azar) es mayor que el efecto de las demás razas, así que con estos datos **no se puede dar una cifra fiable** de cuánto retrasan al jugador. Lo que sí es claro: **4 de las 5 muertes** fueron a manos de otros personajes (sin ellos, ninguna). Las demás razas son, sobre todo, un **peligro**, no una competencia por las presas.
+- Para el jugador no hay cifra: sigue valiendo la de la simulación del 24/11 (134 min hasta el 20, sin NPC). Lo que hay que vigilar jugando es si los encuentros con elfos y semihumanos lobo (los que más odian a los humanos) son demasiado frecuentes o mortales.
+
+### Lista de comprobación final (tuya, jugando)
+- [ ] **Batería:** `python -B pruebas/ejecutar_todo.py` da `TODO OK` en tu equipo.
+- [ ] **Rendimiento:** con [C] en un sitio con varios NPC peleando, el juego va fluido (60 fps).
+- [ ] **Humanos:** cazan, huyen cuando van mal y no se atascan; si les golpeas se defienden; no usan invocaciones.
+- [ ] **Semihumanos:** los 4 tipos se distinguen (el lobo rápido y agresivo, el conejo frágil y veloz, el oso lento y duro, el cocodrilo rápido en el agua).
+- [ ] **Elfos:** se esconden en arbustos y te disparan desde ahí; huyen a los arbustos.
+- [ ] **Enanos:** salen de las cuevas de oso y conviven con los osos sin pelear.
+- [ ] **Guardianes:** quietos a los lados de la puerta norte; si golpeas a uno van los dos; te persiguen y vuelven; con "asesino" 100 se ponen delante de la puerta.
+- [ ] **Hereje:** al matar a un guardián, precios +30 % en los vendedores y el contador en la ficha; se quita al perder la tumba o pasada 1 hora.
+- [ ] **Odio:** los encuentros entre razas te parecen razonables (ni constantes ni inexistentes).
+- [ ] **Dificultad:** pelear con un NPC de tu nivel es un reto razonable; los NPC no te matan demasiado a menudo al ir subiendo.
+- [ ] **Progresión:** en una partida normal llegas al 20 en un tiempo parecido al de antes (~2 h).
 - **Documentación:** `Razas.md` (nuevo) y `Fauna.md` (sección "Fauna y razas NPC").
 
 ---
