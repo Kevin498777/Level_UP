@@ -7,7 +7,7 @@
 
 ## 1. Herramientas (armas)
 
-Se sacan o guardan con **[1]**. Nivel máximo **5**. Cada mejora cuesta **2 puntos** y repara toda la durabilidad. La velocidad indica el modificador mientras el arma está desenfundada (negativo = debuff, positivo = buff).
+Se sacan o guardan con **[1]**. Nivel máximo **10**. Cada mejora cuesta **1 punto** (**2** las Dagas Simples, que son especiales) y repara toda la durabilidad. La velocidad indica el modificador mientras el arma está desenfundada (negativo = debuff, positivo = buff).
 
 **Cadencia** (golpes por segundo con [Espacio]): la del arma por nivel **más** el bonus de cadencia del personaje (+0.1 por punto de mejora). El tiempo entre golpes es 1 / cadencia; la tabla muestra el del arma sola (bonus 0). **Empuje**: puntos de empuje fijos que aplica cada golpe al enemigo.
 
@@ -18,10 +18,15 @@ Arma equilibrada: daño moderado y poca penalización de velocidad.
 | Nivel | Daño (× Fuerza) | Daño con Fuerza 2 | Velocidad | Durabilidad máx. | Cadencia (golpes/s) | Tiempo entre golpes | Empuje |
 |---|---|---|---|---|---|---|---|
 | 1 | ×2.2 | 4.4 | -17 % | 220 | 1.475 | 0.68 s | 8 |
-| 2 | ×2.4 | 4.8 | -14 % | 240 | 1.55 | 0.65 s | 8 |
-| 3 | ×2.6 | 5.2 | -11 % | 260 | 1.625 | 0.62 s | 8 |
-| 4 | ×2.8 | 5.6 | -8 % | 280 | 1.7 | 0.59 s | 8 |
-| 5 | ×3 | 6 | -5 % | 300 | 1.775 | 0.56 s | 8 |
+| 2 | ×2.289 | 4.58 | -15.7 % | 229 | 1.508 | 0.66 s | 8 |
+| 3 | ×2.378 | 4.76 | -14.3 % | 238 | 1.542 | 0.65 s | 8 |
+| 4 | ×2.467 | 4.93 | -13 % | 247 | 1.575 | 0.63 s | 8 |
+| 5 | ×2.556 | 5.11 | -11.7 % | 256 | 1.608 | 0.62 s | 8 |
+| 6 | ×2.644 | 5.29 | -10.3 % | 264 | 1.642 | 0.61 s | 8 |
+| 7 | ×2.733 | 5.47 | -9 % | 273 | 1.675 | 0.6 s | 8 |
+| 8 | ×2.822 | 5.64 | -7.7 % | 282 | 1.708 | 0.59 s | 8 |
+| 9 | ×2.911 | 5.82 | -6.3 % | 291 | 1.742 | 0.57 s | 8 |
+| 10 | ×3 | 6 | -5 % | 300 | 1.775 | 0.56 s | 8 |
 
 ### 1.2 Espada Larga
 
@@ -30,10 +35,15 @@ Más larga y potente que la ligera, a cambio de más lentitud.
 | Nivel | Daño (× Fuerza) | Daño con Fuerza 2 | Velocidad | Durabilidad máx. | Cadencia (golpes/s) | Tiempo entre golpes | Empuje |
 |---|---|---|---|---|---|---|---|
 | 1 | ×3.4 | 6.8 | -34 % | 190 | 1.06 | 0.94 s | 12 |
-| 2 | ×3.8 | 7.6 | -28 % | 200 | 1.12 | 0.89 s | 12 |
-| 3 | ×4.2 | 8.4 | -22 % | 210 | 1.18 | 0.85 s | 12 |
-| 4 | ×4.6 | 9.2 | -16 % | 220 | 1.24 | 0.81 s | 12 |
-| 5 | ×5 | 10 | -10 % | 230 | 1.3 | 0.77 s | 12 |
+| 2 | ×3.578 | 7.16 | -31.3 % | 194 | 1.087 | 0.92 s | 12 |
+| 3 | ×3.756 | 7.51 | -28.7 % | 199 | 1.113 | 0.9 s | 12 |
+| 4 | ×3.933 | 7.87 | -26 % | 203 | 1.14 | 0.88 s | 12 |
+| 5 | ×4.111 | 8.22 | -23.3 % | 208 | 1.167 | 0.86 s | 12 |
+| 6 | ×4.289 | 8.58 | -20.7 % | 212 | 1.193 | 0.84 s | 12 |
+| 7 | ×4.467 | 8.93 | -18 % | 217 | 1.22 | 0.82 s | 12 |
+| 8 | ×4.644 | 9.29 | -15.3 % | 221 | 1.247 | 0.8 s | 12 |
+| 9 | ×4.822 | 9.64 | -12.7 % | 226 | 1.273 | 0.79 s | 12 |
+| 10 | ×5 | 10 | -10 % | 230 | 1.3 | 0.77 s | 12 |
 
 ### 1.3 Mandoble
 
@@ -42,10 +52,15 @@ Arma pesada: el mayor daño del juego con una fuerte penalización de velocidad.
 | Nivel | Daño (× Fuerza) | Daño con Fuerza 2 | Velocidad | Durabilidad máx. | Cadencia (golpes/s) | Tiempo entre golpes | Empuje |
 |---|---|---|---|---|---|---|---|
 | 1 | ×6.6 | 13.2 | -70 % | 148 | 0.64 | 1.56 s | 20 |
-| 2 | ×7.2 | 14.4 | -60 % | 156 | 0.68 | 1.47 s | 20 |
-| 3 | ×7.8 | 15.6 | -50 % | 164 | 0.72 | 1.39 s | 20 |
-| 4 | ×8.4 | 16.8 | -40 % | 172 | 0.76 | 1.32 s | 20 |
-| 5 | ×9 | 18 | -30 % | 180 | 0.8 | 1.25 s | 20 |
+| 2 | ×6.867 | 13.73 | -65.6 % | 152 | 0.658 | 1.52 s | 20 |
+| 3 | ×7.133 | 14.27 | -61.1 % | 155 | 0.676 | 1.48 s | 20 |
+| 4 | ×7.4 | 14.8 | -56.7 % | 159 | 0.693 | 1.44 s | 20 |
+| 5 | ×7.667 | 15.33 | -52.2 % | 162 | 0.711 | 1.41 s | 20 |
+| 6 | ×7.933 | 15.87 | -47.8 % | 166 | 0.729 | 1.37 s | 20 |
+| 7 | ×8.2 | 16.4 | -43.3 % | 169 | 0.747 | 1.34 s | 20 |
+| 8 | ×8.467 | 16.93 | -38.9 % | 173 | 0.764 | 1.31 s | 20 |
+| 9 | ×8.733 | 17.47 | -34.4 % | 176 | 0.782 | 1.28 s | 20 |
+| 10 | ×9 | 18 | -30 % | 180 | 0.8 | 1.25 s | 20 |
 
 ### 1.4 Dagas Simples
 
@@ -54,10 +69,15 @@ Dos dagas pequeñas, una por flanco, que comparten durabilidad. A nivel máximo 
 | Nivel | Daño (× Fuerza) | Daño con Fuerza 2 | Velocidad | Durabilidad máx. | Cadencia (golpes/s) | Tiempo entre golpes | Empuje |
 |---|---|---|---|---|---|---|---|
 | 1 | ×1.5 | 3 | -20 % | 150 | 2.125 | 0.47 s | 4 |
-| 2 | ×1.75 | 3.5 | -12.5 % | 212 | 2.25 | 0.44 s | 4 |
-| 3 | ×2 | 4 | -5 % | 275 | 2.375 | 0.42 s | 4 |
-| 4 | ×2.25 | 4.5 | +2.5 % | 338 | 2.5 | 0.4 s | 4 |
-| 5 | ×2.5 | 5 | +10 % | 400 | 2.625 | 0.38 s | 4 |
+| 2 | ×1.611 | 3.22 | -16.7 % | 178 | 2.181 | 0.46 s | 4 |
+| 3 | ×1.722 | 3.44 | -13.3 % | 206 | 2.236 | 0.45 s | 4 |
+| 4 | ×1.833 | 3.67 | -10 % | 233 | 2.292 | 0.44 s | 4 |
+| 5 | ×1.944 | 3.89 | -6.7 % | 261 | 2.347 | 0.43 s | 4 |
+| 6 | ×2.056 | 4.11 | -3.3 % | 289 | 2.403 | 0.42 s | 4 |
+| 7 | ×2.167 | 4.33 | +0 % | 317 | 2.458 | 0.41 s | 4 |
+| 8 | ×2.278 | 4.56 | +3.3 % | 344 | 2.514 | 0.4 s | 4 |
+| 9 | ×2.389 | 4.78 | +6.7 % | 372 | 2.569 | 0.39 s | 4 |
+| 10 | ×2.5 | 5 | +10 % | 400 | 2.625 | 0.38 s | 4 |
 
 ### 1.5 Escudo
 
@@ -68,10 +88,15 @@ No inflige daño, protege. **Desenfundado** ([1]) bloquea **por completo** los a
 | Nivel | Velocidad (desenfundado) | Durabilidad máx. | Reducción del desgaste | Durabilidad gastada por 100 de daño | Bonus a los escudos |
 |---|---|---|---|---|---|
 | 1 | -34 % | 100 | 20 % | 80 | +15 % |
-| 2 | -28 % | 150 | 32.5 % | 67.5 | +18.75 % |
-| 3 | -22 % | 200 | 45 % | 55 | +22.5 % |
-| 4 | -16 % | 250 | 57.5 % | 42.5 | +26.25 % |
-| 5 | -10 % | 300 | 70 % | 30 | +30 % |
+| 2 | -31.3 % | 122 | 25.56 % | 74.44 | +16.67 % |
+| 3 | -28.7 % | 144 | 31.11 % | 68.89 | +18.33 % |
+| 4 | -26 % | 167 | 36.67 % | 63.33 | +20 % |
+| 5 | -23.3 % | 189 | 42.22 % | 57.78 | +21.67 % |
+| 6 | -20.7 % | 211 | 47.78 % | 52.22 | +23.33 % |
+| 7 | -18 % | 233 | 53.33 % | 46.67 | +25 % |
+| 8 | -15.3 % | 256 | 58.89 % | 41.11 | +26.67 % |
+| 9 | -12.7 % | 278 | 64.44 % | 35.56 | +28.33 % |
+| 10 | -10 % | 300 | 70 % | 30 | +30 % |
 
 ### 1.6 Arco
 
@@ -80,10 +105,15 @@ Arma de **daño físico** a distancia: no golpea cuerpo a cuerpo. Mantener **[Es
 | Nivel | Daño (× Fuerza) | Daño con Fuerza 2 (carga 5 s) | Velocidad | Durabilidad máx. | Carcaj | Lote de 10 flechas | Empuje |
 |---|---|---|---|---|---|---|---|
 | 1 | ×5 | 10 | -15 % | 100 | 10 | 10 En. | 25 |
-| 2 | ×6.25 | 12.5 | -12 % | 110 | 15 | 15 En. | 25 |
-| 3 | ×7.5 | 15 | -9 % | 120 | 20 | 20 En. | 25 |
-| 4 | ×8.75 | 17.5 | -6 % | 130 | 25 | 25 En. | 25 |
-| 5 | ×10 | 20 | -3 % | 150 | 30 | 30 En. | 25 |
+| 2 | ×5.556 | 11.11 | -13.7 % | 106 | 12 | 12 En. | 25 |
+| 3 | ×6.111 | 12.22 | -12.3 % | 111 | 14 | 14 En. | 25 |
+| 4 | ×6.667 | 13.33 | -11 % | 117 | 17 | 17 En. | 25 |
+| 5 | ×7.222 | 14.44 | -9.7 % | 122 | 19 | 19 En. | 25 |
+| 6 | ×7.778 | 15.56 | -8.3 % | 128 | 21 | 21 En. | 25 |
+| 7 | ×8.333 | 16.67 | -7 % | 133 | 23 | 23 En. | 25 |
+| 8 | ×8.889 | 17.78 | -5.7 % | 139 | 26 | 26 En. | 25 |
+| 9 | ×9.444 | 18.89 | -4.3 % | 144 | 28 | 28 En. | 25 |
+| 10 | ×10 | 20 | -3 % | 150 | 30 | 30 En. | 25 |
 
 **Escalado por segundo de carga** (igual en todos los niveles):
 

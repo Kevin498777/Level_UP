@@ -370,7 +370,7 @@ def dibujar_inventario(pantalla, area, jugador, fuentes, tiempo, estado=None):
     if arma:
         _texto(pantalla, f_sub, arma.nombre, (255, 255, 255), (r_arma.x + 14, r_arma.y + 24))
         der = r_arma.right - 14
-        if jugador.puntos_mejora >= 2 and (arma.roto or arma.nivel < arma.nivel_max):
+        if jugador.puntos_mejora >= arma.costo_mejora and (arma.roto or arma.nivel < arma.nivel_max):
             _boton_mas(pantalla, f_txt, der - 18, r_arma.y + 8, botones, "__arma__")
             der -= 26
         if arma.roto:
@@ -395,8 +395,9 @@ def dibujar_inventario(pantalla, area, jugador, fuentes, tiempo, estado=None):
         _texto(pantalla, f_mini, f"{arma.durabilidad:g}/{arma.durabilidad_max}", COLOR_TEXTO_SUAVE,
                (r_arma.right - 14, r_arma.y + 66), derecha=True)
         if h:
-            descripcion = (f"{arma.nombre}: herramienta elegida. Sácala o guárdala con [1] y golpea con [Espacio]. "
-                           f"Mejorarla cuesta 2 puntos por nivel (o la repara si está rota). Nivel máximo {arma.nivel_max}.")
+            coste = f"{arma.costo_mejora} punto" + ("s" if arma.costo_mejora > 1 else "")
+            descripcion = (f"{arma.nombre} ({TL.NOMBRE_RAREZA[arma.rareza]}): herramienta elegida. Sácala o guárdala con [1] y golpea con [Espacio]. "
+                           f"Mejorarla cuesta {coste} por nivel (o la repara si está rota). Nivel máximo {arma.nivel_max}.")
     else:
         _texto(pantalla, f_sub, "Sin herramienta", COLOR_TEXTO_SUAVE, (r_arma.x + 14, r_arma.y + 28))
 
@@ -659,7 +660,8 @@ def _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, a
     yh = y + 26
     n = len(HERRAMIENTAS_DISPONIBLES)
     alto_h = min(58, (y_fin - yh - (n - 1) * 6) // n)
-    for nombre in HERRAMIENTAS_DISPONIBLES:
+    for nombre, clase in HERRAMIENTAS_DISPONIBLES.items():
+        rareza = TL.NOMBRE_RAREZA[clase.rareza]
         r = pygame.Rect(x0, yh, ancho_izq, alto_h)
         hover = r.collidepoint(raton)
         herr = next((h for h in jugador.coleccion_herramientas if h.nombre == nombre), None)
@@ -670,7 +672,7 @@ def _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, a
             _texto(pantalla, f_txt, nombre, (95, 102, 118), (r.x + 12, r.y + 8))
             _texto(pantalla, f_mini, "Bloqueada · se consigue en el Gacha", (85, 92, 108), (r.x + 12, r.y + 28))
             if hover:
-                descripcion = f"{nombre}: aún no la tienes. Se consigue en el Gacha (a nivel 1)."
+                descripcion = f"{nombre} ({rareza}): aún no la tienes. Se consigue en el Gacha (a nivel 1)."
         else:
             _tarjeta(pantalla, r, hover, borde=(255, 215, 0) if equipada else None)
             _texto(pantalla, f_txt, nombre, (255, 255, 255), (r.x + 12, r.y + 7))
@@ -684,7 +686,7 @@ def _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, a
                 idx = jugador.coleccion_herramientas.index(herr)
                 _boton_texto(pantalla, f_mini, rb, "Equipar", True, botones, f"__inv__herr__{idx}")
             if hover:
-                descripcion = (f"{nombre} (Nv {herr.nivel}/{herr.nivel_max}): "
+                descripcion = (f"{nombre} ({rareza}, Nv {herr.nivel}/{herr.nivel_max}): "
                                + ("la llevas equipada. Sácala o guárdala con [1]." if equipada else
                                   "pulsa Equipar para llevarla. Conserva su nivel y su durabilidad; empieza guardada."))
         yh += alto_h + 6
@@ -770,7 +772,10 @@ def _filas_probabilidades(jugador):
         if cat == G.HERRAMIENTA:
             n = len(jugador.herramientas_faltantes())
             detalle = f"te faltan {n}" if n else f"tienes todas: {dev}"
+            rz = G.probabilidades_rareza_arma(jugador)
             desc = "Una herramienta que no tengas, a nivel 1."
+            if n:
+                desc += " Rareza: " + " · ".join(f"{TL.NOMBRE_RAREZA.get(r, 'Anillo roto')} {_pct(q)}" for r, q in rz.items()) + "."
         elif cat == G.HABILIDAD:
             n = len(jugador.habilidades_faltantes())
             detalle = f"te faltan {n}" if n else f"tienes todas: {dev}"

@@ -540,7 +540,7 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
         pantalla.blit(txt_nv, (nv_x, arma_y + 8))
 
         # Botón [+] del arma (gasta un punto de mejora compartido; repara o sube de nivel)
-        if jugador.puntos_mejora >= 2 and (arma.roto or arma.nivel < arma.nivel_max):
+        if jugador.puntos_mejora >= arma.costo_mejora and (arma.roto or arma.nivel < arma.nivel_max):
             bsize = 16
             rect_btn_arma = pygame.Rect(nv_x - bsize - 8, arma_y + 6, bsize, bsize)
             pygame.draw.rect(pantalla, (34, 78, 44), rect_btn_arma, border_radius=4)
@@ -2485,9 +2485,7 @@ def iniciar_mundo(config):
                         info_abierta = None if info_abierta == "hab" else "hab"
                     elif click_btn == "__arma__":
                         info_abierta = None
-                        # El arma cuesta 2 puntos por mejora de nivel
-                        if jugador.puntos_mejora >= 2 and jugador.herramienta and jugador.herramienta.subir_nivel():
-                            jugador.puntos_mejora -= 2
+                        jugador.mejorar_herramienta()
                     elif click_btn and click_btn.startswith("__hab__"):
                         info_abierta = None
                         indice = int(click_btn.split("_")[-1])
@@ -2649,7 +2647,7 @@ def iniciar_mundo(config):
                         and es_del_jugador(getattr(caido, "ultimo_agresor", None), jugador)):
                     xp_h, monedas_h = GU.recompensa(caido) if caido.raza == FC.GUARDIAN else recompensa_por_humano(caido)
                     niveles = jugador.ganar_xp(xp_h)
-                    jugador.monedas += monedas_h
+                    monedas_h = jugador.ganar_monedas(monedas_h)
                     if caido.raza == FC.HUMANOS:
                         jugador.asesino += ASESINO_POR_HUMANO
                     if caido.raza == FC.GUARDIAN:
@@ -2727,7 +2725,7 @@ def iniciar_mundo(config):
             # Monedas de la caza
             monedas = fauna.tomar_monedas() + monedas_vend
             if monedas > 0:
-                jugador.monedas += monedas
+                monedas = jugador.ganar_monedas(monedas)
                 textos_flotantes.append([f"+{monedas} monedas", COLOR_MONEDAS,
                                          jugador.posicion - pygame.Vector2(0, 16), 0.0])
             # Orbes Gacha de la cueva del oso: ruleta gratis de anillos (el premio se aplica ya)

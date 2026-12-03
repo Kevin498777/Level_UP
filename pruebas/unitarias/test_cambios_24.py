@@ -56,15 +56,15 @@ check(r["id"] == G.ROTO and j2.talismanes.anillos_rotos == 1 and j2.monedas == 0
 # ---------------- 2. Puntos de mejora por nivel
 print("--- Puntos por nivel")
 j = nuevo()
-check(j.puntos_mejora == 4, "se empieza con 4 puntos")
+check(j.puntos_mejora == 5, "se empieza con 5 puntos")
 j.subir_nivel()
-check(j.puntos_mejora == 8 and P.PUNTOS_MEJORA_POR_NIVEL == 4, "subir un nivel da +4 puntos (4 -> 8)")
-TOPE = P.NIVEL_MAXIMO                      # 40 desde el 24/11 (antes 20)
+check(j.puntos_mejora == 10 and P.PUNTOS_MEJORA_POR_NIVEL == 5, "subir un nivel da +5 puntos (5 -> 10)")
+TOPE = P.NIVEL_MAXIMO                      # 50 desde el 03/12 (antes 40)
 for _ in range(TOPE + 10): j.subir_nivel()
-check(j.nivel == TOPE and j.puntos_mejora == 4 + (TOPE - 1) * 4, "a nivel %d hay %d puntos en total (%d)" % (TOPE, 4 + (TOPE - 1) * 4, j.puntos_mejora))
+check(j.nivel == TOPE and j.puntos_mejora == 5 * TOPE, "a nivel %d hay %d puntos en total (%d)" % (TOPE, 5 * TOPE, j.puntos_mejora))
 check(j.monedas == (TOPE - 1) * P.MONEDAS_POR_NIVEL, "las monedas por nivel siguen en +20 (%d)" % j.monedas)
 j.ganar_xp(10**6)
-check(j.nivel == TOPE and j.puntos_mejora == 4 + (TOPE - 1) * 4, "la XP de sobra no da puntos pasado el %d" % TOPE)
+check(j.nivel == TOPE and j.puntos_mejora == 5 * TOPE, "la XP de sobra no da puntos pasado el %d" % TOPE)
 
 # ---------------- 3. Regen de energia
 print("--- Regen de energia")

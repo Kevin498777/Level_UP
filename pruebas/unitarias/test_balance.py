@@ -44,13 +44,12 @@ def nuevo_jugador(herr=None, escudo=0, escudo_m=0):
 
 # ---------------- ESCUDO ----------------
 e = Escudo()
-esperado_red = [0.20, 0.325, 0.45, 0.575, 0.70]
-esperado_bon = [0.15, 0.1875, 0.225, 0.2625, 0.30]
-for nv in range(1, 6):
-    check(cerca(e.reduccion_desgaste, esperado_red[nv - 1]), f"reduccion nv{nv} = {e.reduccion_desgaste}")
-    check(cerca(e.bonus_escudos, esperado_bon[nv - 1]), f"bonus nv{nv} = {e.bonus_escudos}")
+for nv in range(1, 11):
+    t = (nv - 1) / 9
+    check(abs(e.reduccion_desgaste - (0.20 + 0.50 * t)) < 1e-3, f"reduccion nv{nv} = {e.reduccion_desgaste}")
+    check(abs(e.bonus_escudos - (0.15 + 0.15 * t)) < 1e-3, f"bonus nv{nv} = {e.bonus_escudos}")
     e.subir_nivel()
-check(e.durabilidad_max == 300, "durabilidad nv5 300")
+check(e.durabilidad_max == 300, "durabilidad nv10 300")
 
 # Bonus solo multiplica la base: con 0 sigue en 0
 j = nuevo_jugador(Escudo())
@@ -87,9 +86,9 @@ check(not esc.cubre(j, punto_a(61)) and not esc.cubre(j, punto_a(-61)), "61 grad
 check(not esc.cubre(j, punto_a(180)), "espalda no cubre")
 check(ESCUDO_ARCO_BLOQUEO == 120, "arco 120")
 
-# Bloqueo: ejemplo del usuario a nv5 (100 de daño -> 30 de durabilidad)
+# Bloqueo: ejemplo del usuario a nivel maximo (100 de daño -> 30 de durabilidad)
 j = nuevo_jugador(Escudo(), escudo=20)
-for _ in range(4):
+for _ in range(9):
     j.herramienta.subir_nivel()
 j.herramienta.activa = True
 vida0, esc0 = j.vida, j.escudo
@@ -116,7 +115,7 @@ j.actualizar_regeneracion_escudo(0.016); j.actualizar_regeneracion_escudo_magico
 check(j.escudo == 20 and j.escudo_magico == 20, f"escudos recortados ({j.escudo}, {j.escudo_magico})")
 check(not j.bloquear_con_escudo(5, punto_a(0)), "roto no bloquea")
 j.herramienta.subir_nivel()
-check(not j.herramienta.roto and cerca(j.bonus_escudos, 0.1875), "reparado recupera bonus (nv2)")
+check(not j.herramienta.roto and cerca(j.bonus_escudos, 0.1667), "reparado recupera bonus (nv2)")
 
 # ---------------- DISPARO VELOZ ----------------
 dv = DisparoVeloz()

@@ -36,7 +36,11 @@ Una tirada cuesta **15 monedas**. Al llegar al **nivel 20** se habilita el **Gac
 | 5 campamentos | 20.7 % | 12.2 % | 38.6 % | 8.5 % | 5 % | 15 % |
 | Herramientas + habilidades + 5 tótems | 5 % | 5 % | 61.1 % | 5 % | 8.9 % | 15 % |
 
-Cuándo está agotada cada categoría: **Herramienta** si tienes las 6; **Habilidad** si tienes las 15; **Anillo** si los 22 están al máximo; **Tótem** y **Campamento** si tienes 5 (al gastarlos vuelven a su probabilidad normal); **Potenciada** si todas tus habilidades están potenciadas.
+Cuándo está agotada cada categoría: **Herramienta** si tienes las 6; **Habilidad** si tienes las 15; **Anillo** si todos están al máximo; **Tótem** y **Campamento** si tienes 5 (al gastarlos vuelven a su probabilidad normal); **Potenciada** si todas tus habilidades están potenciadas.
+
+### 1.1b Herramientas por calidad (03/12/2026)
+
+Cuando sale una herramienta, primero se sortea la **rareza** (60 / 30 / 9 / 1, como los anillos) entre las que te faltan y luego un arma de esa rareza. Hoy solo hay comunes y especiales (66.7 % / 33.3 %). La **legendaria** se quedará siempre en el **1 %**: si solo te faltan legendarias, el otro 99 % da un anillo roto.
 
 ### 1.2 Anillos
 
@@ -213,6 +217,10 @@ Los anillos con **durabilidad** (**regeneración vital** e **invocador maestro**
 | Durabilidad | 30 | 48 | 65 | 83 | 100 |
 
 Con cualquier nivel: la recarga al morir todos los lobos o todos los conejos baja de **30 s** a **25 s** y las telarañas son un **25 %** más grandes.
+
+### Anillo del ladrón (03/12/2026)
+
+Especial, 7 niveles, dorado. "Lo ajeno siempre encuentra tu bolsillo": **+10 % → +40 %** de monedas de la caza y los cofres (no las de subir de nivel ni las de vender anillos rotos). Los decimales se guardan para la siguiente moneda.
 
 ### Prueba
 

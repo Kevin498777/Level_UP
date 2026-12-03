@@ -112,3 +112,14 @@ habilidades cuerpo a cuerpo, a distancia, en área ni el daño ambiental.
 - **Potencia del infinito:** golpes ×9 de daño durante 9 s al lanzar Azul.
 - **Velocidad infinita:** velocidad base ×2.99 después de lanzar Vacío Púrpura.
 - Salir de la expansión de dominio **inhabilita todas las pasivas**.
+
+---
+
+## Decisiones del 03/12/2026 (mandan sobre lo de arriba)
+
+- **Cómo se consigue:** en el Gacha azul, desde el nivel 50: 0.5 % por tirada y garantizado en la 300. Solo uno por jugador; se puede rechazar.
+- **Requisitos:** Templo del mal pide Desmantelar, JackPot pide Afortunado, El Único pide Fuerza Colosal y Vacío infinito nada (pero es 10 veces más raro).
+- **Nivel máximo 3**, con puntos: 10 para el nivel 2 y 20 para el 3. Tabla en la duda 49 de la hoja de ruta.
+- **Hueco [5]:** solo para el dominio. Azul, Rojo y Barrera infinita ocupan [2] [3] [4]; el Vacío Púrpura sale manteniendo a la vez Azul y Rojo al máximo.
+- **Templo del mal:** 200 de energía. **JackPot:** +9 % por cada uso de Afortunado; al entrar vuelve a 0 %; [5] lo apaga.
+- **El Único** se rediseña: siempre activo, sigue el ciclo del día (tabla en la duda 53). Sin tecla, coste ni castigo.

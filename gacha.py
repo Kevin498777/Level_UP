@@ -13,6 +13,9 @@ Probabilidades (regla proporcional, ver probabilidades()):
   normales conseguidas, ocupa el sitio de "Habilidad".
 - Dentro de "Anillo" solo se sortean los anillos que aun pueden subir de nivel; la probabilidad
   de una rareza sin anillos disponibles pasa a las demas.
+- Dentro de "Herramienta" se sortea primero la rareza (como los anillos) entre las armas que te
+  faltan, pero la legendaria se queda siempre en su 1 %: si solo quedan legendarias, el resto da
+  un Anillo roto.
 - Garantia: la tirada GARANTIA_LEGENDARIO (90) sin legendario da el anillo legendario. Si sale
   antes (por suerte, en el Gacha o en el orbe del oso), la cuenta vuelve a 0.
 """
@@ -20,6 +23,7 @@ import math
 import random
 import pygame
 import talismanes as TL
+from herramientas import HERRAMIENTAS_DISPONIBLES
 
 COSTO_TIRADA = 15                        # Gacha normal
 COSTO_TIRADA_MEJORADO = 20               # Gacha mejorado (desde NIVEL_POTENCIADAS, con potenciadas)
@@ -122,6 +126,21 @@ def probabilidades_rareza(jugador):
     return {r: p / total for r, p in rarezas.items()} if total else {}
 
 
+def probabilidades_rareza_arma(jugador):
+    """Probabilidad de cada rareza dentro de "Herramienta", entre las armas que te faltan. La
+    legendaria es fija; lo que no se puede repartir entre las demas es NADA (Anillo roto)."""
+    rarezas = {HERRAMIENTAS_DISPONIBLES[n].rareza for n in jugador.herramientas_faltantes()}
+    prob = {r: p for r, p in TL.PROB_RAREZA.items() if r in rarezas}
+    legendaria = prob.pop(TL.LEGENDARIO, 0.0)
+    total = sum(prob.values())
+    prob = {r: p / total * (1.0 - legendaria) for r, p in prob.items()}
+    if legendaria:
+        prob[TL.LEGENDARIO] = legendaria
+        if not total:
+            prob[NADA] = 1.0 - legendaria
+    return prob
+
+
 def gacha_mejorado(jugador):
     """True desde NIVEL_POTENCIADAS: Gacha mejorado (con habilidades potenciadas, otro coste)."""
     return jugador.nivel >= NIVEL_POTENCIADAS
@@ -221,9 +240,15 @@ def tirar(jugador, rng=random):
                   POTENCIADA: "Ya tienes todas las potenciadas disponibles"}
         _agotada(jugador, res, textos[categoria])
     elif categoria == HERRAMIENTA:
-        nombre = rng.choice(jugador.herramientas_faltantes())
-        jugador.agregar_herramienta(nombre)
-        res.update(id=nombre, texto=f"Herramienta nueva: {nombre}", color=COLOR_HERRAMIENTA)
+        rareza = _sortear(rng, probabilidades_rareza_arma(jugador))
+        if rareza == NADA:
+            _dar_roto(jugador, res)
+        else:
+            nombre = rng.choice([n for n in jugador.herramientas_faltantes()
+                                 if HERRAMIENTAS_DISPONIBLES[n].rareza == rareza])
+            jugador.agregar_herramienta(nombre)
+            res.update(id=nombre, rareza=rareza, color=TL.COLOR_RAREZA[rareza],
+                       texto=f"Herramienta nueva: {nombre} ({TL.NOMBRE_RAREZA[rareza]})")
     elif categoria == HABILIDAD:
         nombre = rng.choice(jugador.habilidades_faltantes())
         jugador.agregar_habilidad(nombre)

@@ -1,5 +1,12 @@
 import pygame
 import math
+from talismanes import COMUN, ESPECIAL, EPICO, LEGENDARIO
+
+# -----------------------------
+# CALIDAD DE LAS ARMAS (mismas rarezas que los anillos)
+# -----------------------------
+NIVEL_MAX_ARMA = {COMUN: 10, ESPECIAL: 10, EPICO: 5, LEGENDARIO: 3}
+COSTO_NIVEL_ARMA = {COMUN: 1, ESPECIAL: 2, EPICO: 3}    # puntos de mejora por nivel (o por reparar)
 
 # -----------------------------
 # CLASE BASE DE HERRAMIENTAS
@@ -8,22 +15,23 @@ class HerramientaBase:
     """
     Base de todas las herramientas (espadas).
 
-    Escalado por nivel (1 a nivel_max):
-    - multiplicador de daño = mult_dano_base + mult_dano_por_nivel * nivel
-    - debuff de velocidad   = debuff_base - debuff_reduccion_por_nivel * nivel  (magnitud, mínimo 0)
-    - durabilidad máxima     = durabilidad_base + durabilidad_por_nivel * nivel
+    La rareza de la clase fija el nivel máximo (NIVEL_MAX_ARMA) y los puntos que cuesta cada
+    nivel (COSTO_NIVEL_ARMA).
+
+    Escalado lineal por nivel: cada estadística es un par (valor en nivel 1, valor en nivel máximo).
+    - dano: multiplicador de la Fuerza
+    - debuff: freno de velocidad con el arma desenfundada (0.20 = -20 %; negativo = va más rápido)
+    - durabilidad máxima y cadencia (golpes por segundo)
 
     Durabilidad: cada golpe que hace daño gasta 1 punto. Al llegar a 0 la herramienta
     se ROMPE: pierde todos sus niveles (vuelve a nivel 1) y queda inutilizable hasta
     que se sube de nivel, momento en el que recupera toda su durabilidad.
     """
 
-    def __init__(self, nombre, tecla, tecla_str,
-                 mult_dano_base, mult_dano_por_nivel,
-                 debuff_base, debuff_reduccion_por_nivel,
-                 durabilidad_base, durabilidad_por_nivel,
-                 inclinacion, factor_largo, factor_ancho=1.0,
-                 cadencia_base=1.0, cadencia_por_nivel=0.1, puntos_empuje=2, nivel_max=5):
+    rareza = COMUN
+
+    def __init__(self, nombre, tecla, tecla_str, dano, debuff, durabilidad, cadencia,
+                 inclinacion, factor_largo, factor_ancho=1.0, puntos_empuje=2):
         self.nombre = nombre
         self.tecla = tecla
         self.tecla_str = tecla_str
@@ -34,22 +42,18 @@ class HerramientaBase:
 
         # Progresión
         self.nivel = 1
-        self.nivel_max = nivel_max
+        self.nivel_max = NIVEL_MAX_ARMA[self.rareza]
+        self.costo_mejora = COSTO_NIVEL_ARMA[self.rareza]
         self.roto = False
         self.es_escudo = False       # True solo en el Escudo (protege, no golpea)
         self.tipo_dano = "fisico"    # Las armas infligen daño físico
         self.empuje_al_bloquear = 0  # Puntos de empuje que recibe el portador al bloquear con él
 
-        # Parámetros de escalado
-        self.mult_dano_base = mult_dano_base
-        self.mult_dano_por_nivel = mult_dano_por_nivel
-        self.debuff_base = debuff_base                          # magnitud positiva (0.20 = -20%)
-        self.debuff_reduccion_por_nivel = debuff_reduccion_por_nivel
-        self.durabilidad_base = durabilidad_base
-        self.durabilidad_por_nivel = durabilidad_por_nivel
-        # Cadencia de ataque (golpes/seg): escala con el nivel del arma
-        self.cadencia_base = cadencia_base
-        self.cadencia_por_nivel = cadencia_por_nivel
+        # Escalado: (valor en nivel 1, valor en nivel máximo)
+        self.rango_dano = dano
+        self.rango_debuff = debuff
+        self.rango_durabilidad = durabilidad
+        self.rango_cadencia = cadencia
         self.puntos_empuje = puntos_empuje          # Empuje fijo que inflige al golpear
         # Estado del golpe cuerpo a cuerpo
         self.tiempo_desde_golpe = 999.0             # Tiempo desde el ultimo golpe (recarga)
@@ -75,14 +79,19 @@ class HerramientaBase:
     # -----------------------------
     # PROGRESIÓN Y DURABILIDAD
     # -----------------------------
+    def _segun_nivel(self, rango):
+        """Valor del nivel actual, en línea recta entre el de nivel 1 y el de nivel máximo."""
+        inicio, fin = rango
+        return inicio + (fin - inicio) * (self.nivel - 1) / (self.nivel_max - 1)
+
     def _aplicar_nivel(self, reparar=False):
-        """Recalcula daño, debuff y durabilidad máxima según el nivel actual."""
-        self.multiplicador_dano = round(self.mult_dano_base + self.mult_dano_por_nivel * self.nivel, 3)
+        """Recalcula daño, debuff, durabilidad máxima y cadencia según el nivel actual."""
+        self.multiplicador_dano = round(self._segun_nivel(self.rango_dano), 3)
         # Si el valor es negativo, deja de ser debuff y pasa a ser un buff de velocidad (ej. dagas a nivel máx)
-        self.debuff_velocidad = round(self.debuff_base - self.debuff_reduccion_por_nivel * self.nivel, 3)
-        self.durabilidad_max = round(self.durabilidad_base + self.durabilidad_por_nivel * self.nivel)
+        self.debuff_velocidad = round(self._segun_nivel(self.rango_debuff), 3)
+        self.durabilidad_max = round(self._segun_nivel(self.rango_durabilidad))
         # Cadencia (golpes/seg) y recarga entre golpes (seg). Mas nivel = mas rapido.
-        self.cadencia = round(self.cadencia_base + self.cadencia_por_nivel * self.nivel, 3)
+        self.cadencia = round(self._segun_nivel(self.rango_cadencia), 3)
         self.recarga_ataque = (1.0 / self.cadencia) if self.cadencia > 0 else float("inf")
         if reparar:
             self.durabilidad = self.durabilidad_max
@@ -370,12 +379,10 @@ class EspadaLigera(HerramientaBase):
     def __init__(self):
         super().__init__(
             nombre="Espada Ligera",
-            cadencia_base=1.4, cadencia_por_nivel=0.075, puntos_empuje=8,
+            puntos_empuje=8,
             tecla=pygame.K_1,
             tecla_str="1",
-            mult_dano_base=2.0, mult_dano_por_nivel=0.2,      # Daño = Fuerza x (2.2 a 3.0)
-            debuff_base=0.20, debuff_reduccion_por_nivel=0.03,  # -17% a -5% de velocidad
-            durabilidad_base=200, durabilidad_por_nivel=20,     # 220 a 300 de durabilidad
+            dano=(2.2, 3.0), debuff=(0.17, 0.05), durabilidad=(220, 300), cadencia=(1.475, 1.775),
             inclinacion=15.0,
             factor_largo=1.2,    # 20% más grande
             factor_ancho=1.0,
@@ -389,12 +396,10 @@ class EspadaLarga(HerramientaBase):
     def __init__(self):
         super().__init__(
             nombre="Espada Larga",
-            cadencia_base=1.0, cadencia_por_nivel=0.06, puntos_empuje=12,
+            puntos_empuje=12,
             tecla=pygame.K_1,
             tecla_str="1",
-            mult_dano_base=3.0, mult_dano_por_nivel=0.4,      # Daño = Fuerza x (3.4 a 5.0)
-            debuff_base=0.40, debuff_reduccion_por_nivel=0.06,  # -34% a -10% de velocidad
-            durabilidad_base=180, durabilidad_por_nivel=10,     # 190 a 230 de durabilidad
+            dano=(3.4, 5.0), debuff=(0.34, 0.10), durabilidad=(190, 230), cadencia=(1.06, 1.30),
             inclinacion=20.0,
             factor_largo=1.8,   # 50% base + 20% extra
             factor_ancho=1.10,  # 10% más ancha
@@ -408,12 +413,10 @@ class Mandoble(HerramientaBase):
     def __init__(self):
         super().__init__(
             nombre="Mandoble",
-            cadencia_base=0.6, cadencia_por_nivel=0.04, puntos_empuje=20,
+            puntos_empuje=20,
             tecla=pygame.K_1,
             tecla_str="1",
-            mult_dano_base=6.0, mult_dano_por_nivel=0.6,      # Daño = Fuerza x (6.6 a 9.0)
-            debuff_base=0.80, debuff_reduccion_por_nivel=0.10,  # -70% a -30% de velocidad
-            durabilidad_base=140, durabilidad_por_nivel=8,      # 148 a 180 de durabilidad
+            dano=(6.6, 9.0), debuff=(0.70, 0.30), durabilidad=(148, 180), cadencia=(0.64, 0.80),
             inclinacion=20.0,
             factor_largo=2.64,  # 120% base + 20% extra
             factor_ancho=1.30,  # 30% más ancha
@@ -424,15 +427,16 @@ class Mandoble(HerramientaBase):
 # HERRAMIENTA: DAGAS SIMPLES (dos hojas, una por flanco)
 # -----------------------------
 class DagasSimples(HerramientaBase):
+    rareza = ESPECIAL
+
     def __init__(self):
         super().__init__(
             nombre="Dagas Simples",
-            cadencia_base=2.0, cadencia_por_nivel=0.125, puntos_empuje=4,
+            puntos_empuje=4,
             tecla=pygame.K_1,
             tecla_str="1",
-            mult_dano_base=1.25, mult_dano_por_nivel=0.25,       # Daño = Fuerza x (1.5 a 2.5)
-            debuff_base=0.275, debuff_reduccion_por_nivel=0.075,  # -20% (nv1) ... +10% buff (nv5)
-            durabilidad_base=87.5, durabilidad_por_nivel=62.5,    # 150 a 400 (compartida por las dos dagas)
+            dano=(1.5, 2.5), debuff=(0.20, -0.10), cadencia=(2.125, 2.625),
+            durabilidad=(150, 400),    # compartida por las dos dagas
             inclinacion=15.0,
             factor_largo=0.84,   # 30% más pequeñas que la Espada Ligera (1.2 * 0.7)
             factor_ancho=0.9,
@@ -468,9 +472,9 @@ class DagasSimples(HerramientaBase):
 # Arco frontal que cubre el escudo desenfundado (grados totales, mitad a cada lado del frente)
 ESCUDO_ARCO_BLOQUEO = 120.0
 # Reducción del desgaste: del daño bloqueado, solo (1 - reducción) se resta a la durabilidad
-ESCUDO_REDUCCION_NV1, ESCUDO_REDUCCION_NV_MAX = 0.20, 0.70
+ESCUDO_REDUCCION = (0.20, 0.70)     # nivel 1 y nivel máximo
 # Bonus pasivo a los máximos de escudo físico y mágico del portador (mientras no esté roto)
-ESCUDO_BONUS_NV1, ESCUDO_BONUS_NV_MAX = 0.15, 0.30
+ESCUDO_BONUS = (0.15, 0.30)
 # Empuje que el escudo aplica al atacante en cada bloqueo (mayor que el de cualquier arma: máx. 25)
 ESCUDO_EMPUJE_BLOQUEO = 40
 # Dibujo del escudo: banda curva delante del personaje que ocupa exactamente el arco de bloqueo
@@ -483,23 +487,21 @@ class Escudo(HerramientaBase):
     Desenfundado, bloquea por completo los ataques que llegan por su arco frontal
     (ESCUDO_ARCO_BLOQUEO): golpes de arma, proyectiles y mordidas, físicos o mágicos. El
     portador no recibe daño ni efectos; el escudo pierde de durabilidad el daño bloqueado
-    menos su reducción (20 % a nivel 1 -> 70 % a nivel 5), empuja al portador y repele al
+    menos su reducción (20 % a nivel 1 -> 70 % a nivel máximo), empuja al portador y repele al
     atacante con ESCUDO_EMPUJE_BLOQUEO. Se dibuja como una banda curva que ocupa justo su
     arco de bloqueo, para ver dónde cubre.
     No bloquea la Onda Sonora, el Aura Eléctrica, el terreno, el autodaño ni los efectos
     ya aplicados (esos ataques no consultan al escudo).
     Pasiva: mientras sea la herramienta del personaje y no esté roto (enfundado o no),
-    sube sus escudos físico y mágico un 15 % (nivel 1) -> 30 % (nivel 5).
+    sube sus escudos físico y mágico un 15 % (nivel 1) -> 30 % (nivel máximo).
     """
     def __init__(self):
         super().__init__(
             nombre="Escudo",
-            cadencia_base=0.0, cadencia_por_nivel=0.0, puntos_empuje=ESCUDO_EMPUJE_BLOQUEO,  # empuje al atacante al bloquear
+            puntos_empuje=ESCUDO_EMPUJE_BLOQUEO,  # empuje al atacante al bloquear
             tecla=pygame.K_1,
             tecla_str="1",
-            mult_dano_base=0.0, mult_dano_por_nivel=0.0,         # No inflige daño
-            debuff_base=0.40, debuff_reduccion_por_nivel=0.06,   # -34% a -10% de velocidad
-            durabilidad_base=50, durabilidad_por_nivel=50,       # 100 a 300 de durabilidad
+            dano=(0.0, 0.0), debuff=(0.34, 0.10), durabilidad=(100, 300), cadencia=(0.0, 0.0),   # no golpea
             inclinacion=0.0,
             factor_largo=2.64,   # mismo largo que el Mandoble
             factor_ancho=1.45,   # un poco más ancho que el Mandoble
@@ -512,9 +514,8 @@ class Escudo(HerramientaBase):
 
     def _aplicar_nivel(self, reparar=False):
         super()._aplicar_nivel(reparar)
-        t = (self.nivel - 1) / (self.nivel_max - 1)
-        self.reduccion_desgaste = round(ESCUDO_REDUCCION_NV1 + (ESCUDO_REDUCCION_NV_MAX - ESCUDO_REDUCCION_NV1) * t, 4)
-        self.bonus_escudos = round(ESCUDO_BONUS_NV1 + (ESCUDO_BONUS_NV_MAX - ESCUDO_BONUS_NV1) * t, 4)
+        self.reduccion_desgaste = round(self._segun_nivel(ESCUDO_REDUCCION), 4)
+        self.bonus_escudos = round(self._segun_nivel(ESCUDO_BONUS), 4)
 
     def calcular_dano(self, jugador):
         return 0.0  # El escudo protege, no golpea
@@ -649,21 +650,19 @@ class Arco(HerramientaBase):
     TRAMOS_CARGA = {1: (100, 0.20), 2: (150, 0.40), 3: (200, 0.60), 4: (250, 0.80), 5: (300, 1.00)}
     CARGA_MAX = 5.0
     RALENTIZACION_CARGA = 0.10
-    DURABILIDAD_POR_NIVEL = (100, 110, 120, 130, 150)
-    CAPACIDAD_CARCAJ = (10, 15, 20, 25, 30)     # flechas maximas por nivel
-    COSTO_LOTE_FLECHAS = (10, 15, 20, 25, 30)   # energia por cada lote de 10 flechas, por nivel
+    CAPACIDAD_CARCAJ = (10, 30)     # flechas maximas (nivel 1 y nivel maximo)
+    COSTO_LOTE_FLECHAS = (10, 30)   # energia por cada lote de 10 flechas
     FLECHAS_POR_LOTE = 10
 
     def __init__(self):
         self.flechas = 0   # se llena al final; _aplicar_nivel lo ajusta a la capacidad
         super().__init__(
             nombre="Arco",
-            cadencia_base=0.0, cadencia_por_nivel=0.0, puntos_empuje=25,   # no golpea cuerpo a cuerpo
+            puntos_empuje=25,
             tecla=pygame.K_1,
             tecla_str="1",
-            mult_dano_base=3.75, mult_dano_por_nivel=1.25,      # Daño = Fuerza x (5.0 a 10.0)
-            debuff_base=0.18, debuff_reduccion_por_nivel=0.03,  # -15% a -3% de velocidad
-            durabilidad_base=0, durabilidad_por_nivel=0,        # usa DURABILIDAD_POR_NIVEL
+            dano=(5.0, 10.0), debuff=(0.15, 0.03), durabilidad=(100, 150),
+            cadencia=(0.0, 0.0),   # no golpea cuerpo a cuerpo
             inclinacion=0.0,
             factor_largo=1.0,
         )
@@ -675,12 +674,9 @@ class Arco(HerramientaBase):
         self.color_filo = (120, 230, 255)       # flecha de energia
 
     def _aplicar_nivel(self, reparar=False):
-        super()._aplicar_nivel(reparar=False)
-        self.durabilidad_max = self.DURABILIDAD_POR_NIVEL[self.nivel - 1]
-        if reparar:
-            self.durabilidad = self.durabilidad_max
-        self.capacidad_carcaj = self.CAPACIDAD_CARCAJ[self.nivel - 1]
-        self.costo_flechas = self.COSTO_LOTE_FLECHAS[self.nivel - 1]
+        super()._aplicar_nivel(reparar)
+        self.capacidad_carcaj = round(self._segun_nivel(self.CAPACIDAD_CARCAJ))
+        self.costo_flechas = round(self._segun_nivel(self.COSTO_LOTE_FLECHAS))
         self.flechas = min(self.flechas, self.capacidad_carcaj)
 
     def _romper(self):
@@ -793,6 +789,8 @@ HERRAMIENTAS_DISPONIBLES = {
     "Escudo": Escudo,
     "Arco": Arco,
 }
+# Las que se pueden elegir al crear el personaje (las demas solo salen en el Gacha)
+HERRAMIENTAS_INICIALES = [n for n, cls in HERRAMIENTAS_DISPONIBLES.items() if cls.rareza == COMUN]
 
 def crear_herramienta(nombre):
     cls = HERRAMIENTAS_DISPONIBLES.get(nombre)

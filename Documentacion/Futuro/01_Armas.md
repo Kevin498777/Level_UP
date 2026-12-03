@@ -117,3 +117,15 @@ Daño 10 → 30 · velocidad 0 % → +30 % · durabilidad 500 → 999 · flechas
 | Mazo (¿Martillo de guerra?) | Goblin General | C |
 | Hacha de batalla | Ogro General | E |
 | Dagas del tirano | Demonios de rango superior | F |
+
+---
+
+## Decisiones del 03/12/2026 (mandan sobre lo de arriba)
+
+- **Fase A hecha:** las 6 armas actuales ya usan este sistema. En la creación solo se eligen comunes.
+- **Gacha:** rareza 60/30/9/1 y la legendaria siempre al 1 % de las armas.
+- **Martillo:** golpea de frente y además suelta una onda con un pequeño empuje. **Lanza:** el doble de alcance que el Mandoble, en estocada.
+- **Báculo y Orbes:** no golpean; el número es un extra (×0.1 = +10 % de daño mágico) solo con el arma en la mano. Pierden 1 de durabilidad por cada habilidad de daño mágico. El Orbe mágico llega a nivel 5.
+- **Hacha:** gira al mantener [Espacio], con un límite de aceleración. **Ballesta y Juicio divino:** mínimo 0.4 s entre disparos; las flechas de la Ballesta cuestan energía.
+- **Juicio divino:** la marca sale al recibir el daño y las flechas empiezan a los 10 s.
+- **Darkness:** se cambia de modo con [Q] o el botón "Modo". La corrupción se guarda en el arma. Al vencer al demonio se suma la mitad de sus estadísticas (quedas con el doble).

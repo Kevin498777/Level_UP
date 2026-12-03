@@ -20,12 +20,14 @@ TECLAS_HUECOS = ((pygame.K_2, "2"), (pygame.K_3, "3"), (pygame.K_4, "4"))
 # Experiencia (Documentacion/sistema_xp.md). XP_POR_NIVEL[n - 1] = XP para pasar del nivel n
 # al n + 1. Niveles 1-20: 1048 XP (unas 2 horas de caza). Niveles 20-40 (tras el nivel 20 se
 # habilita el Gacha mejorado): 8410 XP mas, pensados para los enemigos futuros que daran mas XP.
-NIVEL_MAXIMO = 40
+# Niveles 40-50: 9630 XP mas (19 088 en total).
+NIVEL_MAXIMO = 50
 XP_POR_NIVEL = (1, 2, 4, 8, 12, 16, 20, 25, 30, 40, 50, 60, 70, 80, 95, 110, 125, 140, 160,   # 1 -> 20
                 180, 200, 220, 240, 260, 285, 310, 335, 360, 390,                             # 20 -> 30
-                420, 450, 480, 510, 540, 575, 610, 645, 680, 720)                             # 30 -> 40
-PUNTOS_MEJORA_POR_NIVEL = 4
-PUNTOS_MEJORA_INICIALES = 4     # puntos con los que empieza el personaje (y al reaparecer)
+                420, 450, 480, 510, 540, 575, 610, 645, 680, 720,                             # 30 -> 40
+                760, 800, 845, 890, 935, 980, 1030, 1080, 1130, 1180)                         # 40 -> 50
+PUNTOS_MEJORA_POR_NIVEL = 5
+PUNTOS_MEJORA_INICIALES = 5     # puntos con los que empieza el personaje (y al reaparecer)
 MONEDAS_POR_NIVEL = 20           # monedas que da cada subida de nivel
 
 # Silueta del personaje invisible (Paso 0): transparencias 0-255 de relleno, contorno y ojos
@@ -170,6 +172,8 @@ class Personaje:
         self.transparencia = 0.0         # anillo fantasma: solo visual (0.10 -> 0.50)
         self.bono_agua = 0.0             # anillo de velocidad acuática: +% en agua y sin daño en la profunda
         self.concentracion = None        # anillo de concentración marina: (x en agua, x en la profunda)
+        self.bono_monedas = 0.0          # anillo del ladron: +% de monedas de la caza y los cofres
+        self._resto_monedas = 0.0        # fraccion de moneda pendiente del anillo del ladron
         self.bono_noche = 0.0            # anillo caballero de la noche: +% de velocidad de noche
         self.es_noche = False            # la pone el mundo cada fotograma (ciclo de día y noche)
         self.dano_sobrecarga = 0.0       # anillo de sobrecarga: daño de la onda (0 = sin anillo)
@@ -329,6 +333,7 @@ class Personaje:
         self.bono_agua = b.get("agua_pct", 0.0)
         self.concentracion = b.get("concentracion")
         self.bono_noche = b.get("noche_pct", 0.0)
+        self.bono_monedas = b.get("monedas_pct", 0.0)
         self.dano_sobrecarga = b.get("sobrecarga", 0.0)
         self.retirada = b.get("retirada")
         self.furia = b.get("furia")
@@ -890,6 +895,23 @@ class Personaje:
             return False
         self.puntos_mejora -= 1
         return True
+
+    def mejorar_herramienta(self):
+        """Gasta los puntos del arma equipada (segun su rareza) para subirla un nivel o repararla."""
+        arma = self.herramienta
+        if arma is None or self.puntos_mejora < arma.costo_mejora or not arma.subir_nivel():
+            return False
+        self.puntos_mejora -= arma.costo_mejora
+        return True
+
+    def ganar_monedas(self, cantidad):
+        """Monedas de la caza y los cofres, con el extra del anillo del ladron (la fraccion que
+        sobra se guarda para la siguiente). Devuelve las que recibe."""
+        total = cantidad * (1.0 + self.bono_monedas) + self._resto_monedas
+        enteras = int(total + 1e-9)
+        self._resto_monedas = max(0.0, total - enteras)
+        self.monedas += enteras
+        return enteras
 
     def subir_nivel(self):
         """Sube un nivel (hasta NIVEL_MAXIMO): +PUNTOS_MEJORA_POR_NIVEL puntos de mejora y +20 monedas. Tambien la usa [L]."""

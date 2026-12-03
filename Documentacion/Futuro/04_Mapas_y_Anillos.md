@@ -19,3 +19,17 @@ El mapa principal (17 700 px) tiene 4 puertas pegadas al borde, aún inactivas (
 
 ## Anillos
 - **Anillo Sol y Luna** — solo el nombre; falta el diseño (usar la *Plantilla de anillo* de `Documentacion/Plantilla_Habilidad`).
+
+---
+
+## Decisiones del 03/12/2026 (mandan sobre lo de arriba)
+
+- **Bocetos:** `D:\Proyectos_Personales\Bosetos de mapas`. Humano, Semihumano y Enano de 10 000 × 10 000 px; Élfico de 20 000 × 10 000.
+- **Humano:** castillo arriba, fuente en el centro, coliseo abajo a la izquierda y mercado abajo a la derecha.
+- **Élfico:** los 3 círculos del bosque oscuro son zonas de goblins y el óvalo de la nieve, de osos blancos.
+- **Semihumano:** se entra por la izquierda; el borde derecho queda cerrado.
+- **Enano:** la aldea está dentro de una cueva con antorchas; arriba hay un dragón ambiental al que no se puede llegar.
+- **Habitantes:** hablan con [E], no atacan y no se pueden matar. La fauna de cada mapa está en la duda 31 de la hoja de ruta.
+- **Pausa:** el mapa que dejas se pausa, salvo el día y la noche y los 10 minutos de tu tumba. Al morir reapareces en el mapa principal.
+- **Anillo Sol y Luna:** diseño en la hoja de ruta; el cambio de hora dura 60 s y recarga en 300 s; 0.05 %, solo desde el nivel 50.
+- **Anillo del ladrón:** hecho (03/12/2026).

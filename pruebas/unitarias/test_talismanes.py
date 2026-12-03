@@ -26,11 +26,11 @@ def subir(j, a, n):
 # --- rarezas y niveles maximos
 C, E, P, L = TL.COMUN, TL.ESPECIAL, TL.EPICO, TL.LEGENDARIO
 esperado = dict(viento=C, fuerza=C, energia=C, sombra_conejo=C, regen_vital=C, brujula=C, fantasma=C, caballero=C,
-                def_magica=E, def_fisica=E, mapa=E, potenciador=E, acuatica=E, concentracion=E, retirada=E,
+                def_magica=E, def_fisica=E, mapa=E, potenciador=E, acuatica=E, concentracion=E, retirada=E, ladron=E,
                 vida=P, sombra_lobo=P, recarga=P, sobrecarga=P, invocador=P,
                 cadencia=L, regeneracion=L, sacrificio=L, furia=L)
 check({a: d["rareza"] for a, d in TL.ANILLOS.items()} == esperado,
-      "rarezas: 8 comunes, 7 especiales, 5 epicos (vida, sombra lobo, recarga, sobrecarga, invocador), 4 legendarios (cadencia, regeneracion, sacrificio, furia)")
+      "rarezas: 8 comunes, 8 especiales, 5 epicos (vida, sombra lobo, recarga, sobrecarga, invocador), 4 legendarios (cadencia, regeneracion, sacrificio, furia)")
 check(TL.NIVEL_MAX_RAREZA == {C: 10, E: 7, P: 5, L: 3}
       and all(d["nivel_max"] == TL.NIVEL_MAX_RAREZA[d["rareza"]] for d in TL.ANILLOS.values()),
       "nivel maximo fijo por rareza (02/12): comun 10, especial 7, epico 5, legendario 3")

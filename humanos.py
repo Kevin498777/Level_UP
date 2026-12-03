@@ -36,7 +36,7 @@ HABILIDADES_HUMANOS = H.HABILIDADES_NPC
 
 def crear_humano(indice, punto, rng):
     """Un humano de nivel 1 con un arma y 3 habilidades al azar (ninguna de las Artes de las Sombras)."""
-    arma = T.crear_herramienta(rng.choice(sorted(T.HERRAMIENTAS_DISPONIBLES)))
+    arma = T.crear_herramienta(rng.choice(sorted(T.HERRAMIENTAS_INICIALES)))
     nombres = rng.sample(HABILIDADES_HUMANOS, 3)
     habs = [H.crear_habilidad(n) for n in nombres]
     for h, (tecla, texto) in zip(habs, TECLAS):

@@ -77,7 +77,7 @@ def falso(*a, **k):
         check(j.posicion == st["pos_muerto"] and j.nivel == st["nv_antes"], "muerto: el mundo y el jugador quedan congelados (clics y teclas ignorados)")
         ev.append(tecla(pygame.K_r))
     if f == 42:
-        check(j.nivel == 1 and j.xp == 0 and j.puntos_mejora == 4, "reaparece a nivel 1, XP 0 y 4 puntos")
+        check(j.nivel == 1 and j.xp == 0 and j.puntos_mejora == 5, "reaparece a nivel 1, XP 0 y 5 puntos")
         check(j.monedas == 0, "al morir se pierden todas las monedas")
         check(j.vida == j.vida_max and j.energia == j.energia_max, "vida y energia llenas")
         check((j.posicion - mundo.CENTRO_MUNDO).length() < 40, "reaparece en el centro (spawn)")

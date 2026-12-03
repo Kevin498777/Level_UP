@@ -47,7 +47,7 @@ check(j.monedas == TOPE_MON, "en el nivel %d ya no se ganan monedas por nivel" %
 print("--- 2. Monedas de nivel -> Gacha")
 j = nuevo(); j.ganar_xp(1 + 2)          # nivel 3 -> 40 monedas
 check(j.monedas == 40, "llegar a nivel 3 da 40 monedas")
-r = G.tirar(j, Rng([0.10], "Arco"))      # 0.10 -> herramienta
+r = G.tirar(j, Rng([0.10, 0.10], "Arco"))      # herramienta, comun
 quedan = 40 - G.COSTO_TIRADA
 check(r["categoria"] == "herramienta" and j.tiene_herramienta("Arco") and j.monedas == quedan, "con las monedas de nivel se paga una tirada (sale Arco, quedan %d)" % quedan)
 j.monedas = G.COSTO_TIRADA - 1

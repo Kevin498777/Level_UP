@@ -144,6 +144,8 @@ INVOCADOR_TELARANAS = (3, 5)           # telarañas a la vez (sustituye a las 3)
 INVOCADOR_RADIO_TELARANA = 1.25        # la telaraña es un 25 % más grande
 INVOCADOR_INMOVILIZACION = (1.0, 5.0)  # s extra de inmovilización
 INVOCADOR_DANO_TELARANA = (0.5, 4.0)   # daño/s extra de la telaraña (solo si ya hace daño: Sombra Araña nv20)
+LADRON_NIVEL_MAX = NIVEL_MAX_RAREZA[ESPECIAL]
+LADRON_MONEDAS = (0.10, 0.40)          # +% a las monedas de la caza y los cofres
 REGEN_VIDA_POR_NIVEL = 0.3             # legendario: vida por segundo por nivel
 REGEN_VIDA_INTERVALO = 1.0             # se aplica cada segundo
 
@@ -246,6 +248,7 @@ def _efecto_furia(n):
 
 
 def _efecto_invocador(n): return {"invocador": n}
+def _efecto_ladron(n): return {"monedas_pct": _lineal(LADRON_MONEDAS, n, LADRON_NIVEL_MAX, 4)}
 
 
 def stats_invocador(n):
@@ -355,6 +358,11 @@ def _txt_furia(n):
             f"+{_pct(FURIA_ESCALA_ARMA - 1)} más grande")
 
 
+def _txt_ladron(n):
+    return (f"Lo ajeno siempre encuentra tu bolsillo: +{_pct(_efecto_ladron(n)['monedas_pct'])} de monedas "
+            f"de la caza y los cofres")
+
+
 def _txt_invocador(n):
     s = stats_invocador(n)
     return (f"Mejora tus invocaciones: lobos +{s['lobos_extra']} (+{s['lobo_vida']} vida, +{s['lobo_dano']} daño, "
@@ -427,6 +435,9 @@ ANILLOS = {
     "invocador":  dict(nombre="Anillo invocador maestro", rareza=EPICO, colores=(VERDE, OSCURO, PLATEADO),
                        nivel_max=INVOCADOR_NIVEL_MAX, efecto=_efecto_invocador, texto=_txt_invocador,
                        durabilidad=durabilidad_max_invocador),
+    # Anillo del 03/12/2026
+    "ladron":     dict(nombre="Anillo del ladrón", rareza=ESPECIAL, colores=(DORADO,), nivel_max=LADRON_NIVEL_MAX,
+                       efecto=_efecto_ladron, texto=_txt_ladron),
 }
 
 

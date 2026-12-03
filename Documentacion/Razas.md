@@ -62,7 +62,7 @@ como humano.** Cualquier personaje golpeado se defiende de su agresor.
 
 - **6**, con las estadísticas iniciales del jugador: vida 30, fuerza 2, velocidad 1,
   energía 100 y escudos 0.
-- **Cualquier arma** y 3 habilidades al azar.
+- **Cualquier arma común** (desde el 03/12/2026 sin Dagas, que son especiales) y 3 habilidades al azar.
 - **No odian a nadie:** solo se defienden.
 - **Matar a un humano** suma **+10 de "asesino"**, una estadística oculta que se conserva al
   morir. Con 100 o más, los guardianes te cierran el paso a la puerta norte.

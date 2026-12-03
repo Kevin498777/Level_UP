@@ -34,10 +34,10 @@ Di dinero · CM cantidad en el mapa · R reaparición · EM/EF escudo mágico/f�
 | 12 | Espíritus elementales | B | **Sin diseñar** | E | — |
 | 15 | Ogro General | B | Nuevo | E | Hacha de batalla (fase D) |
 | 15 | Minotauros | B | Nuevo | E | Modo Taurus |
-| 20 | Demonios de rango bajo | A | Nuevo | F | Palabras Malditas |
-| 20 | Dragones | A | Nuevo (sin habilidades) | F | — |
-| 20 | Golems del infinito | A | Nuevo (sin habilidades) | F | — |
-| 30 | Demonios de rango superior | S | Nuevo | F | Dagas del tirano (D), Palabras Malditas, Espectro, Corrosión, "Maldad" |
+| 30 | Demonios de rango bajo | A | Nuevo | F | Palabras Malditas |
+| 30 | Dragones | A | Nuevo (sin habilidades) | F | — |
+| 30 | Golems del infinito | A | Nuevo (sin habilidades) | F | — |
+| 35 | Demonios de rango superior | S | Nuevo | F | Dagas del tirano (D), Palabras Malditas, Espectro, Corrosión, "Maldad" |
 | 30 | Bestia Mítica | S | **Sin diseñar** | F | — |
 
 ---
@@ -140,19 +140,36 @@ Tiene un lobo normal de mascota. Primero atacan los ogros normales; si muere alg
 
 ---
 
-## Fase F — nivel 20 a 30
+## Fase F — nivel 30 a 35
 
-**Demonios de rango bajo** (nv20) — |500 HP|D=50(M)|V=100|XP=100|Di=60|CM=1|E=30|DF=70/DM=70|
+**Demonios de rango bajo** (nv30) — |500 HP|D=50(M)|V=100|XP=100|Di=60|CM=1|E=30|DF=70/DM=70|
 Activa: Palabras Malditas al máximo. Pasiva: regeneración 1 de vida por segundo.
 
-**Dragones** (nv20) — |700 HP|D=70(M)|V=120|XP=150|Di=100|CM=1|E=40|DF=100/DM=100|
+**Dragones** (nv30) — |700 HP|D=70(M)|V=120|XP=150|Di=100|CM=1|E=40|DF=100/DM=100|
 Activas y pasivas: *sin definir.*
 
-**Golems del infinito** (nv20) — |500 HP|D=50(M)|V=50|XP=100|Di=60|CM=1|E=20|DF=500/DM=500|
+**Golems del infinito** (nv30) — |500 HP|D=50(M)|V=50|XP=100|Di=60|CM=1|E=20|DF=500/DM=500|
 Activas y pasivas: *sin definir.*
 
-**Demonios de rango superior** (nv30) — usan Dagas del tirano. |1000 HP|D=100(M)|V=150|XP=200|Di=150|CM=1|E=30|DF=100/DM=100|
+**Demonios de rango superior** (nv35) — usan Dagas del tirano. |1000 HP|D=100(M)|V=150|XP=200|Di=150|CM=1|E=30|DF=100/DM=100|
 - Activas: Palabras Malditas al máximo **sin debuff de vida**, Espectro al máximo, **Maldad** (*sin definir*).
 - Pasivas: regenera 10 de vida/s; regenera 1 de defensa física y mágica por segundo; Corrosión en sus disparos cada 5 s (no acumulable).
 
 **Bestia Mítica** (nv30) — *sin diseñar.*
+
+---
+
+## Decisiones del 03/12/2026 (mandan sobre lo de arriba)
+
+Los diseños de **Espíritus elementales, Golems, Dragones y "Maldad"** están en `00_Hoja_de_Ruta.md` (Ideas sin diseñar). La Bestia Mítica queda descartada por ahora.
+
+- **Aparición:** cuenta el nivel más alto alcanzado en la partida; al morir el mundo no retrocede.
+- **Las habilidades de los enemigos no destruyen** rocas, árboles ni lagos.
+- **Goblins:** normal con Espada Ligera, General con Martillo de guerra; 5 cabañas, en cualquier bosque. La Carga de Fuego del mágico empieza en nivel 5 y sube con el jugador hasta el 20.
+- **Armadillo:** 20 en el mapa. **Oso blanco:** 1 en el mapa principal (sustituye a un oso al azar) y 10 en el élfico.
+- **Ogros:** grupos de 3; desde el nivel 15 el tercero es el General. **Tigre blanco:** clones de 10 s, cada 20 s.
+- **Zonas:** Ogros y Tigres en bosques; Minotauros, Golems y Dragones cerca de la Gran Montaña Antigua; Demonios en cualquier sitio. Ninguno a menos de 3000 px de la casa.
+- **Espíritus:** 1 de cada tipo en el mapa principal, desde el nivel 12.
+- **Golem:** el Juicio terrenal hace 300 físico y 400 mágico, y cae donde está el golem. **Dragón:** 1.5 s de aviso antes del Cataclismo.
+- **Maldad:** se recupera un 1 % cada 2 s fuera del radio; el tótem salva de la muerte instantánea.
+- **Demonios:** ninguno usa la palabra "Muere"; el de rango bajo paga vida por las demás y el superior no. El superior hace daño mágico.

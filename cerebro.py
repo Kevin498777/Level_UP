@@ -66,6 +66,7 @@ XP_ESPERADA_POR_NIVEL = 0.04
 # borde de la presa. Medido con las hitboxes del golpe (01/12/2026: Ligera 31, Larga 41, Mandoble
 # 53, Dagas 25) y con un margen del ~10 % porque la presa se mueve. Antes eran 55/70/85/40: los bots
 # golpeaban al aire desde demasiado lejos y casi nunca acertaban.
+PUNTOS_ARMA_POR_ELECCION = 2    # puntos que gasta en el arma cada vez que la elige (2 niveles si es comun)
 ALCANCE_ARMA = {"Espada Ligera": 28, "Espada Larga": 37, "Mandoble": 48, "Dagas Simples": 22, "Escudo": 30}
 DISTANCIA_ARCO = 220            # px a los que el Arco se pone a disparar
 CARGA_ARCO = (2.0, 3.5)         # s que tensa el arco (mas carga = mas alcance y dano)
@@ -513,8 +514,9 @@ class CerebroBot:
                     if h.subir_nivel():
                         c.puntos_mejora -= costo
             elif destino == "arma":
-                if c.herramienta and c.puntos_mejora >= 2 and c.herramienta.subir_nivel():
-                    c.puntos_mejora -= 2
+                gastado = 0
+                while gastado < PUNTOS_ARMA_POR_ELECCION and c.mejorar_herramienta():
+                    gastado += c.herramienta.costo_mejora
             else:
                 c.subir_stat(destino)
         if c.nivel >= NIVEL_POTENCIADA and not self.potenciada_elegida:

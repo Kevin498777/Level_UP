@@ -8,11 +8,11 @@
 
 ## 1. Niveles
 
-- Nivel máximo del personaje: **40** (hasta el 24/11/2026 era 20). Al llegar al **nivel 20** se habilita el **Gacha mejorado** con las habilidades potenciadas (ver `Gacha_Talismanes.md`).
-- Cada nivel da **4 puntos de mejora** (3 hasta el 24/11/2026; se empieza con 4, así que hay 80 al nivel 20 y **160 al nivel 40**) (ver la sección 7 de `Level_UP_Especificaciones.md`) y **+20 monedas** (380 hasta el nivel 20 y 780 hasta el 40; [L] también las da).
+- Nivel máximo del personaje: **50** (desde el 03/12/2026; antes 40). Al llegar al **nivel 20** se habilita el **Gacha mejorado** con las habilidades potenciadas (ver `Gacha_Talismanes.md`).
+- Cada nivel da **5 puntos de mejora** (4 hasta el 03/12/2026; se empieza con 5, así que hay 100 al nivel 20 y **250 al nivel 50**) (ver la sección 7 de `Level_UP_Especificaciones.md`) y **+20 monedas** (380 hasta el nivel 20 y 980 hasta el 50; [L] también las da).
 - Al subir, la experiencia **vuelve a 0 más lo que sobró**: si te faltaba 1 XP y ganas 4, subes y empiezas el siguiente nivel con 3. Con mucha XP de golpe se pueden subir varios niveles.
-- En el nivel 40 la experiencia ya no se acumula y la barra muestra **MÁX**.
-- La tecla de prueba **[L]** sigue subiendo un nivel (también se detiene en el 40).
+- En el nivel 50 la experiencia ya no se acumula y la barra muestra **MÁX**.
+- La tecla de prueba **[L]** sigue subiendo un nivel (también se detiene en el 50).
 
 | Salto | XP | Salto | XP | Salto | XP |
 |---|---|---|---|---|---|
@@ -41,6 +41,16 @@ El salto sigue creciendo de forma suave: **+20 por nivel** hasta el 25, **+25** 
 | 28 → 29 | 360 | 3438 | 38 → 39 | 680 | 8738 |
 | 29 → 30 | 390 | 3828 | 39 → 40 | 720 | **9458** |
 | **Total 20 → 30** | **2780** | | **Total 30 → 40** | **5630** | |
+
+### Niveles 40 → 50 (desde el 03/12/2026)
+
+| Salto | XP | XP acumulada | Salto | XP | XP acumulada |
+|---|---|---|---|---|---|
+| 40 → 41 | 760 | 10218 | 45 → 46 | 980 | 14668 |
+| 41 → 42 | 800 | 11018 | 46 → 47 | 1030 | 15698 |
+| 42 → 43 | 845 | 11863 | 47 → 48 | 1080 | 16778 |
+| 43 → 44 | 890 | 12753 | 48 → 49 | 1130 | 17908 |
+| 44 → 45 | 935 | 13688 | 49 → 50 | 1180 | **19088** |
 
 **Ritmo esperado (simulación del 24/11/2026, 3000 partidas, solo con la fauna actual):** a partir del nivel 10 el bot gana unas **14.5 XP por minuto** y ese ritmo ya no sube, porque no hay animales que den más XP. Con eso:
 
@@ -109,7 +119,7 @@ Para que el mundo no se agote, los animales vuelven sin pasar nunca el máximo d
 - Si tu vida llega a **0**, el mundo se congela detrás de un aviso **"HAS MUERTO"** con dos opciones:
   - **Reaparecer [R]** (o Enter): vuelves al **centro del mapa** desde cero.
   - **Volver al menú principal [M]**: regresa a la pantalla de creación.
-- **Al reaparecer se reinicia:** nivel 1, XP 0, **pierdes todas las monedas**, 4 puntos de mejora (y las habilidades potenciadas), estadísticas iniciales, arma y habilidades a nivel 1 (en las mismas teclas), vida y energía llenas. Tus **sombras desaparecen** y los animales que te perseguían te olvidan.
+- **Al reaparecer se reinicia:** nivel 1, XP 0, **pierdes todas las monedas**, 5 puntos de mejora (y las habilidades potenciadas), estadísticas iniciales, arma y habilidades a nivel 1 (en las mismas teclas), vida y energía llenas. Tus **sombras desaparecen** y los animales que te perseguían te olvidan.
 - **El mundo sigue igual:** los animales muertos siguen muertos y lo que se regeneró sigue ahí. Solo se genera un mundo nuevo al **crear otra partida** con un personaje nuevo.
 - **Tumba (desde el 25/11/2026).** Si mueres **sin Tótem**, donde caíste queda una **tumba** (lápida gris sólida) que guarda **todo** tu personaje durante **10 minutos** de juego (el tiempo corre también con la pantalla de muerte o el inventario abiertos). Si vuelves y la rompes con **3 golpes directos tuyos** (arma, flechas, proyectiles, cuchillas, ondas o explosiones; **cada golpe cuenta 1**, sin importar el daño) recuperas **exactamente** lo que tenías al morir: nivel, XP, puntos y estadísticas, arma y habilidades con sus niveles y potenciadas, colección, monedas y talismanes equipados. **Se descarta lo de la vida nueva** (nivel, monedas y objetos conseguidos desde que reapareciste) para que no se pueda abusar. Te quedas donde estás, con la vida, la energía y los escudos llenos y sin efectos. **No cuentan** los daños por segundo (quemadura, veneno, aura, suelo en llamas), tus invocaciones ni la fauna; el combustible de Desmantelar no se pega a ella. Si **mueres otra vez antes de recogerla**, la tumba vieja **desaparece** y la nueva guarda la vida que llevabas (desde cero). Una **flecha en el borde** de la pantalla apunta a la tumba con la distancia y el tiempo que queda; sobre la lápida se ven los golpes que faltan y **parpadea en el último minuto**. Morir con Tótem no cambia: no hay tumba.
 

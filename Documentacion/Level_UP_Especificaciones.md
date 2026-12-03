@@ -10,7 +10,7 @@
 
 Level_UP es un juego 2D de vista cenital en el que controlas a un personaje dentro de un mundo cuadrado. El personaje se mueve haciendo clic, explora el mapa, se enfrenta a terrenos con efectos (agua, lagos peligrosos), se esconde en la vegetación y mejora sus estadísticas, su arma y sus habilidades subiendo de nivel.
 
-Actualmente el juego cuenta con la generación completa del mundo, el sistema de movimiento y cámara, un sistema de progresión por niveles con puntos de mejora, seis armas (cinco cuerpo a cuerpo y un **Arco** a distancia) y quince habilidades, además de una interfaz con paneles de información a ambos lados de la pantalla. El **combate con armas** ya funciona: con **[Espacio]** el personaje golpea según la **cadencia** de su arma (con el Arco, mantener carga y soltar dispara una flecha). En el centro del mapa hay un **maniquí de pruebas** (versión beta de enemigo): lleva una espada, **ataca** al personaje y a sus invocaciones, y **recibe el daño de todas las habilidades con daño**, del arma y de los efectos (desangrado, quemadura, inmovilización). Además, el mundo tiene **fauna** (ver 10.2): animales ambientales, pasivos que huyen, neutrales que reaccionan si los provocas y **hostiles que te cazan** (lobos en manada, osos y cocodrilos), que son los primeros enemigos reales con IA propia. Cazar animales da **experiencia** para subir de nivel (hasta el **40**; en el 20 se habilita el Gacha mejorado) y, si mueres, **reapareces desde el nivel 1** en el mismo mundo (ver 7 y 7.1). El sistema de **puntos de empuje** (retroceso al dar o recibir daño) está activo.
+Actualmente el juego cuenta con la generación completa del mundo, el sistema de movimiento y cámara, un sistema de progresión por niveles con puntos de mejora, seis armas (cinco cuerpo a cuerpo y un **Arco** a distancia) y quince habilidades, además de una interfaz con paneles de información a ambos lados de la pantalla. El **combate con armas** ya funciona: con **[Espacio]** el personaje golpea según la **cadencia** de su arma (con el Arco, mantener carga y soltar dispara una flecha). En el centro del mapa hay un **maniquí de pruebas** (versión beta de enemigo): lleva una espada, **ataca** al personaje y a sus invocaciones, y **recibe el daño de todas las habilidades con daño**, del arma y de los efectos (desangrado, quemadura, inmovilización). Además, el mundo tiene **fauna** (ver 10.2): animales ambientales, pasivos que huyen, neutrales que reaccionan si los provocas y **hostiles que te cazan** (lobos en manada, osos y cocodrilos), que son los primeros enemigos reales con IA propia. Cazar animales da **experiencia** para subir de nivel (hasta el **50**; en el 20 se habilita el Gacha mejorado) y, si mueres, **reapareces desde el nivel 1** en el mismo mundo (ver 7 y 7.1). El sistema de **puntos de empuje** (retroceso al dar o recibir daño) está activo.
 
 ---
 
@@ -163,10 +163,10 @@ Con el **clic derecho sobre un enemigo** (sin mantener la tecla de una invocaci�
 
 ## 7. Progresión y puntos de mejora
 
-El personaje empieza con **4 puntos de mejora** y gana **4 por cada nivel** (además de **+20 monedas** por nivel). Son un **recurso compartido** para mejorar estadísticas, arma o habilidades con los botones **[+]** verdes.
+El personaje empieza con **5 puntos de mejora** y gana **5 por cada nivel** (además de **+20 monedas** por nivel). Son un **recurso compartido** para mejorar estadísticas, arma o habilidades con los botones **[+]** verdes.
 
-- **Coste:** una estadística cuesta **1 punto**, una habilidad **1 punto** y el arma **2 puntos** por nivel.
-- **Subir de nivel:** con **experiencia (XP)** al cazar animales (tú o tus sombras). Nivel máximo **40**: llegar al 20 cuesta **1048 XP** (unas **2 horas** de juego) y del 20 al 40 otras **8410 XP**, pensadas para enemigos futuros que darán más XP. En el **nivel 20** se habilita el **Gacha mejorado** (habilidades potenciadas). Al subir, la XP vuelve a 0 más lo que sobró. La tecla de prueba **[L]** sigue subiendo un nivel. Tablas de XP por nivel y por animal en `sistema_xp.md`.
+- **Coste:** una estadística cuesta **1 punto**, una habilidad **1 punto** y el arma según su **calidad** (común 1, especial 2; ver 8).
+- **Subir de nivel:** con **experiencia (XP)** al cazar animales (tú o tus sombras). Nivel máximo **50**: llegar al 20 cuesta **1048 XP** (unas **2 horas** de juego) y del 20 al 40 otras **8410 XP** y del 40 al 50 otras **9630**, pensadas para enemigos futuros que darán más XP. En el **nivel 20** se habilita el **Gacha mejorado** (habilidades potenciadas). Al subir, la XP vuelve a 0 más lo que sobró. La tecla de prueba **[L]** sigue subiendo un nivel. Tablas de XP por nivel y por animal en `sistema_xp.md`.
 
 | Animal | XP | Monedas (probabilidad) |
 |---|---|---|
@@ -184,7 +184,7 @@ El personaje empieza con **4 puntos de mejora** y gana **4 por cada nivel** (ade
 
 ### 7.1 Muerte
 
-Si la vida llega a **0**, el mundo se congela tras un aviso **"HAS MUERTO"** con **Reaparecer [R]** y **Volver al menú principal [M]**. Al reaparecer vuelves al **centro** desde cero: nivel 1, XP 0, **sin monedas**, 4 puntos, estadísticas iniciales, arma y habilidades a nivel 1 (en las mismas teclas), vida y energía llenas; tus **sombras desaparecen**. El **mundo sigue igual** (solo se genera uno nuevo al crear otra partida).
+Si la vida llega a **0**, el mundo se congela tras un aviso **"HAS MUERTO"** con **Reaparecer [R]** y **Volver al menú principal [M]**. Al reaparecer vuelves al **centro** desde cero: nivel 1, XP 0, **sin monedas**, 5 puntos, estadísticas iniciales, arma y habilidades a nivel 1 (en las mismas teclas), vida y energía llenas; tus **sombras desaparecen**. El **mundo sigue igual** (solo se genera uno nuevo al crear otra partida).
 
 **Tumba (desde el 25/11/2026).** Si mueres **sin Tótem**, donde caíste queda una **tumba** (lápida gris sólida) que guarda **todo** tu personaje durante **10 minutos** de juego (el tiempo corre también con la pantalla de muerte o el inventario abiertos). Si vuelves y la rompes con **3 golpes directos tuyos** (arma, flechas, proyectiles, cuchillas, ondas o explosiones; **cada golpe cuenta 1**, sin importar el daño) recuperas **exactamente** lo que tenías al morir: nivel, XP, puntos y estadísticas, arma y habilidades con sus niveles y potenciadas, colección, monedas y talismanes equipados. **Se descarta lo de la vida nueva** (nivel, monedas y objetos conseguidos desde que reapareciste) para que no se pueda abusar. Te quedas donde estás, con la vida, la energía y los escudos llenos y sin efectos. **No cuentan** los daños por segundo (quemadura, veneno, aura, suelo en llamas), tus invocaciones ni la fauna; el combustible de Desmantelar no se pega a ella. Si **mueres otra vez antes de recogerla**, la tumba vieja **desaparece** y la nueva guarda la vida que llevabas (desde cero). Una **flecha en el borde** de la pantalla apunta a la tumba con la distancia y el tiempo que queda; sobre la lápida se ven los golpes que faltan y **parpadea en el último minuto**. Morir con Tótem no cambia: no hay tumba.
 
@@ -192,18 +192,20 @@ Si la vida llega a **0**, el mundo se congela tras un aviso **"HAS MUERTO"** con
 
 ## 8. Herramientas (armas)
 
-Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el Arco carga y dispara, ver 8.6). Desenfundada reduce la velocidad. Hay **seis** a elegir en la creación. Nivel máximo **5**; al alcanzarlo, la hoja toma un tono dorado.
+Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el Arco carga y dispara, ver 8.6). Desenfundada reduce la velocidad. Hay **seis**; en la creación se elige una de las cinco **comunes** y las Dagas Simples solo salen en el Gacha. Nivel máximo **10**; al alcanzarlo, la hoja toma un tono dorado.
+
+**Calidad de las armas** (las mismas rarezas que los anillos): **común** nivel 10 y 1 punto por nivel; **especial** nivel 10 y 2 puntos; **épica** nivel 5 y 3 puntos; **legendaria** nivel 3, solo sube repitiéndola en el Gacha. Épicas y legendarias aún no existen (ver `Futuro/01_Armas.md`).
 
 ### 8.1 Comparativa
 
 | Arma | Nivel | Daño (×Fuerza) | Debuff velocidad | Durabilidad | Cadencia (golpes/s) | Empuje |
 |---|---|---|---|---|---|---|
-| Espada Ligera | 1 → 5 | ×2.2 → ×3.0 | −17 % → −5 % | 220 → 300 | 1.475 → 1.775 | 8 |
-| Espada Larga | 1 → 5 | ×3.4 → ×5.0 | −34 % → −10 % | 190 → 230 | 1.06 → 1.30 | 12 |
-| Mandoble | 1 → 5 | ×6.6 → ×9.0 | −70 % → −30 % | 148 → 180 | 0.64 → 0.80 | 20 |
-| Dagas Simples | 1 → 5 | ×1.5 → ×2.5 | −20 % → **+10 % (buff)** | 150 → 400 (compartida) | 2.125 → 2.625 | 4 |
-| Escudo | 1 → 5 | — (bloquea, ver 8.2) | −34 % → −10 % | 100 → 300 | — | 40 (al bloquear) |
-| Arco | 1 → 5 | ×5.0 → ×10.0 (según la carga) | −15 % → −3 % | 100 → 150 | — (carga, ver 8.6) | 25 |
+| Espada Ligera | 1 → 10 | ×2.2 → ×3.0 | −17 % → −5 % | 220 → 300 | 1.475 → 1.775 | 8 |
+| Espada Larga | 1 → 10 | ×3.4 → ×5.0 | −34 % → −10 % | 190 → 230 | 1.06 → 1.30 | 12 |
+| Mandoble | 1 → 10 | ×6.6 → ×9.0 | −70 % → −30 % | 148 → 180 | 0.64 → 0.80 | 20 |
+| Dagas Simples (especial) | 1 → 10 | ×1.5 → ×2.5 | −20 % → **+10 % (buff)** | 150 → 400 (compartida) | 2.125 → 2.625 | 4 |
+| Escudo | 1 → 10 | — (bloquea, ver 8.2) | −34 % → −10 % | 100 → 300 | — | 40 (al bloquear) |
+| Arco | 1 → 10 | ×5.0 → ×10.0 (según la carga) | −15 % → −3 % | 100 → 150 | — (carga, ver 8.6) | 25 |
 
 > El daño se calcula sobre la **fuerza actual**, así que también se beneficia de Burst de Fuerza.
 
@@ -212,10 +214,10 @@ Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el
 - **Dagas Simples:** son **dos** hojas (una por flanco), más pequeñas; a **nivel máximo** su debuff se convierte en un **buff de +10 %** de velocidad. Las dos comparten la misma durabilidad.
 - **Escudo:** no inflige daño, **protege**.
   - **Bloqueo (desenfundado):** su hitbox es un **arco frontal de 120°** (60° a cada lado de hacia donde mira el portador) y el escudo **se dibuja como una banda curva que ocupa exactamente ese arco**, así se ve dónde bloquea. Lo que llega por ese arco se **bloquea entero**: golpes de arma, proyectiles y mordidas, físicos o mágicos, incluidos los ataques de la **fauna** (embestida del jabalí, mordidas de zorro, lobo y cocodrilo y zarpazo del oso, que entonces tampoco desangra ni resta el 30 % extra al escudo). El portador no recibe daño ni efectos (un ataque bloqueado no aplica efectos). Solo bloquea desenfundado, que es cuando aplica su debuff de velocidad. Con [H] se marca el arco sobre el dibujo.
-  - **Desgaste:** pierde de durabilidad el daño bloqueado **menos su reducción**: **20 %** a nivel 1 → **70 %** a nivel 5 (lineal). Ej.: a nivel 5, un golpe de 100 le quita 30 de durabilidad. Cada bloqueo **empuja al portador** 2 puntos.
+  - **Desgaste:** pierde de durabilidad el daño bloqueado **menos su reducción**: **20 %** a nivel 1 → **70 %** a nivel 10 (lineal). Ej.: a nivel 10, un golpe de 100 le quita 30 de durabilidad. Cada bloqueo **empuja al portador** 2 puntos.
   - **Empuje al bloquear:** cada vez que recibe un golpe, el escudo **repele al atacante con 40 puntos de empuje**, más que cualquier arma (el mayor es el Arco con 25). Contra una espada funciona como un choque: el golpe no hace daño y el arma atacante pierde 1 de durabilidad.
   - **No bloquea:** la Onda Sonora, el Aura Eléctrica, el daño de terreno, el autodaño (Aura Eléctrica, autoveneno de Golpe de Suerte) ni los efectos ya aplicados (quemadura, veneno, desangrado), que siguen haciendo daño.
-  - **Pasiva:** mientras sea la herramienta del personaje y **no esté roto** (enfundado o no), sube los **máximos** de escudo físico y mágico un **15 %** (nivel 1) → **30 %** (nivel 5) de su base. Es un porcentaje: con 0 de escudo sigue en 0. Si el escudo se rompe, el bonus desaparece hasta repararlo.
+  - **Pasiva:** mientras sea la herramienta del personaje y **no esté roto** (enfundado o no), sube los **máximos** de escudo físico y mágico un **15 %** (nivel 1) → **30 %** (nivel 10) de su base. Es un porcentaje: con 0 de escudo sigue en 0. Si el escudo se rompe, el bonus desaparece hasta repararlo.
 
 ### 8.3 Durabilidad y rotura
 
@@ -733,7 +735,7 @@ Reglas comunes:
 | [N] | (Prueba) Pasar al principio de la noche o del día |
 | [Y] | (Prueba) Conseguir una herramienta o habilidad que no tengas, a nivel 1 |
 | [K] | (Prueba) +100 monedas para probar el Gacha |
-| [L] | (Prueba) Subir de nivel al personaje (+4 puntos, hasta el 20) |
+| [L] | (Prueba) Subir de nivel al personaje (+5 puntos, hasta el 50) |
 | [R] / [M] (al morir) | Reaparecer desde el nivel 1 / volver al menú principal |
 | [J] | (Prueba) Simular un golpe del arma (desgasta durabilidad) |
 | [M] | Volver a la pantalla de selección (también con el botón del panel izquierdo) |

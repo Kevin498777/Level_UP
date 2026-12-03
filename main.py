@@ -3,7 +3,7 @@ import tkinter.font as tkfont
 from tkinter import ttk
 import pygame
 from habilidades import HABILIDADES_DISPONIBLES, crear_habilidad
-from herramientas import HERRAMIENTAS_DISPONIBLES, crear_herramienta
+from herramientas import HERRAMIENTAS_INICIALES, crear_herramienta
 from mundo import iniciar_mundo
 
 # -----------------------------
@@ -23,10 +23,9 @@ COLORES = {
 # DESCRIPCIONES Y COLORES DE LAS TARJETAS DE SELECCIÓN
 # -----------------------------
 DESC_HERRAMIENTAS = {
-    "Espada Ligera": "Equilibrada. Daño Fza x2.2 a x3.0, debuff -17% a -5%, durabilidad 220-300. Máx nivel 5.",
+    "Espada Ligera": "Equilibrada. Daño Fza x2.2 a x3.0, debuff -17% a -5%, durabilidad 220-300. Máx nivel 10.",
     "Espada Larga": "Más larga y potente. Daño Fza x3.4 a x5.0, debuff -34% a -10%, durabilidad 190-230.",
     "Mandoble": "Pesada y lenta. Daño Fza x6.6 a x9.0, debuff -70% a -30%, durabilidad 148-180.",
-    "Dagas Simples": "Dos dagas rápidas y pequeñas. Daño Fza x1.5 a x2.5; a nivel máximo dan +10% de velocidad. Durabilidad 150-400 compartida.",
     "Escudo": "No golpea, protege. Desenfundado bloquea entero lo que llega por delante (arco de 120°): golpes, proyectiles y mordidas, físicos o mágicos (no la Onda Sonora ni el Aura Eléctrica). Pierde de durabilidad el daño bloqueado menos un 20%-70% y repele al atacante con 40 de empuje (más que cualquier arma). Pasiva: tus escudos físico y mágico +15% a +30% (si no está roto). Debuff -34% a -10% desenfundado, durabilidad 100-300.",
     "Arco": "Daño físico a distancia. Mantén [Espacio] para cargar y suelta para disparar: 1s=100px/20% ... 5s=300px/100% del daño (menos de 1s no dispara; cargando -10% velocidad). Daño Fza x5 a x10, debuff -15% a -3%, durabilidad 100-150, empuje 25. Carcaj 10-30 flechas; [R] compra 10 por 10-30 En. (las que no caben se pierden)."
 }
@@ -35,7 +34,6 @@ COLOR_HERRAMIENTAS = {
     "Espada Ligera": "#B0B5C0",
     "Espada Larga": "#9DA5B4",
     "Mandoble": "#7F8694",
-    "Dagas Simples": "#C0C8D6",
     "Escudo": "#8FB0D6",
     "Arco": "#C49A6C"
 }
@@ -319,7 +317,7 @@ def construir_interfaz(ventana, ancho, alto, al_comenzar=None):
     # -----------------------------
     panel_herr = panel(columna_izq, "Herramienta principal  ·  tecla [1]", "#61AFEF")
     panel_herr.pack(fill="x", pady=(0, px(10)))
-    for nombre in HERRAMIENTAS_DISPONIBLES:
+    for nombre in HERRAMIENTAS_INICIALES:
         tarjetas_herr[nombre] = _construir_tarjeta(panel_herr, nombre,
                                                    COLOR_HERRAMIENTAS.get(nombre, "#B0B5C0"),
                                                    seleccionar_herramienta, info_herramienta)

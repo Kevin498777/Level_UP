@@ -52,16 +52,16 @@ A Calidades ─► B Especiales ─► C Fauna nv1-10 ─► D Épicas ─► E 
 M Mapas nuevos: carril aparte (empieza cuando llegue cada maqueta en pixel art)
 ```
 
-### Fase A — Sistema de calidad de armas (base)
+### Fase A — Sistema de calidad de armas (base) — **HECHA (03/12/2026)**
 - Rarezas **Común / Especial / Épico / Legendario**: nivel máximo y coste por nivel de cada una.
 - Las 5 armas comunes pasan de nivel máx. **5 a 10** (cuesta **1 punto** por nivel); sus valores de nivel 1 y
   de nivel máximo no cambian, solo se reparten en 10 niveles.
 - Las **Dagas Simples** pasan a **Especial** (nivel 10, **2 puntos** por nivel).
-- El **Gacha** reparte herramientas según su rareza (hoy son 6 iguales; con las nuevas serán 14).
+- El **Gacha** reparte herramientas según su rareza (hoy son 6 iguales; con las nuevas serán 17).
 - Arreglar todo lo que asume "nivel 5" (hoja dorada, tablas de escalado, simulador, pruebas).
 - **Depende de:** nada. **Es la base de todo lo de armas.**
 
-### Fase B — Armas Especiales
+### Fase B — Armas Especiales — **SIGUIENTE**
 - **Martillo de guerra** (onda de daño en área al golpear el suelo), **Lanza** (alcance medio),
   **Báculo** (multiplica el daño mágico de las habilidades) y **Arco Élfico** (flechas infinitas, línea roja de puntos).
 - Nuevo mecanismo: **multiplicador del daño mágico de habilidades** (lo reutilizan los Orbes de D y G).
@@ -91,9 +91,9 @@ M Mapas nuevos: carril aparte (empieza cuando llegue cada maqueta en pixel art)
 - nv15: **Ogro General** (Hacha de batalla de D), **Minotauros** (Rugido feroz, modo Taurus)
 - **Depende de:** C (sistema de aparición) y D (Hacha de batalla).
 
-### Fase F — Fauna alta (nivel 20 → 30)
-- nv20: **Demonios de rango bajo** (Palabras Malditas al máximo), **Dragones**, **Golems del infinito**
-- nv30: **Demonios de rango superior** (Dagas del tirano, Palabras Malditas, Espectro, Corrosión, "Maldad"),
+### Fase F — Fauna alta (nivel 30 → 35)
+- nv30: **Demonios de rango bajo** (Palabras Malditas al máximo), **Dragones**, **Golems del infinito**
+- nv35: **Demonios de rango superior** (Dagas del tirano, Palabras Malditas, Espectro, Corrosión, "Maldad"),
   **Bestia Mítica** (sin diseñar)
 - **Depende de:** C, D (Dagas del tirano). Dragones y Golems no tienen habilidades todavía.
 
@@ -547,6 +547,8 @@ si te gusta, escribe solo "sí" en *Respuesta*. No hace falta contestarlas todas
     *Propuesta:* no se pausan; reapareces en la casa del mapa principal y tienes 10 minutos para volver.
     - Respuesta:si
 
+**Todas resueltas (03/12/2026): no quedan dudas abiertas.** Las decisiones están también en los archivos 01 a 04.
+
 ---
 
 ## 5. Lo que doy por decidido (corrígeme si algo está mal)
@@ -556,7 +558,7 @@ si te gusta, escribe solo "sí" en *Respuesta*. No hace falta contestarlas todas
 - **Báculo y Orbes:** el número es un **extra**: ×0.1 significa +10 % de daño mágico y ×5 significa +500 %.
 - **Aparición por nivel:** cuenta el nivel más alto que hayas alcanzado en la partida. Al morir, el mundo no retrocede.
 - **Lobos a nv5 y lobo solitario a nv7:** del nivel 1 al 5 solo hacen falta 15 XP, así que la fauna que queda debería bastar. Lo mediré en la Fase C.
-- **Demonios, Dragones y Golems:** salen desde el nivel **30** y el Demonio superior desde el **35**, como en `Notas_Futuras.md`. La Fase F y `02_Fauna.md` dicen 20 y 30: están mal.
+- **Demonios, Dragones y Golems:** salen desde el nivel **30** y el Demonio superior desde el **35**, como en `Notas_Futuras.md`. (La Fase F y `02_Fauna.md` ya están corregidas.)
 - **Darkness:** cada modo usa el valor del nivel actual del arma, así que Crimson Shadow (nv3) siempre usa sus valores máximos.
 - **Espíritus elementales:** 1 de cada tipo en el mapa principal, desde nv12. Los de los otros mapas son solo ambientales.
 - **Dominio y Anillo Sol y Luna:** se pierden al morir sin tótem y se guardan en la tumba, como todo lo demás.
