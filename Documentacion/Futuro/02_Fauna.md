@@ -42,7 +42,7 @@ Di dinero · CM cantidad en el mapa · R reaparición · EM/EF escudo mágico/f�
 
 ---
 
-## Fase C — nivel 1 a 10
+## Fase C — nivel 1 a 10 (HECHA el 03/12/2026, valores finales en `../Fauna.md`)
 
 ### Ya existen (solo se les pone nivel de aparición)
 

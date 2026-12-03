@@ -47,11 +47,14 @@ NIVEL_POTENCIADA = 20
 # 10-18 de dano con empuje fuerte) les gana casi siempre hasta el nivel 16; el lobo solitario se
 # gana desde el nivel 8 cuerpo a cuerpo y desde el 3 con ataques a distancia; zorros y venados solo
 # se cazan a distancia (huyen) y desde el nivel 1. La manada (5), el cocodrilo (12) y el oso (15)
-# siguen con los duelos de Balance_Estado.md. Si una especie le mato, la evita EVITAR_SI_MATO
+# siguen con los duelos de Balance_Estado.md. Monstruos (03/12/2026): duelos con slimes, ranas y goblins
+# (estos, unos niveles mas porque van en grupo); el armadillo, el General y el oso blanco, estimados. Si una especie le mato, la evita EVITAR_SI_MATO
 # niveles mas.
 NIVEL_PRESA = {"ConejoSalvaje": 1, "Venado": 1, "Zorro": 1, "Jabali": 16, "Lobo": 8,
-               "LoboSolitario": 8, "Cocodrilo": 12, "Oso": 15}
-NIVEL_PRESA_A_DISTANCIA = {"LoboSolitario": 3, "Lobo": 5}       # con Arco o habilidades a distancia
+               "LoboSolitario": 8, "Cocodrilo": 12, "Oso": 15, "OsoBlanco": 25,
+               "SlimePequeno": 1, "Slime": 12, "GranSlime": 16, "RanaVenenosa": 5, "Armadillo": 20,
+               "Goblin": 16, "GoblinArquero": 16, "GoblinMago": 20, "GoblinGeneral": 25}
+NIVEL_PRESA_A_DISTANCIA = {"LoboSolitario": 3, "Lobo": 5, "Slime": 5, "Goblin": 12, "GoblinArquero": 12}   # con Arco o habilidades a distancia
 EVITAR_SI_MATO = 5
 # Exito de las cacerias (Fase 7, 02/12/2026): cada cerebro aprende que parte de las presas de cada
 # especie consigue cazar y elige por XP x exito / distancia. Antes solo miraba la XP / distancia y

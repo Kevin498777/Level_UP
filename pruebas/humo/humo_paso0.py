@@ -22,7 +22,7 @@ def get(*a,**k):
     if f==299: out.append(ev(pygame.KEYDOWN,pygame.K_ESCAPE))
     return out
 pygame.event.get=get
-r=mundo.iniciar_mundo(dict({"nombre":"t","habilidades":[p0],"herramienta":crear_herramienta("Espada Ligera")}, npc=False))
+r=mundo.iniciar_mundo(dict({"nombre":"t","habilidades":[p0],"herramienta":crear_herramienta("Espada Ligera")}, npc=False, nivel_mundo=None))
 print(r, estados, "estado final", p0.estado)
 assert r == "salir" and estados and estados[0][1] == "ACTIVA", "Paso 0 no se activo en el bucle real"
 print("TODO OK")

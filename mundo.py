@@ -451,7 +451,8 @@ def dibujar_suelo(pantalla, vista, desplazamiento):
 # -----------------------------
 # DIBUJAR PANEL LATERAL IZQUIERDO (ESTADÍSTICAS Y HERRAMIENTA)
 # -----------------------------
-def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mostrar_hitboxes, info_abierta=None):
+def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mostrar_hitboxes, info_abierta=None,
+                              es_pruebas=False):
     fuente_titulo = fuentes["titulo"]
     fuente_sub = fuentes["sub"]
     fuente_mini = fuentes["mini"]
@@ -515,7 +516,9 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
     arma = jugador.herramienta
     arma_y = avatar_y + 60
     es_arco = arma is not None and hasattr(arma, "comprar_flechas")
-    arma_h = 136 if es_arco else 84   # el Arco suma la fila de carga y la compra de flechas
+    arma_h = 84
+    if es_arco:                       # suma la fila de carga y, si las gasta, la compra de flechas
+        arma_h = 110 if arma.flechas_infinitas else 136
     pygame.draw.rect(pantalla, (28, 33, 44), (x + 12, arma_y, ancho - 24, arma_h), border_radius=6)
     if arma and arma.roto:
         color_borde_arma = (210, 80, 70)
@@ -565,7 +568,9 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
                 txt_dano = fuente_mini.render(f"Bloquea · desgaste -{arma.reduccion_desgaste * 100:g}% · Esc +{arma.bonus_escudos * 100:g}%", True, (120, 200, 255))
             elif es_arco:
                 dano_arma = arma.calcular_dano(jugador)
-                txt_dano = fuente_mini.render(f"Daño {dano_arma:.1f} · Flechas {arma.flechas}/{arma.capacidad_carcaj}", True, (255, 215, 0))
+                txt_dano = fuente_mini.render(f"Daño {dano_arma:.1f} · Flechas {arma.texto_flechas}", True, (255, 215, 0))
+            elif arma.bono_magico > 0:
+                txt_dano = fuente_mini.render(f"Daño mágico +{arma.bono_magico * 100:.0f}%", True, (200, 165, 255))
             else:
                 dano_arma = arma.calcular_dano(jugador)
                 txt_dano = fuente_mini.render(f"Daño {dano_arma:.1f} · Cad {arma.cadencia_efectiva(jugador):.2f}/s", True, (255, 215, 0))
@@ -574,7 +579,9 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
             if arma.es_escudo:
                 txt_dano = fuente_mini.render(f"Escudos +{arma.bonus_escudos * 100:g}% · [1] para bloquear", True, (120, 150, 180))
             elif es_arco:
-                txt_dano = fuente_mini.render(f"Daño: Fuerza x{arma.multiplicador_dano:.2f} · Flechas {arma.flechas}/{arma.capacidad_carcaj}", True, (180, 160, 90))
+                txt_dano = fuente_mini.render(f"Daño: Fuerza x{arma.multiplicador_dano:.2f} · Flechas {arma.texto_flechas}", True, (180, 160, 90))
+            elif arma.bono_magico > 0:
+                txt_dano = fuente_mini.render(f"Daño mágico +{arma.bono_magico * 100:.0f}% en la mano", True, (150, 130, 190))
             else:
                 txt_dano = fuente_mini.render(f"Daño: Fuerza x{arma.multiplicador_dano:.1f}", True, (180, 160, 90))
 
@@ -609,6 +616,7 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
             if prog_carga > 0:
                 pygame.draw.rect(pantalla, (120, 220, 255), (x + 20, arma_y + 97, int(bw * prog_carga), 6), border_radius=3)
 
+        if es_arco and not arma.flechas_infinitas:
             # Boton de compra de flechas (lote de 10). Gris si el carcaj esta lleno o falta energia
             puede_comprar = arma.flechas < arma.capacidad_carcaj and jugador.energia >= arma.costo_flechas
             rect_flechas = pygame.Rect(x + 20, arma_y + 108, bw, 20)
@@ -687,12 +695,13 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
     botones["__menu__"] = rect_menu
 
     # Pie de página con indicadores
-    txt_lvl = fuente_mini.render("[Espacio] golpe · [I] inventario · [L] nivel", True, (150, 200, 255))
+    txt_lvl = fuente_mini.render("[Espacio] golpe · [I] inventario" + (" · [L] nivel" if es_pruebas else ""), True, (150, 200, 255))
     pantalla.blit(txt_lvl, (x + 14, alto - 68))
 
-    color_hb = (100, 255, 140) if mostrar_hitboxes else (120, 130, 150)
-    txt_hb = fuente_mini.render(f"[H] Hitboxes: {'ACTIVAS' if mostrar_hitboxes else 'OCULTAS'}", True, color_hb)
-    pantalla.blit(txt_hb, (x + 14, alto - 48))
+    if es_pruebas:
+        color_hb = (100, 255, 140) if mostrar_hitboxes else (120, 130, 150)
+        txt_hb = fuente_mini.render(f"[H] Hitboxes: {'ACTIVAS' if mostrar_hitboxes else 'OCULTAS'}", True, color_hb)
+        pantalla.blit(txt_hb, (x + 14, alto - 48))
 
     txt_salir = fuente_mini.render("[ESC] Salir del juego", True, (110, 120, 140))
     pantalla.blit(txt_salir, (x + 14, alto - 28))
@@ -711,9 +720,10 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
             "Clic derecho sobre un enemigo: Autoapuntado (lo miras siempre; -40% Vel;",
             "se suelta a más de 500, en terreno libre o sobre el mismo objetivo).",
             "",
-            "Mejora con [+]: cuesta 1 punto (el arma cuesta 2).",
-            f"[L] sube de nivel y otorga {PUNTOS_MEJORA_POR_NIVEL} puntos.",
+            "Mejora con [+]: cuesta 1 punto (el arma, según su calidad).",
         ]
+        if es_pruebas:
+            lineas_info.append(f"[L] sube de nivel y otorga {PUNTOS_MEJORA_POR_NIVEL} puntos.")
         dibujar_tooltip(pantalla, x + ancho + 6, y + 40, "Estadísticas",
                         lineas_info, fuente_sub, fuente_mini)
 
@@ -801,6 +811,9 @@ SUBIDA_TEXTO_FLOTANTE = 40         # px que sube en ese tiempo
 ALFA_PANTALLA_MUERTE = 170
 DURACION_AVISO_TOTEM = 3.5         # s que se ve "El Tótem de vida te salvó"
 COLOR_TOTEM_AVISO = (120, 240, 150)
+# Teclas para probar: solo le funcionan al personaje de pruebas (shadow498)
+TECLAS_PRUEBA = (pygame.K_h, pygame.K_j, pygame.K_k, pygame.K_l, pygame.K_n, pygame.K_p, pygame.K_t, pygame.K_y,
+                 pygame.K_0, pygame.K_f)
 MONEDAS_PRUEBA = 100               # [K] (prueba): monedas para probar el Gacha
 PROB_DEBUG_TOTEM = 0.2             # [T] (prueba): probabilidad de dar un tótem en vez de un anillo
 PUNTOS_PRUEBA_SHADOW = 999         # shadow498: puntos de mejora extra para editar las stats con el panel ([L] o botones +)
@@ -1041,6 +1054,31 @@ def golpear_personaje(atacante, obj, dano, arma):
         arma.desgastar(1)
 
 
+def golpe_de_martillo(c, arma, enemigos):
+    """Martillo de guerra: al caer al suelo suelta una onda que hiere a los que no golpeo de frente
+    y empuja un poco a todos. Entre todos los animales gasta 1 de durabilidad como mucho."""
+    centro = arma.caer(c)
+    if centro is None:
+        return
+    dano = round(arma.calcular_dano(c) * arma.ONDA_FRACCION * factor_dano_infligido(c), 2)
+    gasta = not arma.enemigos_golpeados
+    for e in enemigos:
+        hacia = e.posicion - centro
+        if not getattr(e, "vivo", True) or hacia.length() > arma.ONDA_RADIO + e.radio:
+            continue
+        if id(e) not in arma.enemigos_golpeados and dano > 0:
+            arma.enemigos_golpeados.add(id(e))
+            if isinstance(e, Personaje):
+                golpear_personaje(c, e, dano, arma)
+            elif hasattr(e, "recibir_dano"):
+                c.golpear_con_arma(e, dano, arma.tipo_dano)
+                if gasta:
+                    arma.desgastar(1)
+                    gasta = False
+        if hasattr(e, "aplicar_empuje"):
+            e.aplicar_empuje(e.posicion - c.posicion, arma.ONDA_EMPUJE)
+
+
 def combatiente_golpes(c, dt, enemigos):
     """Arma del combatiente: su animacion, el ataque mantenido y el golpe (choque de armas con
     prioridad o golpe al cuerpo del enemigo)."""
@@ -1087,6 +1125,8 @@ def combatiente_golpes(c, dt, enemigos):
             if hasattr(enemigo, "aplicar_empuje"):
                 enemigo.aplicar_empuje(enemigo.posicion - c.posicion, arma_actual.puntos_empuje)
             arma_actual.desgastar(1)
+    if hasattr(arma_actual, "caer"):
+        golpe_de_martillo(c, arma_actual, enemigos)
 
 
 def combatiente_habilidades(c, ctx, dt, enemigos):
@@ -1954,7 +1994,7 @@ def iniciar_mundo(config):
         print("Aviso: no se pudo cargar el mapa (%s); se genera con la semilla fija." % motivo)
         charcos, vegetacion, rocas = generar_terreno()
         datos_mapa = {"zonas": [], "aparicion": {}}
-    fauna = SistemaFauna(LIMITE, vegetacion, charcos, rocas)
+    fauna = SistemaFauna(LIMITE, vegetacion, charcos, rocas, config.get("nivel_mundo", 1))
 
     # Casa del spawn: paredes solidas e indestructibles (van con las rocas, despues de la fauna
     # para que ningun oso las elija de cueva) y jardin sin fauna
@@ -2063,7 +2103,7 @@ def iniciar_mundo(config):
             j.recalcular_talismanes()
 
     aplicar_extras_pruebas(jugador)
-    es_pruebas = config.get("es_pruebas", False)   # shadow498: habilita teclas de prueba extra ([0])
+    es_pruebas = config.get("es_pruebas", False)   # shadow498: el unico con las TECLAS_PRUEBA
 
     fuentes = {
         "titulo": pygame.font.SysFont("Segoe UI", 14, bold=True),
@@ -2326,8 +2366,9 @@ def iniciar_mundo(config):
         # Enemigos actuales (por ahora solo el maniqui de pruebas)
         enemigos_sin_tumba = (([maniqui] if maniqui.vivo else []) + fauna.animales_con_vida(vista_camara())
                               + vendedores.objetivos() + [c for c in ctx.combatientes if c.vida > 0 and c.modo != "resumido"])
-        # La tumba recibe solo los golpes directos (arma, proyectiles, cuchillas, ondas, explosiones)
-        enemigos = enemigos_sin_tumba + ([tumba] if tumba is not None and tumba.vivo else [])
+        # La tumba y las cabañas goblin reciben solo los golpes directos (arma, proyectiles, cuchillas...)
+        enemigos = (enemigos_sin_tumba + ([tumba] if tumba is not None and tumba.vivo else [])
+                    + fauna.monstruos.cabanas_cerca(vista_camara()))
 
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
@@ -2357,6 +2398,9 @@ def iniciar_mundo(config):
             elif evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_ESCAPE:
                     ejecutando = False
+
+                elif evento.key in TECLAS_PRUEBA and not es_pruebas:
+                    pass
 
                 # [M] Volver a la pantalla de seleccion/creacion (sin cerrar el juego)
                 elif evento.key == pygame.K_m:
@@ -2420,11 +2464,11 @@ def iniciar_mundo(config):
                     jugador.subir_nivel()
 
                 # [0] (shadow498) Eliminar el cooldown actual de todas las habilidades (un solo uso)
-                elif es_pruebas and evento.key == pygame.K_0:
+                elif evento.key == pygame.K_0:
                     limpiar_cooldowns()
 
                 # [F] (shadow498) Rellenar todas las estadisticas al 100%
-                elif es_pruebas and evento.key == pygame.K_f:
+                elif evento.key == pygame.K_f:
                     regenerar_stats()
 
                 # ShadowGOD: [+] / [-] acercan y alejan la vista, [V] muestra las capas del mapa
@@ -2734,6 +2778,8 @@ def iniciar_mundo(config):
                 cola_ruletas.append(premio)
                 estado_inv.setdefault("historial", []).insert(0, premio)
                 del estado_inv["historial"][8:]
+            if fauna.nivel:                         # 0: fauna sin aparicion por nivel (pruebas)
+                fauna.subir_nivel(jugador.nivel, vista.inflate(FAUNA.MARGEN_CULL * 2, FAUNA.MARGEN_CULL * 2))
             if jugador.vida <= 0 and jugador.talismanes.usar_totem():
                 salvar_con_totem()
                 aviso_totem = [f"El Tótem de vida te salvó (quedan {jugador.talismanes.totems})", 0.0]
@@ -2803,6 +2849,7 @@ def iniciar_mundo(config):
             fauna.dibujar_lobos(pantalla, vista, desplazamiento)
             fauna.dibujar_osos(pantalla, vista, desplazamiento)
             fauna.dibujar_cocodrilos(pantalla, vista, desplazamiento)
+            fauna.monstruos.dibujar(pantalla, vista, desplazamiento)
             vendedores.dibujar(pantalla, vista, desplazamiento, fuentes["mini"], jugador)
 
             # Mira roja sobre el enemigo autoapuntado
@@ -3053,7 +3100,8 @@ def iniciar_mundo(config):
 
         # 2. Dibujar Interfaces Laterales (Fuera del mundo)
         # Panel Izquierdo: Ficha del Personaje y Estado del Arma
-        botones_stats = dibujar_panel_estadisticas(pantalla, 0, 0, ancho_panel_izq, alto_pantalla, jugador, fuentes, mostrar_hitboxes, info_abierta)
+        botones_stats = dibujar_panel_estadisticas(pantalla, 0, 0, ancho_panel_izq, alto_pantalla, jugador, fuentes, mostrar_hitboxes, info_abierta,
+                                                   es_pruebas)
 
         # Panel Derecho: Habilidades y Manual (sus botones [+] se suman a los del panel izquierdo)
         botones_hab = dibujar_panel_habilidades(pantalla, ancho_pantalla - ancho_panel_der, 0, ancho_panel_der, alto_pantalla, jugador.habilidades, jugador, fuentes, info_abierta)

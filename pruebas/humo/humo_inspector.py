@@ -64,7 +64,7 @@ def jugar(guion, fotogramas, inspector=True):
     config = {"nombre": "ShadowGOD", "inspector": inspector, "vida": 30, "habilidades": [],
               "herramienta": herramientas.crear_herramienta("Espada Ligera")}
     try:
-        mundo.iniciar_mundo(dict(config, npc=False))
+        mundo.iniciar_mundo(dict(config, npc=False, nivel_mundo=None))
     finally:
         pygame.event.get = real_get
     return st

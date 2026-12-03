@@ -61,13 +61,13 @@ M Mapas nuevos: carril aparte (empieza cuando llegue cada maqueta en pixel art)
 - Arreglar todo lo que asume "nivel 5" (hoja dorada, tablas de escalado, simulador, pruebas).
 - **Depende de:** nada. **Es la base de todo lo de armas.**
 
-### Fase B — Armas Especiales — **SIGUIENTE**
+### Fase B — Armas Especiales — **HECHA (03/12/2026)**
 - **Martillo de guerra** (onda de daño en área al golpear el suelo), **Lanza** (alcance medio),
   **Báculo** (multiplica el daño mágico de las habilidades) y **Arco Élfico** (flechas infinitas, línea roja de puntos).
 - Nuevo mecanismo: **multiplicador del daño mágico de habilidades** (lo reutilizan los Orbes de D y G).
 - **Depende de:** A.
 
-### Fase C — Aparición por nivel y fauna temprana (nivel 1 → 10)
+### Fase C — Aparición por nivel y fauna temprana (nivel 1 → 10) — **HECHA (03/12/2026)**
 - Sistema nuevo: cada especie tiene **nivel de aparición** y, si aplica, **zona** (lagos, montaña, bosque oscuro).
 - Poner su nivel a la fauna actual (Lobos manada 5, Alfa 5, Cocodrilo 5, Lobo solitario 7, Oso 1…).
   **Ojo:** el lobo solitario y los lobos son hoy más de la mitad de la XP del principio; moverlos a 5/7
@@ -80,7 +80,7 @@ M Mapas nuevos: carril aparte (empieza cuando llegue cada maqueta en pixel art)
   - nv10: **Goblin General** (mazo = ¿Martillo de guerra de B?), **Oso blanco**
 - **Depende de:** A y B (el mazo del Goblin General).
 
-### Fase D — Armas Épicas
+### Fase D — Armas Épicas — **SIGUIENTE**
 - **Hacha de batalla** (gira alrededor del personaje, acelera hasta un tope), **Ballesta** (sin recarga, línea roja),
   **Dagas del tirano** (sistema de **furia**) y **Orbe mágico** (multiplicador mágico + energía).
 - **Depende de:** A y B (multiplicador mágico).

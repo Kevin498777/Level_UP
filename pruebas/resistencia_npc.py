@@ -172,7 +172,7 @@ def main():
     pygame.time.Clock = lambda: type("Reloj", (), {"tick": lambda s, fps=0: DT_MS})()
 
     hab = [habilidades.crear_habilidad(n) for n in ("Destello", "Cortar", "Escudo") if n in habilidades.HABILIDADES_DISPONIBLES]
-    config = {"npc": True, "semilla_npc": semilla, "nombre": "Resistencia", "vida": VIDA_INMORTAL,
+    config = {"npc": True, "nivel_mundo": 10, "semilla_npc": semilla, "nombre": "Resistencia", "vida": VIDA_INMORTAL,
               "npc_razas": ("Humanos",) if solo_humanos else None,
               "energia": 100, "fuerza": 2, "habilidades": hab, "herramienta": herramientas.crear_herramienta("Espada Larga")}
     print("Resistencia: %.0f min de juego con los humanos desde el nivel %d (simulacion completa)..." % (minutos, nivel),

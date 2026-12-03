@@ -123,6 +123,7 @@ Daño 10 → 30 · velocidad 0 % → +30 % · durabilidad 500 → 999 · flechas
 ## Decisiones del 03/12/2026 (mandan sobre lo de arriba)
 
 - **Fase A hecha:** las 6 armas actuales ya usan este sistema. En la creación solo se eligen comunes.
+- **Fase B hecha:** Martillo de guerra, Lanza, Báculo y Arco Élfico.
 - **Gacha:** rareza 60/30/9/1 y la legendaria siempre al 1 % de las armas.
 - **Martillo:** golpea de frente y además suelta una onda con un pequeño empuje. **Lanza:** el doble de alcance que el Mandoble, en estocada.
 - **Báculo y Orbes:** no golpean; el número es un extra (×0.1 = +10 % de daño mágico) solo con el arma en la mano. Pierden 1 de durabilidad por cada habilidad de daño mágico. El Orbe mágico llega a nivel 5.

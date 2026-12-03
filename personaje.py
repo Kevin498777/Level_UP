@@ -534,6 +534,12 @@ class Personaje:
             espectro.ejecutar()
         return aplicado
 
+    def al_lanzar_magia(self):
+        """Lanzó una habilidad de daño mágico: cancela Paso 0 y desgasta el Báculo si lo lleva en la mano."""
+        self.romper_invisibilidad()
+        if self.herramienta and self.herramienta.activa and self.herramienta.bono_magico > 0:
+            self.herramienta.desgastar(1)
+
     def _espectro(self):
         """Paso 0 potenciado (Espectro) activo, o None."""
         return next((h for h in self.habilidades_en_efecto()
@@ -1089,9 +1095,11 @@ class Personaje:
 
     def potenciar_magico(self, cantidad):
         """Daño mágico que hace este personaje con sus bonus (anillos potenciador, de sacrificio y de
-        furia final y Cacería del Zorro) y, si está debilitado, menos."""
+        furia final, Cacería del Zorro y Báculo en la mano) y, si está debilitado, menos."""
         activas = [h for h in self.habilidades_en_efecto() if getattr(h, "bono_magico_habilidad", 0.0) > 0]
+        arma = self.herramienta
         bono = (self.bono_dano_magico + (self.furia[3] if self.furia_activa else 0.0)
+                + (arma.bono_magico if arma and arma.activa else 0.0)
                 + sum(h.bono_magico_habilidad * factor_duplicado(h, activas) for h in activas))
         factor = (1.0 + bono) * (1.0 - debilidad_activa(self))
         return round(cantidad * factor, 2) if factor != 1.0 else cantidad

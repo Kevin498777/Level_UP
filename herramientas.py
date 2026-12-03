@@ -7,6 +7,8 @@ from talismanes import COMUN, ESPECIAL, EPICO, LEGENDARIO
 # -----------------------------
 NIVEL_MAX_ARMA = {COMUN: 10, ESPECIAL: 10, EPICO: 5, LEGENDARIO: 3}
 COSTO_NIVEL_ARMA = {COMUN: 1, ESPECIAL: 2, EPICO: 3}    # puntos de mejora por nivel (o por reparar)
+COLOR_BORDE_ARMA = (18, 22, 28)
+COLOR_MADERA = (125, 88, 52)
 
 # -----------------------------
 # CLASE BASE DE HERRAMIENTAS
@@ -29,6 +31,7 @@ class HerramientaBase:
     """
 
     rareza = COMUN
+    bono_magico = 0.0            # extra de daño magico con el arma en la mano (Baculo)
 
     def __init__(self, nombre, tecla, tecla_str, dano, debuff, durabilidad, cadencia,
                  inclinacion, factor_largo, factor_ancho=1.0, puntos_empuje=2):
@@ -653,15 +656,16 @@ class Arco(HerramientaBase):
     CAPACIDAD_CARCAJ = (10, 30)     # flechas maximas (nivel 1 y nivel maximo)
     COSTO_LOTE_FLECHAS = (10, 30)   # energia por cada lote de 10 flechas
     FLECHAS_POR_LOTE = 10
+    flechas_infinitas = False
 
-    def __init__(self):
+    def __init__(self, nombre="Arco", puntos_empuje=25, dano=(5.0, 10.0), debuff=(0.15, 0.03), durabilidad=(100, 150)):
         self.flechas = 0   # se llena al final; _aplicar_nivel lo ajusta a la capacidad
         super().__init__(
-            nombre="Arco",
-            puntos_empuje=25,
+            nombre=nombre,
+            puntos_empuje=puntos_empuje,
             tecla=pygame.K_1,
             tecla_str="1",
-            dano=(5.0, 10.0), debuff=(0.15, 0.03), durabilidad=(100, 150),
+            dano=dano, debuff=debuff, durabilidad=durabilidad,
             cadencia=(0.0, 0.0),   # no golpea cuerpo a cuerpo
             inclinacion=0.0,
             factor_largo=1.0,
@@ -692,6 +696,10 @@ class Arco(HerramientaBase):
 
     def actualizar_hitbox(self, jugador):
         self.hitbox = None   # sin hitbox cuerpo a cuerpo (no golpea ni choca con espadas)
+
+    @property
+    def texto_flechas(self):
+        return "infinitas" if self.flechas_infinitas else f"{self.flechas}/{self.capacidad_carcaj}"
 
     # --- Carga y disparo ---
     @property
@@ -732,7 +740,8 @@ class Arco(HerramientaBase):
         if tramo < 1 or self.flechas <= 0:
             return None
         alcance, porcentaje = self.TRAMOS_CARGA[tramo]
-        self.flechas -= 1
+        if not self.flechas_infinitas:
+            self.flechas -= 1
         jugador.romper_invisibilidad()          # disparar cancela Paso 0
         rad = math.radians(jugador.angulo)
         frente = pygame.Vector2(math.sin(rad), -math.cos(rad))
@@ -743,7 +752,7 @@ class Arco(HerramientaBase):
     def comprar_flechas(self, jugador):
         """Compra un lote de 10 flechas con energia. Las que no caben en el carcaj se pierden.
         No compra si el carcaj esta lleno o no hay energia suficiente."""
-        if self.flechas >= self.capacidad_carcaj or jugador.energia < self.costo_flechas:
+        if self.flechas_infinitas or self.flechas >= self.capacidad_carcaj or jugador.energia < self.costo_flechas:
             return False
         jugador.energia -= self.costo_flechas
         self.flechas = min(self.capacidad_carcaj, self.flechas + self.FLECHAS_POR_LOTE)
@@ -779,6 +788,220 @@ class Arco(HerramientaBase):
 
 
 # -----------------------------
+# ARMAS QUE GOLPEAN DE FRENTE (Lanza y Martillo de guerra)
+# -----------------------------
+class ArmaFrontal(HerramientaBase):
+    """Arma que no barre: en reposo va en el flanco derecho y al golpear se centra delante del
+    personaje y avanza hasta su alcance (ALCANCE, en radios del portador) para volver despues."""
+    ALCANCE = 1.0
+
+    @property
+    def avance(self):
+        """0 en reposo, 1 con el arma extendida del todo (a mitad del golpe)."""
+        if not self.golpeando:
+            return 0.0
+        return math.sin(math.pi * max(0.0, min(1.0, self.tiempo_ventana_golpe / self.DURACION_VENTANA_GOLPE)))
+
+    def obtener_segmento(self, jugador, lado=1):
+        rad = math.radians(jugador.angulo)
+        frente = pygame.Vector2(math.sin(rad), -math.cos(rad))
+        derecha = pygame.Vector2(math.cos(rad), math.sin(rad))
+        escala = getattr(jugador, "escala_arma", 1.0)
+        largo = max(24.0, jugador.radio * 1.35) * self.factor_largo * escala
+        avance = self.avance
+        centro = (jugador.posicion + derecha * ((jugador.radio + 6.0) * lado * (1.0 - avance))
+                  + frente * ((jugador.radio * self.ALCANCE * escala - largo / 2) * avance))
+        return tuple(centro - frente * largo / 2), tuple(centro + frente * largo / 2), tuple(frente), tuple(derecha), largo
+
+    def obtener_hitboxes(self):
+        """Varios cuadros pequeños a lo largo del arma: en diagonal, uno solo seria enorme."""
+        return self.cuadros if self.hitbox else []
+
+    def actualizar_hitbox(self, jugador):
+        pomo, punta, _, _, largo = self.obtener_segmento(jugador)
+        n = max(2, math.ceil(largo / 8) + 1)
+        self.cuadros = [pygame.Rect(round(pomo[0] + (punta[0] - pomo[0]) * i / (n - 1)) - 4,
+                                    round(pomo[1] + (punta[1] - pomo[1]) * i / (n - 1)) - 4, 8, 8) for i in range(n)]
+        self.hitbox = self.cuadros[0].unionall(self.cuadros[1:])
+
+    def _dibujar_mango(self, pantalla, jugador, desplazamiento, color, grosor=3):
+        """Dibuja el mango y devuelve (punta, frente, derecha) en la pantalla."""
+        pomo, punta, frente, derecha, _ = self.obtener_segmento(jugador)
+        pomo, punta = pygame.Vector2(pomo) - desplazamiento, pygame.Vector2(punta) - desplazamiento
+        pygame.draw.line(pantalla, COLOR_BORDE_ARMA, pomo, punta, grosor + 2)
+        pygame.draw.line(pantalla, color, pomo, punta, grosor)
+        return punta, pygame.Vector2(frente), pygame.Vector2(derecha)
+
+
+# -----------------------------
+# HERRAMIENTA: LANZA
+# -----------------------------
+class Lanza(ArmaFrontal):
+    """Estocada hacia delante con el doble de alcance que el Mandoble."""
+    rareza = ESPECIAL
+    ALCANCE = 5.2
+
+    def __init__(self):
+        super().__init__(
+            nombre="Lanza",
+            puntos_empuje=4,
+            tecla=pygame.K_1,
+            tecla_str="1",
+            dano=(4.0, 7.0), debuff=(0.30, 0.05), durabilidad=(200, 250), cadencia=(1.4, 2.0),
+            inclinacion=0.0,
+            factor_largo=3.3,
+        )
+        self.color_empunadura = COLOR_MADERA
+
+    def dibujar(self, pantalla, jugador, desplazamiento=(0, 0)):
+        if not self.activa or self.roto:
+            return
+        color_hoja, color_mango, color_filo = self._colores_actuales()
+        punta, frente, derecha = self._dibujar_mango(pantalla, jugador, desplazamiento, color_mango)
+        base = punta - frente * 14
+        hoja = [punta, base + derecha * 5, base - frente * 4, base - derecha * 5]
+        pygame.draw.polygon(pantalla, (255, 255, 255) if self.golpeando else color_hoja, hoja)
+        pygame.draw.polygon(pantalla, COLOR_BORDE_ARMA, hoja, 1)
+        pygame.draw.line(pantalla, color_filo, base, punta, 1)
+
+
+# -----------------------------
+# HERRAMIENTA: MARTILLO DE GUERRA (golpe de frente y onda en el suelo)
+# -----------------------------
+class Martillo(ArmaFrontal):
+    """Golpea de frente y, al caer al suelo, suelta una onda pequeña: los enemigos a los que no
+    dio el martillo reciben ONDA_FRACCION de su daño y todos un pequeño empuje. La aplica el mundo
+    (golpe_de_martillo)."""
+    rareza = ESPECIAL
+    ALCANCE = 2.4
+    ONDA_RADIO = 70             # px desde donde cae el martillo
+    ONDA_FRACCION = 0.5         # parte del daño del arma
+    ONDA_EMPUJE = 6
+    ONDA_DURACION = 0.3         # s que se ve
+
+    def __init__(self):
+        super().__init__(
+            nombre="Martillo de guerra",
+            puntos_empuje=0,       # solo empuja la onda
+            tecla=pygame.K_1,
+            tecla_str="1",
+            dano=(4.0, 8.0), debuff=(0.60, 0.20), durabilidad=(150, 200), cadencia=(1.0, 2.0),
+            inclinacion=0.0,
+            factor_largo=1.7,
+        )
+        self.color_empunadura = COLOR_MADERA
+        self.onda_pendiente = False
+        self.ondas = []            # [centro, segundos] de las ondas que se estan viendo
+
+    def atacar(self, jugador=None):
+        golpea = super().atacar(jugador)
+        self.onda_pendiente = self.onda_pendiente or golpea
+        return golpea
+
+    def caer(self, jugador):
+        """Punto del suelo donde cae el martillo, una vez por golpe y con el arma ya extendida."""
+        if not self.onda_pendiente or self.tiempo_ventana_golpe > self.DURACION_VENTANA_GOLPE / 2:
+            return None
+        self.onda_pendiente = False
+        centro = pygame.Vector2(self.obtener_segmento(jugador)[1])
+        self.ondas.append([centro, 0.0])
+        return centro
+
+    def actualizar(self, dt, jugador=None):
+        super().actualizar(dt, jugador)
+        for onda in self.ondas:
+            onda[1] += dt
+        self.ondas = [o for o in self.ondas if o[1] < self.ONDA_DURACION]
+
+    def dibujar(self, pantalla, jugador, desplazamiento=(0, 0)):
+        for centro, t in self.ondas:
+            radio = round(self.ONDA_RADIO * (0.3 + 0.7 * t / self.ONDA_DURACION))
+            pygame.draw.circle(pantalla, (205, 185, 150), centro - pygame.Vector2(desplazamiento), radio, 3)
+        if not self.activa or self.roto:
+            return
+        color_hoja, color_mango, color_filo = self._colores_actuales()
+        punta, frente, derecha = self._dibujar_mango(pantalla, jugador, desplazamiento, color_mango, 4)
+        esquinas = [punta + derecha * 11, punta - derecha * 11, punta - derecha * 11 - frente * 12,
+                    punta + derecha * 11 - frente * 12]
+        pygame.draw.polygon(pantalla, color_hoja, esquinas)
+        pygame.draw.polygon(pantalla, COLOR_BORDE_ARMA, esquinas, 1)
+        pygame.draw.line(pantalla, color_filo, esquinas[0], esquinas[1], 2)
+
+
+# -----------------------------
+# HERRAMIENTA: BACULO (potencia la magia, no golpea)
+# -----------------------------
+class Baculo(HerramientaBase):
+    """No golpea ni bloquea: desenfundado suma un % al daño magico del portador. Pierde 1 de
+    durabilidad por cada habilidad de daño magico que lanza con el en la mano."""
+    rareza = ESPECIAL
+    BONO_MAGICO = (0.1, 0.9)       # nivel 1 y nivel maximo
+
+    def __init__(self):
+        super().__init__(
+            nombre="Báculo",
+            puntos_empuje=0,
+            tecla=pygame.K_1,
+            tecla_str="1",
+            dano=(0.0, 0.0), debuff=(0.20, 0.05), durabilidad=(50, 120), cadencia=(0.0, 0.0),   # no golpea
+            inclinacion=0.0,
+            factor_largo=2.2,
+        )
+        self.color_empunadura = COLOR_MADERA
+        self.color_hoja = (150, 110, 255)      # gema
+        self.color_filo = (225, 210, 255)
+
+    def _aplicar_nivel(self, reparar=False):
+        super()._aplicar_nivel(reparar)
+        self.bono_magico = round(self._segun_nivel(self.BONO_MAGICO), 3)
+
+    def puede_atacar(self, jugador=None):
+        return False
+
+    def actualizar_hitbox(self, jugador):
+        self.hitbox = None
+
+    def dibujar(self, pantalla, jugador, desplazamiento=(0, 0)):
+        if not self.activa or self.roto:
+            return
+        color_gema, color_mango, color_brillo = self._colores_actuales()
+        pomo, punta, _, _, _ = self.obtener_segmento(jugador)
+        pomo, punta = pygame.Vector2(pomo) - desplazamiento, pygame.Vector2(punta) - desplazamiento
+        pygame.draw.line(pantalla, COLOR_BORDE_ARMA, pomo, punta, 5)
+        pygame.draw.line(pantalla, color_mango, pomo, punta, 3)
+        pygame.draw.circle(pantalla, COLOR_BORDE_ARMA, punta, 7)
+        pygame.draw.circle(pantalla, color_gema, punta, 6)
+        pygame.draw.circle(pantalla, color_brillo, punta - pygame.Vector2(2, 2), 2)
+
+
+# -----------------------------
+# HERRAMIENTA: ARCO ELFICO
+# -----------------------------
+class ArcoElfico(Arco):
+    """Arco con flechas infinitas y una mira de puntos rojos hasta su alcance maximo."""
+    rareza = ESPECIAL
+    flechas_infinitas = True
+    COLOR_MIRA = (255, 60, 60)
+    SEPARACION_MIRA = 16           # px entre los puntos
+
+    def __init__(self):
+        super().__init__("Arco Élfico", puntos_empuje=30, dano=(10.0, 20.0), debuff=(0.20, -0.10),
+                         durabilidad=(150, 200))
+        self.color_hoja = (120, 170, 110)
+
+    def dibujar(self, pantalla, jugador, desplazamiento=(0, 0)):
+        if not self.activa or self.roto:
+            return
+        rad = math.radians(jugador.angulo)
+        frente = pygame.Vector2(math.sin(rad), -math.cos(rad))
+        salida = jugador.posicion - pygame.Vector2(desplazamiento) + frente * (jugador.radio + 4)
+        alcance = self.TRAMOS_CARGA[int(self.CARGA_MAX)][0]
+        for d in range(self.SEPARACION_MIRA * 2, alcance + 1, self.SEPARACION_MIRA):
+            pygame.draw.circle(pantalla, self.COLOR_MIRA, salida + frente * d, 2)
+        super().dibujar(pantalla, jugador, desplazamiento)
+
+
+# -----------------------------
 # CATÁLOGO DE HERRAMIENTAS DISPONIBLES
 # -----------------------------
 HERRAMIENTAS_DISPONIBLES = {
@@ -788,6 +1011,10 @@ HERRAMIENTAS_DISPONIBLES = {
     "Dagas Simples": DagasSimples,
     "Escudo": Escudo,
     "Arco": Arco,
+    "Martillo de guerra": Martillo,
+    "Lanza": Lanza,
+    "Báculo": Baculo,
+    "Arco Élfico": ArcoElfico,
 }
 # Las que se pueden elegir al crear el personaje (las demas solo salen en el Gacha)
 HERRAMIENTAS_INICIALES = [n for n, cls in HERRAMIENTAS_DISPONIBLES.items() if cls.rareza == COMUN]

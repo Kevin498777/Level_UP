@@ -88,7 +88,7 @@ def bloqueado_por_escudo(atacante, objetivo, dano):
     return True
 
 
-def golpear_objetivo(atacante, objetivo, dano, empuje=0):
+def golpear_objetivo(atacante, objetivo, dano, empuje=0, tipo_dano="fisico"):
     """Golpe de un animal (mordida, embestida, zarpazo). Devuelve True si el golpe entra.
     No entra si el objetivo esta invulnerable tras otro golpe o si lo bloquea su Escudo.
     Empuje: con 'empuje' > 0 el objetivo retrocede solo esos puntos (el empuje propio del
@@ -103,7 +103,7 @@ def golpear_objetivo(atacante, objetivo, dano, empuje=0):
     dano = round(dano * factor_dano_infligido(atacante), 2)     # Corrosion o debilidad: pega menos
     if hasattr(objetivo, "_golpe_de_fauna"):
         objetivo._golpe_de_fauna = True     # vendedor: si muere de este golpe no da recompensa
-    objetivo.recibir_dano(dano, "fisico", None if empuje > 0 else hacia)
+    objetivo.recibir_dano(dano, tipo_dano, None if empuje > 0 else hacia)
     if hasattr(objetivo, "_golpe_de_fauna"):
         objetivo._golpe_de_fauna = False
     if empuje > 0 and hasattr(objetivo, "aplicar_empuje"):
@@ -446,8 +446,18 @@ def marcar_cuevas(rocas, diseno=None, limite=None):
     return cuevas
 
 
+# Nivel del mundo (el mas alto que alcanzo el jugador) desde el que aparece cada especie. El resto
+# esta desde el principio y los monstruos llevan el suyo en monstruos.py.
+NIVEL_LOBOS = 5
+NIVEL_COCODRILO = 5
+NIVEL_LOBO_SOLITARIO = 7
+NIVEL_OSO_BLANCO = 10
+
+
 class SistemaFauna:
-    def __init__(self, limite, vegetacion, charcos, rocas=()):
+    def __init__(self, limite, vegetacion, charcos, rocas=(), nivel_mundo=None):
+        """'nivel_mundo': con el empieza la aparicion por nivel (subir_nivel). None: todos los
+        animales desde el principio y ningun monstruo (pruebas y medidas)."""
         self.limite = limite                 # cuadrado del mapa (limite_mundo.LimiteMundo)
         self.centro_mundo = pygame.Vector2(limite.centro)
         self.vegetacion = vegetacion
@@ -499,8 +509,8 @@ class SistemaFauna:
         # Manadas de lobos (7 por mundo), en los bosques.
         self.manadas = []
         self._bosques = list(getattr(vegetacion, "bosques_fauna", None) or getattr(vegetacion, "bosques", []))
-        for _ in range(LOBO_MANADAS):
-            self.manadas.append(Manada(self._centro_manada()))
+        if nivel_mundo is None:
+            self._crear_manadas()
 
         # Osos: uno por cueva. Las cuevas son parte del terreno (mundo.generar_terreno las marca
         # con la semilla fija); si nadie las marco (terreno hecho a mano en pruebas), se eligen aqui.
@@ -510,13 +520,13 @@ class SistemaFauna:
 
         # Cocodrilos: 2 por lago profundo; 3 si el lago es muy grande (radio >= COCODRILO_LAGO_GRANDE).
         self.cocodrilos = []
-        for c in self.charcos:
-            if getattr(c, "es_lago_profundo", False):
-                n = COCODRILO_POR_LAGO_GRANDE if c.radio >= COCODRILO_LAGO_GRANDE else COCODRILO_POR_LAGO
-                self.cocodrilos.extend(Cocodrilo(c) for _ in range(n))
+        if nivel_mundo is None:
+            self._crear_cocodrilos()
 
         # Lobos solitarios: hostiles unicos (fuerza de alfa, su propia onda sonora).
-        self.lobos_solitarios = [self._nuevo_lobo_solitario() for _ in range(LOBO_SOL_CANTIDAD)]
+        self.lobos_solitarios = []
+        if nivel_mundo is None:
+            self._crear_lobos_solitarios()
 
         # Cofres escondidos entre arboles y arbustos (por mundo, no reaparecen).
         self.cofres = []
@@ -531,6 +541,50 @@ class SistemaFauna:
                     if not any(c.contiene(p) for c in self.charcos):
                         break
                 self.cofres.append(Cofre(p.x, p.y))
+
+        from monstruos import SistemaMonstruos      # aqui: monstruos.py importa este modulo
+        self.monstruos = SistemaMonstruos(self)
+        self.nivel = 0
+        if nivel_mundo is not None:
+            self.subir_nivel(nivel_mundo)
+
+    # ---- Aparicion por nivel ----
+    def subir_nivel(self, nivel, evitar=None):
+        """El jugador llego a 'nivel': aparecen las especies nuevas fuera de 'evitar' (la vista). El
+        mundo no retrocede: con un nivel igual o menor que el mas alto no pasa nada."""
+        if nivel <= self.nivel:
+            return
+        antes, self.nivel = self.nivel, nivel
+        if antes < NIVEL_LOBOS <= nivel:
+            self._crear_manadas(evitar)
+        if antes < NIVEL_COCODRILO <= nivel:
+            self._crear_cocodrilos()
+        if antes < NIVEL_LOBO_SOLITARIO <= nivel:
+            self._crear_lobos_solitarios(evitar)
+        if antes < NIVEL_OSO_BLANCO <= nivel:
+            self._crear_oso_blanco(evitar)
+        self.monstruos.subir_nivel(nivel, evitar)
+
+    def _crear_manadas(self, evitar=None):
+        for _ in range(LOBO_MANADAS):
+            self.manadas.append(Manada(self._centro_manada(evitar)))
+
+    def _crear_cocodrilos(self):
+        for c in self.charcos:
+            if getattr(c, "es_lago_profundo", False):
+                n = COCODRILO_POR_LAGO_GRANDE if c.radio >= COCODRILO_LAGO_GRANDE else COCODRILO_POR_LAGO
+                self.cocodrilos.extend(Cocodrilo(c) for _ in range(n))
+
+    def _crear_lobos_solitarios(self, evitar=None):
+        self.lobos_solitarios = [self._nuevo_lobo_solitario(evitar) for _ in range(LOBO_SOL_CANTIDAD)]
+
+    def _crear_oso_blanco(self, evitar=None):
+        """Sustituye para siempre a un oso al azar, en su misma cueva y fuera de la vista."""
+        lejos = [i for i, o in enumerate(self.osos)
+                 if evitar is None or not (evitar.collidepoint(o.cueva) or evitar.collidepoint(o.posicion))]
+        if lejos:
+            i = random.choice(lejos)
+            self.osos[i] = self.osos[i].renacer(OsoBlanco)
 
     def _punto_mariposa(self, zona):
         """Punto para generar una mariposa: sesgado hacia flores visibles."""
@@ -750,6 +804,8 @@ class SistemaFauna:
             if ls.vivo and zona.collidepoint(ls.posicion.x, ls.posicion.y):
                 ls.actualizar(dt, jugador, hostiles, self.rugidos)
 
+        self.monstruos.actualizar(dt, jugador, zona, hostiles)
+
         # Cofres escondidos: al tocarlos dan monedas + XP una vez (no reaparecen).
         for cofre in self.cofres:
             if not cofre.abierto and zona.collidepoint(cofre.posicion.x, cofre.posicion.y):
@@ -895,6 +951,7 @@ class SistemaFauna:
             self.deuda_npc[especie] -= 1
 
     def _recoger_muertes(self):
+        self.monstruos.recoger_muertes()
         for grupo in (self.conejos, self.venados, self.jabalies, self.zorros, self.osos, self.cocodrilos, self.lobos_solitarios):
             for animal in grupo:
                 self._contar_muerte(animal)
@@ -952,6 +1009,7 @@ class SistemaFauna:
             man.alertada = False
         for ls in self.lobos_solitarios:
             ls.alertada = False
+        self.monstruos.olvidar_objetivos()
         for oso in self.osos:
             if oso.vivo and oso.estado == "ataca":
                 oso.estado = "regresa"
@@ -989,7 +1047,7 @@ class SistemaFauna:
         for co in self.cocodrilos:
             if co.vivo and not co.sumergido and zona.collidepoint(co.posicion.x, co.posicion.y):
                 solidos.append(co)
-        return solidos
+        return solidos + self.monstruos.cerca(zona) + self.monstruos.cabanas_cerca(vista)
 
     def animales_con_vida(self, vista):
         """Animales que pueden recibir dano cerca de la camara (venados y conejos)."""
@@ -1003,7 +1061,7 @@ class SistemaFauna:
         res += [ls for ls in self.lobos_solitarios if ls.vivo and zona.collidepoint(ls.posicion.x, ls.posicion.y)]
         res += [o for o in self.osos if o.vivo and not o.en_cueva and zona.collidepoint(o.posicion.x, o.posicion.y)]
         res += [co for co in self.cocodrilos if co.vivo and not co.sumergido and zona.collidepoint(co.posicion.x, co.posicion.y)]
-        return res
+        return res + self.monstruos.cerca(zona)
 
     def dibujar_cofres(self, pantalla, vista, desplazamiento):
         zona = vista.inflate(MARGEN_CULL * 2, MARGEN_CULL * 2)
@@ -2444,6 +2502,13 @@ class OrbeCueva:
 class Oso(AnimalCombatible):
     XP = XP_OSO
     MONEDAS = MONEDAS_OSO
+    VIDA = OSO_VIDA
+    DANO = OSO_DANO
+    EMPUJE = OSO_EMPUJE
+    VEL, VEL_PERSEC = OSO_VEL, OSO_VEL_PERSEC
+    RUGIDO_DANO, RUGIDO_RALENT = OSO_RUGIDO_DANO, OSO_RUGIDO_RALENT
+    REGEN_COMBATE = 0.0              # vida por segundo mientras pelea
+    COLORES = OSO_COLOR
 
     def __init__(self, roca):
         self.roca = roca
@@ -2460,9 +2525,8 @@ class Oso(AnimalCombatible):
         self.posicion = pygame.Vector2(self.cueva)
         self.radio = OSO_RADIO
         self.masa = OSO_MASA
-        self.color = random.choice(OSO_COLOR)
-        self.vida = OSO_VIDA
-        self.vida_max = OSO_VIDA
+        self.color = random.choice(self.COLORES)
+        self.vida = self.vida_max = self.VIDA
         self.vivo = True
         self.estado = "cueva"            # cueva / salida / regresa / ataca
         self._t_ciclo = random.uniform(0, OSO_CICLO_CUEVA)
@@ -2480,9 +2544,9 @@ class Oso(AnimalCombatible):
     def en_cueva(self):
         return self.estado == "cueva"
 
-    def renacer(self):
-        """Oso nuevo en la misma cueva (misma entrada), con la vida llena y dentro de ella."""
-        nuevo = Oso(self.roca)
+    def renacer(self, clase=None):
+        """Oso nuevo (de su clase o de la indicada) en la misma cueva, con la vida llena y dentro."""
+        nuevo = (clase or type(self))(self.roca)
         nuevo.entrada_dir = pygame.Vector2(self.entrada_dir)
         nuevo.entrada = pygame.Vector2(self.entrada)
         nuevo.cueva_borde = self.cueva_borde
@@ -2539,21 +2603,22 @@ class Oso(AnimalCombatible):
             if amenaza is None or da_cueva > OSO_TERRITORIO:
                 self.estado = "regresa"
                 return
+            self.vida = min(self.vida_max, self.vida + self.REGEN_COMBATE * dt)
             if self._cd_rugido <= 0:
                 self._cd_rugido = OSO_RUGIDO_CD
-                rugidos.append(RugidoOnda(self.posicion))
+                rugidos.append(RugidoOnda(self.posicion, ralent=self.RUGIDO_RALENT, dano=self.RUGIDO_DANO))
             d = amenaza.posicion - self.posicion
             dist = d.length()
             if dist <= self.radio + getattr(amenaza, "radio", 10) + 4:
                 if self._cd_zarpazo <= 0:
                     self._cd_zarpazo = OSO_ZARPAZO_CD
-                    dano = random.randint(*OSO_DANO)
-                    if not golpear_objetivo(self, amenaza, dano, OSO_EMPUJE):
+                    dano = random.randint(*self.DANO)
+                    if not golpear_objetivo(self, amenaza, dano, self.EMPUJE):
                         return
                     if hasattr(amenaza, "escudo"):
                         amenaza.escudo = max(0.0, amenaza.escudo - dano * OSO_ESCUDO_EXTRA)
             elif dist > 0:
-                self.posicion += d.normalize() * OSO_VEL_PERSEC * dt
+                self.posicion += d.normalize() * self.VEL_PERSEC * dt
                 self.dir_mira = d.normalize()
             return
 
@@ -2573,7 +2638,7 @@ class Oso(AnimalCombatible):
             objetivo = self._destino_pesca if self._destino_pesca is not None else self.cueva
             d = objetivo - self.posicion
             if d.length() > self.radio + 8:
-                self.posicion += d.normalize() * OSO_VEL * dt
+                self.posicion += d.normalize() * self.VEL * dt
                 self.dir_mira = d.normalize()
             if self._t_salida <= 0:
                 self.estado = "regresa"
@@ -2586,7 +2651,7 @@ class Oso(AnimalCombatible):
                 self.estado = "cueva"
                 self._t_ciclo = OSO_CICLO_CUEVA
             else:
-                self.posicion += d.normalize() * OSO_VEL * dt
+                self.posicion += d.normalize() * self.VEL * dt
                 self.dir_mira = d.normalize()
                 if self.vida < self.vida_max:
                     self.vida = min(self.vida_max, self.vida + OSO_REGEN_CUEVA * 0.5 * dt)
@@ -2629,6 +2694,19 @@ class Oso(AnimalCombatible):
             w = 32; fw = int(w * self.vida / self.vida_max)
             pygame.draw.rect(pantalla, (40, 30, 25), (px - 16, py - 22, w, 4))
             pygame.draw.rect(pantalla, (210, 110, 70), (px - 16, py - 22, fw, 4))
+
+
+class OsoBlanco(Oso):
+    """Uno en el mapa (nivel 10). Mas fuerte, su rugido hace mas daño y se cura mientras pelea."""
+    XP = 25.0
+    MONEDAS = (1.0, 20, 20)
+    VIDA = 200
+    DANO = (30, 30)
+    EMPUJE = 30
+    VEL, VEL_PERSEC = 100.0, 130.0
+    RUGIDO_DANO, RUGIDO_RALENT = 35, 0.20
+    REGEN_COMBATE = 0.5
+    COLORES = [(232, 236, 240)]
 
 
 # =====================================================================

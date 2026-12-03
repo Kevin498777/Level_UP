@@ -31,6 +31,7 @@ pygame.display.set_mode((10, 10))
 import mundo
 import mapa
 import fauna as F
+import monstruos as M
 import cerebro as CB
 import humanos as HU
 import semihumanos as SH
@@ -43,6 +44,15 @@ from limite_mundo import LIMITE
 
 ESPECIES = {"Jabali": ("jabalies", F.Jabali), "LoboSolitario": ("lobos_solitarios", F.LoboSolitario),
             "Zorro": ("zorros", F.Zorro), "Venado": ("venados", F.Venado)}
+
+
+def con_cabana(clase):
+    return lambda x, y: clase(x, y, M.CabanaGoblin((x, y)))
+
+
+# Monstruos (Fase C): estan en fauna.monstruos.vivos
+MONSTRUOS = {c.__name__: con_cabana(c) if issubclass(c, M.Goblin) else c
+             for c in M.ESPECIES + (M.Goblin, M.GoblinArquero, M.GoblinMago, M.GoblinGeneral)}
 NIVELES = (1, 3, 5, 8, 12, 16)
 DT = 1 / 60
 TIEMPO_MAX = 90.0
@@ -91,9 +101,12 @@ def duelo(ctx, charcos, jugador, especie, nivel, rng, tipo=None):
     cb._gastar_puntos(h)
     ctx.combatientes = []
     ctx.agregar_combatiente(h, cb)
-    lista, clase = ESPECIES[especie]
+    if especie in MONSTRUOS:
+        dueno, lista, clase = ctx.fauna.monstruos, "vivos", MONSTRUOS[especie]
+    else:
+        dueno, (lista, clase) = ctx.fauna, ESPECIES[especie]
     animal = clase(base.x + DISTANCIA_INICIAL, base.y)
-    getattr(ctx.fauna, lista).append(animal)
+    getattr(dueno, lista).append(animal)
     cb.nivel_presa = lambda a, c=None: 0       # siempre se atreve
     vista = pygame.Rect(0, 0, 3000, 3000)
     resultado = "tiempo"
@@ -107,7 +120,7 @@ def duelo(ctx, charcos, jugador, especie, nivel, rng, tipo=None):
         if not animal.vivo:
             resultado = "gana"
             break
-    setattr(ctx.fauna, lista, [])
+    setattr(dueno, lista, [])
     return resultado, CB.puede_atacar_a_distancia(h)
 
 
@@ -115,7 +128,7 @@ def main():
     args = sys.argv[1:]
     n = int(args[args.index("--n") + 1]) if "--n" in args else 16
     tipo = args[args.index("--npc") + 1] if "--npc" in args else None
-    especies = args[args.index("--especies") + 1].split(",") if "--especies" in args else list(ESPECIES)
+    especies = args[args.index("--especies") + 1].split(",") if "--especies" in args else list(ESPECIES) + list(MONSTRUOS)
     niveles = [int(x) for x in args[args.index("--niveles") + 1].split(",")] if "--niveles" in args else NIVELES
     ctx, charcos = preparar()
     jugador = Personaje("Lejos", -99999, -99999, 1, 1, 30, 2, 100, 0, (0, 0, 255), [], None)

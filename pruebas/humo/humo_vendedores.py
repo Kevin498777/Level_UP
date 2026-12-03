@@ -129,7 +129,7 @@ def eventos():
 
 
 pygame.event.get = eventos
-res = mundo.iniciar_mundo(dict({"nombre": "humo", "habilidades": [], "energia": 100}, npc=False))
+res = mundo.iniciar_mundo(dict({"nombre": "humo", "habilidades": [], "energia": 100}, npc=False, nivel_mundo=None))
 print("salida:", res, "| frames:", frame[0])
 for k, v in log.items():
     print(" ", k, v)

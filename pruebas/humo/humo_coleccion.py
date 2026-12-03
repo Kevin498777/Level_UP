@@ -31,7 +31,7 @@ pygame.display.set_mode((10, 10))
 # ---------------- logica
 j = nuevo()
 check([h.nombre for h in j.huecos_habilidades] == ["Disparo Veloz", "Invocar Lobos", "Cortar"], "la creacion llena los 3 huecos en orden")
-check(len(j.coleccion_herramientas) == 1 and len(j.herramientas_faltantes()) == 5, "empieza con 1 herramienta, faltan 5")
+check(len(j.coleccion_herramientas) == 1 and len(j.herramientas_faltantes()) == len(herramientas.HERRAMIENTAS_DISPONIBLES) - 1, "empieza con 1 herramienta y faltan las demas")
 check(len(j.habilidades_faltantes()) == 13, "faltan 13 habilidades")
 arco = j.agregar_herramienta("Arco")
 check(arco is not None and arco.nivel == 1 and j.herramienta.nombre == "Espada Larga", "herramienta nueva a nivel 1, sin equiparla")
@@ -160,5 +160,5 @@ for i, h in enumerate(hs):
 config = {"nombre": "Juego", "color": (0, 150, 255), "tamano": 1.0, "velocidad": 3, "vida": 100,
           "fuerza": 10, "energia": 100, "escudo": 10, "escudo_magico": 10,
           "habilidades": hs, "herramienta": herramientas.crear_herramienta("Espada Larga")}
-mundo.iniciar_mundo(dict(config, npc=False))
+mundo.iniciar_mundo(dict(config, npc=False, nivel_mundo=None, es_pruebas=True))
 print("\nRESULTADO:", "TODO OK" if not fallos else "%d FALLOS" % len(fallos))

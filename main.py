@@ -364,7 +364,7 @@ def construir_interfaz(ventana, ancho, alto, al_comenzar=None):
     chk_puntos.pack(fill="x", anchor="w", pady=px(2))
 
     chk_inv = tk.Checkbutton(
-        panel_pruebas, text="Todas las armas y objetos en el inventario (6 armas, 15 habilidades, anillos y tótems)",
+        panel_pruebas, text="Todas las armas y objetos en el inventario (armas, habilidades, anillos y tótems)",
         variable=opt_inventario_var, font=fuente(13, True), fg="#CDD2DE", bg=COLOR_PANEL,
         activebackground=COLOR_PANEL, activeforeground="#FFFFFF", selectcolor=COLOR_FONDO,
         anchor="w", justify="left", wraplength=px(TARJETA_ANCHO) * 2)

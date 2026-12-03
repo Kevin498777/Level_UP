@@ -102,7 +102,7 @@ config = {"nombre": "Juego", "color": (0, 150, 255), "tamano": 1.0, "velocidad":
           "fuerza": 10, "energia": 100, "escudo": 10, "escudo_magico": 10,
           "habilidades": hs, "herramienta": herramientas.crear_herramienta("Espada Larga")}
 random.seed(11)
-mundo.iniciar_mundo(dict(config, npc=False))
+mundo.iniciar_mundo(dict(config, npc=False, nivel_mundo=None, es_pruebas=True))
 print("\nRESULTADO:", "TODO OK" if not fallos else "%d FALLOS" % len(fallos))
 
 sys.exit(1 if fallos else 0)

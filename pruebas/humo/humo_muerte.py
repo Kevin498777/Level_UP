@@ -105,7 +105,7 @@ for i, h in enumerate(habs):
 config = {"nombre": "Prueba", "color": (0, 150, 255), "tamano": 1.0, "velocidad": 3, "vida": 100,
           "fuerza": 10, "energia": 300, "escudo": 10, "escudo_magico": 10,
           "habilidades": habs, "herramienta": herramientas.crear_herramienta("Espada Ligera")}
-r = mundo.iniciar_mundo(dict(config, npc=False))
+r = mundo.iniciar_mundo(dict(config, npc=False, nivel_mundo=None, es_pruebas=True))
 check(r == "menu" and st["f"] < 60, "[M] en la pantalla de muerte vuelve al menu principal (frame %d)" % st["f"])
 print("\nRESULTADO:", "TODO OK" if not fallos else "%d FALLOS" % len(fallos))
 sys.exit(1 if fallos else 0)

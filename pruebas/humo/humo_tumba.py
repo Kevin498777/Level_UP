@@ -133,7 +133,7 @@ def ev(*a, **k):
 pygame.event.get = ev
 pygame.display.quit(); pygame.display.init()
 hs = [H.crear_habilidad("Cortar")]; hs[0].asignar_tecla(pygame.K_2, "2")
-mundo.iniciar_mundo({"npc": False, "nombre": "t", "vida": 30, "energia": 100, "fuerza": 5, "habilidades": hs,
+mundo.iniciar_mundo({"npc": False, "nivel_mundo": None, "nombre": "t", "vida": 30, "energia": 100, "fuerza": 5, "habilidades": hs,
                      "herramienta": T.crear_herramienta("Espada Larga")})
 ok(estado_p.get("t1") is not None and estado_p["t1"].posicion.distance_to(estado_p["pos_muerte"]) < 30, "tumba donde moriste")
 ok(estado_p.get("nivel_reap") == 1, "reaparece a nivel 1")

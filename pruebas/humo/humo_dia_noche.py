@@ -101,7 +101,7 @@ def get(*a, **k):
 
 
 pygame.event.get = get
-mundo.iniciar_mundo({"npc": False, "nombre": "t", "vida": 30, "energia": 100, "fuerza": 5, "habilidades": [],
+mundo.iniciar_mundo({"npc": False, "nivel_mundo": None, "es_pruebas": True, "nombre": "t", "vida": 30, "energia": 100, "fuerza": 5, "habilidades": [],
                      "herramienta": T.crear_herramienta("Espada Larga")})
 comprobar(st["f"] >= 21, "el bucle llego al final (%d fotogramas)" % st["f"])
 print("\nRESULTADO:", "TODO OK" if not fallos else "%d FALLOS" % len(fallos))

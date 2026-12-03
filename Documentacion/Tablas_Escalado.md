@@ -7,7 +7,7 @@
 
 ## 1. Herramientas (armas)
 
-Se sacan o guardan con **[1]**. Nivel máximo **10**. Cada mejora cuesta **1 punto** (**2** las Dagas Simples, que son especiales) y repara toda la durabilidad. La velocidad indica el modificador mientras el arma está desenfundada (negativo = debuff, positivo = buff).
+Se sacan o guardan con **[1]**. Nivel máximo **10**. Cada mejora cuesta **1 punto** (**2** las especiales: Dagas Simples, Martillo de guerra, Lanza, Báculo y Arco Élfico) y repara toda la durabilidad. La velocidad indica el modificador mientras el arma está desenfundada (negativo = debuff, positivo = buff).
 
 **Cadencia** (golpes por segundo con [Espacio]): la del arma por nivel **más** el bonus de cadencia del personaje (+0.1 por punto de mejora). El tiempo entre golpes es 1 / cadencia; la tabla muestra el del arma sola (bonus 0). **Empuje**: puntos de empuje fijos que aplica cada golpe al enemigo.
 
@@ -125,6 +125,74 @@ Arma de **daño físico** a distancia: no golpea cuerpo a cuerpo. Mantener **[Es
 | 3 s | 200 | 60 % | 6 |
 | 4 s | 250 | 80 % | 8 |
 | 5 s o más | 300 | 100 % | 10 |
+
+### 1.7 Martillo de guerra
+
+Especial. Golpea de frente y suelta una onda de 70 px desde donde cae: 50 % del daño a los que no golpeó y 6 de empuje a todos.
+
+| Nivel | Daño (× Fuerza) | Daño con Fuerza 2 | Velocidad | Durabilidad máx. | Cadencia (golpes/s) | Tiempo entre golpes | Empuje (puntos) |
+|---|---|---|---|---|---|---|---|
+| 1 | ×4 | 8 | -60 % | 150 | 1 | 1 s | 0 |
+| 2 | ×4.444 | 8.89 | -55.6 % | 156 | 1.111 | 0.9 s | 0 |
+| 3 | ×4.889 | 9.78 | -51.1 % | 161 | 1.222 | 0.82 s | 0 |
+| 4 | ×5.333 | 10.67 | -46.7 % | 167 | 1.333 | 0.75 s | 0 |
+| 5 | ×5.778 | 11.56 | -42.2 % | 172 | 1.444 | 0.69 s | 0 |
+| 6 | ×6.222 | 12.44 | -37.8 % | 178 | 1.556 | 0.64 s | 0 |
+| 7 | ×6.667 | 13.33 | -33.3 % | 183 | 1.667 | 0.6 s | 0 |
+| 8 | ×7.111 | 14.22 | -28.9 % | 189 | 1.778 | 0.56 s | 0 |
+| 9 | ×7.556 | 15.11 | -24.4 % | 194 | 1.889 | 0.53 s | 0 |
+| 10 | ×8 | 16 | -20 % | 200 | 2 | 0.5 s | 0 |
+
+### 1.8 Lanza
+
+Especial. Estocada hacia delante con el doble de alcance que el Mandoble.
+
+| Nivel | Daño (× Fuerza) | Daño con Fuerza 2 | Velocidad | Durabilidad máx. | Cadencia (golpes/s) | Tiempo entre golpes | Empuje (puntos) |
+|---|---|---|---|---|---|---|---|
+| 1 | ×4 | 8 | -30 % | 200 | 1.4 | 0.71 s | 4 |
+| 2 | ×4.333 | 8.67 | -27.2 % | 206 | 1.467 | 0.68 s | 4 |
+| 3 | ×4.667 | 9.33 | -24.4 % | 211 | 1.533 | 0.65 s | 4 |
+| 4 | ×5 | 10 | -21.7 % | 217 | 1.6 | 0.62 s | 4 |
+| 5 | ×5.333 | 10.67 | -18.9 % | 222 | 1.667 | 0.6 s | 4 |
+| 6 | ×5.667 | 11.33 | -16.1 % | 228 | 1.733 | 0.58 s | 4 |
+| 7 | ×6 | 12 | -13.3 % | 233 | 1.8 | 0.56 s | 4 |
+| 8 | ×6.333 | 12.67 | -10.6 % | 239 | 1.867 | 0.54 s | 4 |
+| 9 | ×6.667 | 13.33 | -7.8 % | 244 | 1.933 | 0.52 s | 4 |
+| 10 | ×7 | 14 | -5 % | 250 | 2 | 0.5 s | 4 |
+
+### 1.9 Báculo
+
+Especial. No golpea. En la mano, aumenta el daño mágico. Pierde 1 de durabilidad por cada habilidad de daño mágico lanzada.
+
+| Nivel | Daño mágico | Velocidad | Durabilidad máx. |
+|---|---|---|---|
+| 1 | +10 % | -20 % | 50 |
+| 2 | +18.9 % | -18.3 % | 58 |
+| 3 | +27.8 % | -16.7 % | 66 |
+| 4 | +36.7 % | -15 % | 73 |
+| 5 | +45.6 % | -13.3 % | 81 |
+| 6 | +54.4 % | -11.7 % | 89 |
+| 7 | +63.3 % | -10 % | 97 |
+| 8 | +72.2 % | -8.3 % | 104 |
+| 9 | +81.1 % | -6.7 % | 112 |
+| 10 | +90 % | -5 % | 120 |
+
+### 1.10 Arco Élfico
+
+Especial. Como el Arco (misma carga y alcance), con flechas infinitas y una mira de puntos rojos.
+
+| Nivel | Daño (× Fuerza) | Daño con Fuerza 2 (carga 5 s) | Velocidad | Durabilidad máx. | Empuje |
+|---|---|---|---|---|---|
+| 1 | ×10 | 20 | -20 % | 150 | 30 |
+| 2 | ×11.111 | 22.22 | -16.7 % | 156 | 30 |
+| 3 | ×12.222 | 24.44 | -13.3 % | 161 | 30 |
+| 4 | ×13.333 | 26.67 | -10 % | 167 | 30 |
+| 5 | ×14.444 | 28.89 | -6.7 % | 172 | 30 |
+| 6 | ×15.556 | 31.11 | -3.3 % | 178 | 30 |
+| 7 | ×16.667 | 33.33 | +0 % | 183 | 30 |
+| 8 | ×17.778 | 35.56 | +3.3 % | 189 | 30 |
+| 9 | ×18.889 | 37.78 | +6.7 % | 194 | 30 |
+| 10 | ×20 | 40 | +10 % | 200 | 30 |
 
 ---
 

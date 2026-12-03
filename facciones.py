@@ -31,7 +31,9 @@ ODIO = {
 ODIO_CADA = 5.0                 # s entre dos tiradas de odio
 ODIO_DISTANCIA = 400            # px: "a la vista"
 
-ANIMALES_HOSTILES = ("Lobo", "LoboSolitario", "Oso", "Cocodrilo")
+OSOS = ("Oso", "OsoBlanco")                # los enanos y los osos no se atacan
+ANIMALES_HOSTILES = OSOS + ("Lobo", "LoboSolitario", "Cocodrilo", "SlimePequeno", "Slime", "GranSlime", "RanaVenenosa",
+                            "Goblin", "GoblinArquero", "GoblinMago", "GoblinGeneral")
 
 
 def raza_de(p):
@@ -69,7 +71,7 @@ def puede_atacar_animal(p, animal):
     if raza == ELFOS:
         return especie in ANIMALES_HOSTILES
     if raza == ENANOS:
-        return especie != "Oso"
+        return especie not in OSOS
     return True
 
 
@@ -78,7 +80,7 @@ def animal_puede_atacar(especie, objetivo):
     raza = getattr(objetivo, "raza", None)
     if raza == GUARDIAN:
         return False
-    if raza == ENANOS and especie == "Oso":
+    if raza == ENANOS and especie in OSOS:
         return False
     return True
 

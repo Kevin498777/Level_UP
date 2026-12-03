@@ -380,8 +380,8 @@ class HabilidadBase:
 
         # Ejecutar efecto específico
         self.ejecutar_activacion(jugador)
-        if self.rompe_invisibilidad and hasattr(jugador, "romper_invisibilidad"):
-            jugador.romper_invisibilidad()
+        if self.rompe_invisibilidad and hasattr(jugador, "al_lanzar_magia"):
+            jugador.al_lanzar_magia()
 
         if sobrecosto > 0:
             self.mensaje_alerta = f"¡Combo activo! (+{sobrecosto} En.)"
@@ -1064,6 +1064,8 @@ class CuchillaCortante:
             aplicado = self.dano
         if aplicado and aplicado > 0:
             anular_escudo_magico(enemigo)
+        if hasattr(enemigo, "recibir_corte"):
+            enemigo.recibir_corte()             # rompe el Caparazon de acero del armadillo
         self._romper(enemigo)
 
     def dibujar(self, pantalla, desplazamiento=(0, 0)):
@@ -1158,16 +1160,17 @@ class Cortar(HabilidadBase):
         """Lanza la cuchilla (o las de Desmantelar) y entra en recarga."""
         origen = jugador.posicion
         desmantelar = self.potenciada_activa
+        dano = potenciar_magico(jugador, self.dano)
         for giro in self.direcciones:
             rad = math.radians(jugador.angulo + giro)
             d = pygame.Vector2(math.sin(rad), -math.cos(rad))
             if desmantelar:
-                cuchilla = CuchillaCortante(origen.x, origen.y, d.x, d.y, self.velocidad_cuchilla, self.dano,
+                cuchilla = CuchillaCortante(origen.x, origen.y, d.x, d.y, self.velocidad_cuchilla, dano,
                                             True, oculta_hasta=jugador.radio,
                                             max_objetos=self.DESMANTELAR_OBJETOS, alcance=self.DESMANTELAR_ALCANCE,
                                             roja=True, combustible=(jugador.combustible, self.duracion_combustible))
             else:
-                cuchilla = CuchillaCortante(origen.x, origen.y, d.x, d.y, self.velocidad_cuchilla, self.dano,
+                cuchilla = CuchillaCortante(origen.x, origen.y, d.x, d.y, self.velocidad_cuchilla, dano,
                                             self.corta_grandes, oculta_hasta=jugador.radio)
             self.cuchillas.append(cuchilla)
         self.estado = "COOLDOWN"
@@ -2086,7 +2089,6 @@ def dibujar_panel_habilidades(pantalla, x, y, ancho, alto, habilidades, jugador,
             "Combo: +5% de la energía actual al lanzar una habilidad con otra ya activa.",
             "",
             "Mejora con el [+] verde: gasta puntos de nivel (compartidos con stats y arma).",
-            "Hitboxes: tecla [H] activa o desactiva el visor.",
         ]
         dibujar_tooltip(pantalla, x - 258, y + 30, "Reglas de habilidades",
                         lineas_manual, fuente_sub, fuente_mini)
@@ -2953,7 +2955,7 @@ class CargaDeFuego(HabilidadBase):
         self.cargando = False
         self.carga_detenida = False
         tier = self.tier_pagado
-        jugador.romper_invisibilidad()
+        jugador.al_lanzar_magia()
 
         dano = round(self.dano_base * self.MULT_CARGA[tier], 1)
         radio = self.RADIO_CARGA[tier]

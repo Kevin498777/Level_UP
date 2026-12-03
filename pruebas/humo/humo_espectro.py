@@ -88,7 +88,7 @@ def eventos():
 
 
 pygame.event.get = eventos
-res = mundo.iniciar_mundo(dict({"nombre": "humo", "habilidades": [paso], "energia": 500}, npc=False))
+res = mundo.iniciar_mundo(dict({"nombre": "humo", "habilidades": [paso], "energia": 500}, npc=False, nivel_mundo=None))
 print("salida:", res, "| frames:", frame[0])
 print("llego al centro de la roca siendo Espectro:", estado["dentro"])
 print("al terminar quedo fuera de toda roca:", estado["fuera_ok"], estado.get("pos"))

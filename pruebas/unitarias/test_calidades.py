@@ -76,10 +76,10 @@ r = G.tirar(j, random.Random(3))
 comprobar(r["id"] == G.ROTO and j.talismanes.anillos_rotos == 1, "ese resto da un anillo roto")
 del T.HERRAMIENTAS_DISPONIBLES["_epica"], T.HERRAMIENTAS_DISPONIBLES["_legendaria"]
 j = nuevo(); rng = random.Random(5); salidas = []
-for _ in range(5):
+while j.herramientas_faltantes():
     j.monedas = 15; salidas.append(G.tirar(j, rng))
 comprobar(not j.herramientas_faltantes() and all(s["rareza"] == T.HERRAMIENTAS_DISPONIBLES[s["id"]].rareza for s in salidas),
-          "el premio lleva su rareza y salen las 5 que faltan")
+          "el premio lleva su rareza y salen todas las que faltan")
 
 # Anillo del ladron
 d = TL.ANILLOS["ladron"]

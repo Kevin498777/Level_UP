@@ -105,7 +105,7 @@ pygame.time.Clock = lambda: type("Reloj", (), {"tick": lambda s, fps=0: 16})()
 config = {"nombre": "Jugador", "vida": 200, "fuerza": 6, "energia": 100, "escudo": 0, "escudo_magico": 0,
           "habilidades": [], "herramienta": herramientas.crear_herramienta("Mandoble"),
           "combatientes": [npc]}
-mundo.iniciar_mundo(dict(config, npc=False))
+mundo.iniciar_mundo(dict(config, npc=False, nivel_mundo=None))
 
 comprobar(st.get("vida_j_mitad", 999) < st["vida_j0"], "el bandido hiere al jugador (%s -> %s)" % (st["vida_j0"], st.get("vida_j_mitad")))
 comprobar(st["dibujado"] > 100, "el bandido se dibuja con el mismo dibujo del personaje (%d fotogramas)" % st["dibujado"])

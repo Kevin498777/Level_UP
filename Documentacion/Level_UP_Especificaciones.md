@@ -2,7 +2,7 @@
 
 > Documento de información (no técnico) sobre el estado actual del juego.
 > Pensado como contexto de referencia para la IA y para el equipo.
-> Actualizado: 2 de diciembre de 2026.
+> Actualizado: 3 de diciembre de 2026.
 
 ---
 
@@ -192,7 +192,7 @@ Si la vida llega a **0**, el mundo se congela tras un aviso **"HAS MUERTO"** con
 
 ## 8. Herramientas (armas)
 
-Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el Arco carga y dispara, ver 8.6). Desenfundada reduce la velocidad. Hay **seis**; en la creación se elige una de las cinco **comunes** y las Dagas Simples solo salen en el Gacha. Nivel máximo **10**; al alcanzarlo, la hoja toma un tono dorado.
+Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el Arco carga y dispara, ver 8.6). Desenfundada reduce la velocidad. Hay **diez**; en la creación se elige una de las cinco **comunes** y las cinco **especiales** solo salen en el Gacha. Nivel máximo **10**; al alcanzarlo, la hoja toma un tono dorado.
 
 **Calidad de las armas** (las mismas rarezas que los anillos): **común** nivel 10 y 1 punto por nivel; **especial** nivel 10 y 2 puntos; **épica** nivel 5 y 3 puntos; **legendaria** nivel 3, solo sube repitiéndola en el Gacha. Épicas y legendarias aún no existen (ver `Futuro/01_Armas.md`).
 
@@ -206,6 +206,10 @@ Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el
 | Dagas Simples (especial) | 1 → 10 | ×1.5 → ×2.5 | −20 % → **+10 % (buff)** | 150 → 400 (compartida) | 2.125 → 2.625 | 4 |
 | Escudo | 1 → 10 | — (bloquea, ver 8.2) | −34 % → −10 % | 100 → 300 | — | 40 (al bloquear) |
 | Arco | 1 → 10 | ×5.0 → ×10.0 (según la carga) | −15 % → −3 % | 100 → 150 | — (carga, ver 8.6) | 25 |
+| Martillo de guerra (especial) | 1 → 10 | ×4.0 → ×8.0 | −60 % → −20 % | 150 → 200 | 1.0 → 2.0 | 0 (la onda, 6) |
+| Lanza (especial) | 1 → 10 | ×4.0 → ×7.0 | −30 % → −5 % | 200 → 250 | 1.4 → 2.0 | 4 |
+| Báculo (especial) | 1 → 10 | — (daño mágico +10 % → +90 %) | −20 % → −5 % | 50 → 120 | — | — |
+| Arco Élfico (especial) | 1 → 10 | ×10.0 → ×20.0 (según la carga) | −20 % → **+10 % (buff)** | 150 → 200 | — (carga, ver 8.6) | 30 |
 
 > El daño se calcula sobre la **fuerza actual**, así que también se beneficia de Burst de Fuerza.
 
@@ -218,6 +222,11 @@ Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el
   - **Empuje al bloquear:** cada vez que recibe un golpe, el escudo **repele al atacante con 40 puntos de empuje**, más que cualquier arma (el mayor es el Arco con 25). Contra una espada funciona como un choque: el golpe no hace daño y el arma atacante pierde 1 de durabilidad.
   - **No bloquea:** la Onda Sonora, el Aura Eléctrica, el daño de terreno, el autodaño (Aura Eléctrica, autoveneno de Golpe de Suerte) ni los efectos ya aplicados (quemadura, veneno, desangrado), que siguen haciendo daño.
   - **Pasiva:** mientras sea la herramienta del personaje y **no esté roto** (enfundado o no), sube los **máximos** de escudo físico y mágico un **15 %** (nivel 1) → **30 %** (nivel 10) de su base. Es un porcentaje: con 0 de escudo sigue en 0. Si el escudo se rompe, el bonus desaparece hasta repararlo.
+
+- **Martillo de guerra:** golpea de frente y, al caer, suelta una **onda** de 70 px: hace el **50 %** del daño a los enemigos que el martillo no tocó y empuja un poco (6) a todos. Entre todos los animales alcanzados por la onda gasta como mucho 1 de durabilidad.
+- **Lanza:** estocada hacia delante con el **doble de alcance** que el Mandoble; no golpea a los lados.
+- **Báculo:** no golpea ni bloquea. **En la mano** aumenta el daño mágico del portador (también el de Cortar y el de la onda del anillo de sobrecarga). Pierde 1 de durabilidad por cada habilidad de daño mágico que lanza.
+- **Arco Élfico:** como el Arco, con **flechas infinitas** y una **mira** de puntos rojos hasta los 300 px.
 
 ### 8.3 Durabilidad y rotura
 
@@ -677,6 +686,8 @@ El mundo tiene animales en cuatro grupos (detalle y valores en `Fauna.md`). Solo
 - **Pasiva (huye):** **conejos salvajes** (15 madrigueras en el pasto alto, se esconden 60 s y se reproducen; una madriguera vacía se muda a otro pastizal) y **venados** (70 en el mundo, se regeneran y se reproducen). Huyen del jugador, de sus sombras y de los zorros hambrientos.
 - **Neutral (reacciona si la provocas):** **jabalí** (rabia de 6 s al recibir un golpe: embiste con 10 – 18 de daño y 40 de empuje) y **zorro** (muerde si lo acorralas o golpeas, roba un 30 % de velocidad a su objetivo, caza conejos cuando tiene hambre y tiene su propio **Paso 0**, con el mismo fundido de 0.4 s).
 - **Hostil (te caza):** **lobos en manada** (8 manadas de 4 con un alfa; desangran, se retiran si queda uno y cazan presas con hambre compartida), **osos** (150 de vida, viven en una roca gigante que hace de cueva; zarpazo de 15 – 25 que resta un 30 % extra al escudo y rugido que ralentiza y hace 10 de daño mágico; al morir se puede entrar a la cueva, que oscurece el mapa, y recoger un orbe que cura +20 y da +2 XP, un orbe de +5 XP y, con un 50 %, un orbe Gacha que gira una ruleta gratis de anillos) **cocodrilos** (2 en la zona profunda de cada lago grande, 3 en los muy grandes; intocables sumergidos, con escudo físico de 30) y **lobos solitarios** (6 en el mapa, vida 40, mordida 15 con 20 % de desangrado y una onda que hace 5 de daño mágico; 10 XP y 10 monedas).
+- **Monstruos (03/12/2026):** slimes que se dividen al morir, ranas venenosas en los lagos, armadillos mágicos en la montaña, goblins en 5 cabañas de los bosques y un oso blanco. Valores en `Fauna.md`.
+- **Aparición por nivel:** cada especie llega cuando **alcanzas** su nivel, fuera de tu vista. Desde el 1: conejo, venado, zorro, jabalí, oso y slime pequeño. Desde el **5**: lobos, cocodrilos, slimes, ranas venenosas, armadillos y goblins. Desde el **7**: lobo solitario y goblin mágico. Desde el **10**: goblin General y oso blanco. Al morir el mundo **no retrocede**.
 - **Cofres:** 20 – 40 por mundo escondidos junto a árboles y arbustos; dan 5 monedas y 2 XP una vez y no reaparecen.
 
 Reglas comunes:
@@ -725,7 +736,7 @@ Reglas comunes:
 | Mantener y soltar [2] [3] [4] con una orden en curso | Devolver esa invocación al estado pasivo (te siguen) |
 | Clic derecho junto a ti | Llamar de vuelta a las sombras (vuelven a seguirte) |
 | Clic derecho sobre un enemigo (sin modo combate) | **Autoapuntado**: el personaje mira siempre a ese enemigo (−40 % Vel, rango 500). En terreno libre o sobre el mismo objetivo lo quita (ver 6.4) |
-| [H] | Mostrar / ocultar las hitboxes |
+| [H] | (Prueba) Mostrar / ocultar las hitboxes |
 | [P] | (Prueba) Mostrar / ocultar el tiempo de cada fotograma en ms y los fps (verde por debajo de 16,7 ms = 60 fps) |
 | [C] | Mostrar / ocultar la **brújula** a los animales más cercanos (conejo, lobo, oso), al maniquí y a los vendedores |
 | [I] | Abrir / cerrar el **inventario** (no pausa el juego; también se cierra con la X) |
@@ -738,8 +749,11 @@ Reglas comunes:
 | [L] | (Prueba) Subir de nivel al personaje (+5 puntos, hasta el 50) |
 | [R] / [M] (al morir) | Reaparecer desde el nivel 1 / volver al menú principal |
 | [J] | (Prueba) Simular un golpe del arma (desgasta durabilidad) |
+| [0] / [F] | (Prueba) Quitar las recargas / rellenar vida, energía y escudos |
 | [M] | Volver a la pantalla de selección (también con el botón del panel izquierdo) |
 | [ESC] | Salir del juego |
+
+Las teclas marcadas **(Prueba)** solo funcionan con el personaje **Shadow498** (03/12/2026); con cualquier otro no hacen nada y no se anuncian en pantalla.
 
 ---
 

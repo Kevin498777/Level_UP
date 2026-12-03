@@ -283,7 +283,7 @@ def medir(segundos):
     hab = [habilidades.crear_habilidad(n) for n in ("Carga de Fuego", "Onda Sonora", "Invocar Lobos")]
     for i, h in enumerate(hab):
         h.asignar_tecla((pygame.K_2, pygame.K_3, pygame.K_4)[i], "234"[i])
-    config = {"npc": True, "semilla_npc": SEMILLA_RENDIMIENTO, "nombre": NOMBRE_JUGADOR, "color": (0, 150, 255), "tamano": 1.0, "velocidad": 3,
+    config = {"npc": True, "nivel_mundo": 10, "semilla_npc": SEMILLA_RENDIMIENTO, "nombre": NOMBRE_JUGADOR, "color": (0, 150, 255), "tamano": 1.0, "velocidad": 3,
               "vida": VIDA_INMORTAL, "fuerza": 5, "energia": 500, "escudo": 0, "escudo_magico": 0,
               "habilidades": hab, "herramienta": herramientas.crear_herramienta("Espada Larga")}
     t0 = time.perf_counter()

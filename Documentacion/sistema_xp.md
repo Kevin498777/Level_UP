@@ -12,7 +12,7 @@
 - Cada nivel da **5 puntos de mejora** (4 hasta el 03/12/2026; se empieza con 5, así que hay 100 al nivel 20 y **250 al nivel 50**) (ver la sección 7 de `Level_UP_Especificaciones.md`) y **+20 monedas** (380 hasta el nivel 20 y 980 hasta el 50; [L] también las da).
 - Al subir, la experiencia **vuelve a 0 más lo que sobró**: si te faltaba 1 XP y ganas 4, subes y empiezas el siguiente nivel con 3. Con mucha XP de golpe se pueden subir varios niveles.
 - En el nivel 50 la experiencia ya no se acumula y la barra muestra **MÁX**.
-- La tecla de prueba **[L]** sigue subiendo un nivel (también se detiene en el 50).
+- La tecla de prueba **[L]** (solo Shadow498) sube un nivel (también se detiene en el 50).
 
 | Salto | XP | Salto | XP | Salto | XP |
 |---|---|---|---|---|---|
@@ -80,6 +80,16 @@ La tabla está pensada para llegar al nivel 20 en **unas 2 horas** de caza. Simu
 | Lobo solitario | 10 | 100 % | 10 | 10 |
 | Cocodrilo | 10 | 100 % | 6 – 12 | 9 |
 | Oso | 15 | 100 % | 8 – 12 | 10 |
+| Slime pequeño | 0.5 | 50 % | 2 | 1 |
+| Slime | 3 | 100 % | 4 | 4 |
+| Gran Slime | 5 | 100 % | 6 | 6 |
+| Goblin / Goblin arquero | 6 | 100 % | 7 | 7 |
+| Rana venenosa | 8 | 100 % | 8 | 8 |
+| Armadillo mágico | 10 | 100 % | 8 | 8 |
+| Goblin mágico | 10 | 100 % | 10 | 10 |
+| Goblin General | 15 | 100 % | 15 | 15 |
+| Oso blanco | 25 | 100 % | 20 | 20 |
+| Cabaña goblin | — | 100 % | 1 | 1 |
 | Orbe de curación de la cueva del oso | +2 | — | — | — |
 | Orbe de XP de la cueva del oso | +5 | — | — | — |
 | Orbe Gacha de la cueva del oso (50 % de que aparezca) | — | ruleta gratis de anillos | — | — |
@@ -110,6 +120,9 @@ Para que el mundo no se agote, los animales vuelven sin pasar nunca el máximo d
 | Lobo solitario | Siempre hay **6**: **1 min** después de morir aparece otro (fuera de tu vista). |
 | Oso | **3 min** después de morir aparece un oso nuevo **en su misma cueva**, salvo que estés dentro de ella (la cueva no se puede destruir). |
 | Cocodrilo | No reaparece (2 por lago profundo, 3 en los muy grandes). |
+| Slimes | Cada 1 min: +2 pequeños si queda algún slime (máx. 40), +1 slime y +1 Gran Slime si queda alguno de su tipo (máx. 20 y 10). |
+| Rana venenosa y armadillo | Cada 1 min aparece +1 (máx. 20 de cada uno). |
+| Goblins | **3 min** después de morir todo el grupo vuelven a su cabaña; si la destruiste, aparece otra en otro bosque. |
 | Cofre | No reaparece. |
 
 ---

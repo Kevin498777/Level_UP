@@ -382,7 +382,9 @@ def dibujar_inventario(pantalla, area, jugador, fuentes, tiempo, estado=None):
         if arma.es_escudo:
             linea = f"Bloqueo frontal 120° · Vel -{arma.debuff_velocidad * 100:.0f}% · {estado_arma}"
         elif hasattr(arma, "comprar_flechas"):
-            linea = f"Flechas {arma.flechas}/{arma.capacidad_carcaj} · Daño máx {arma.calcular_dano(jugador):g} · {estado_arma}"
+            linea = f"Flechas {arma.texto_flechas} · Daño máx {arma.calcular_dano(jugador):g} · {estado_arma}"
+        elif arma.bono_magico > 0:
+            linea = f"Daño mágico +{arma.bono_magico * 100:.0f}% en la mano · Vel {-arma.debuff_velocidad * 100:+.0f}% · {estado_arma}"
         else:
             debuff = arma.debuff_velocidad
             vel_txt = f"Vel {-debuff * 100:+.0f}%" if debuff else "Vel 0%"
@@ -659,7 +661,7 @@ def _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, a
            COLOR_TEXTO_SUAVE, (x0 + ancho_izq, y + 4), derecha=True)
     yh = y + 26
     n = len(HERRAMIENTAS_DISPONIBLES)
-    alto_h = min(58, (y_fin - yh - (n - 1) * 6) // n)
+    alto_h = min(34, (y_fin - yh - (n - 1) * 4) // n)      # una linea por herramienta: caben todas
     for nombre, clase in HERRAMIENTAS_DISPONIBLES.items():
         rareza = TL.NOMBRE_RAREZA[clase.rareza]
         r = pygame.Rect(x0, yh, ancho_izq, alto_h)
@@ -669,27 +671,28 @@ def _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, a
         if herr is None:
             pygame.draw.rect(pantalla, (22, 25, 33), r, border_radius=8)
             pygame.draw.rect(pantalla, (44, 50, 64), r, width=1, border_radius=8)
-            _texto(pantalla, f_txt, nombre, (95, 102, 118), (r.x + 12, r.y + 8))
-            _texto(pantalla, f_mini, "Bloqueada · se consigue en el Gacha", (85, 92, 108), (r.x + 12, r.y + 28))
+            _texto(pantalla, f_txt, nombre, (95, 102, 118), (r.x + 12, r.centery - f_txt.get_height() // 2))
+            _texto(pantalla, f_mini, "Gacha", (85, 92, 108), (r.right - 12, r.centery - f_mini.get_height() // 2), derecha=True)
             if hover:
                 descripcion = f"{nombre} ({rareza}): aún no la tienes. Se consigue en el Gacha (a nivel 1)."
         else:
             _tarjeta(pantalla, r, hover, borde=(255, 215, 0) if equipada else None)
-            _texto(pantalla, f_txt, nombre, (255, 255, 255), (r.x + 12, r.y + 7))
+            _texto(pantalla, f_txt, nombre, (255, 255, 255), (r.x + 12, r.centery - f_txt.get_height() // 2))
             estado = "ROTA" if herr.roto else f"Nv {herr.nivel}/{herr.nivel_max}"
-            _texto(pantalla, f_mini, f"{estado} · Dur. {herr.durabilidad:g}/{herr.durabilidad_max}",
-                   (255, 90, 80) if herr.roto else (170, 205, 255), (r.x + 12, r.y + 27))
-            rb = pygame.Rect(r.right - 78, r.y + (r.height - 20) // 2, 68, 20)
+            alto_b = min(20, r.height - 4)
+            rb = pygame.Rect(r.right - 68, r.centery - alto_b // 2, 62, alto_b)
+            _texto(pantalla, f_mini, estado, (255, 90, 80) if herr.roto else (170, 205, 255),
+                   (rb.x - 8, r.centery - f_mini.get_height() // 2), derecha=True)
             if equipada:
                 _boton_texto(pantalla, f_mini, rb, "Equipada", False, botones, "")
             else:
                 idx = jugador.coleccion_herramientas.index(herr)
                 _boton_texto(pantalla, f_mini, rb, "Equipar", True, botones, f"__inv__herr__{idx}")
             if hover:
-                descripcion = (f"{nombre} ({rareza}, Nv {herr.nivel}/{herr.nivel_max}): "
+                descripcion = (f"{nombre} ({rareza}, Nv {herr.nivel}/{herr.nivel_max}, durabilidad {herr.durabilidad:g}/{herr.durabilidad_max}): "
                                + ("la llevas equipada. Sácala o guárdala con [1]." if equipada else
                                   "pulsa Equipar para llevarla. Conserva su nivel y su durabilidad; empieza guardada."))
-        yh += alto_h + 6
+        yh += alto_h + 4
 
     # ---- Habilidades
     xh = x0 + ancho_izq + 16

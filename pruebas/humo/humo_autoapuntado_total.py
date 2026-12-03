@@ -307,7 +307,7 @@ def correr(nombre_herr, nombre_hab):
     cfg = {"nombre": "T", "vida": 200, "fuerza": 2, "velocidad": VEL_PRUEBA, "energia": 100,
            "escudo": 0, "escudo_magico": 0, "herramienta": herr, "habilidades": [hab] if hab else []}
     try:
-        mundo.iniciar_mundo(dict(cfg, npc=False))
+        mundo.iniciar_mundo(dict(cfg, npc=False, nivel_mundo=None))
     except Exception:
         r["errores"].append(traceback.format_exc())
     finally:

@@ -2,7 +2,7 @@
 
 > Documento de información (no técnico) sobre los animales del mundo.
 > Pensado como contexto de referencia para la IA y para el equipo.
-> Actualizado: 2 de diciembre de 2026.
+> Actualizado: 3 de diciembre de 2026.
 
 ---
 
@@ -246,6 +246,39 @@ El zorro tiene **tres pasivas**:
 - **Velocidad:** agua 210, tierra 65.
 - **Agua evaporada:** la explosión de Estrella Ígnea seca el agua que toca para
   siempre; esa zona ya no cuenta como lago (tampoco para el cocodrilo).
+
+---
+
+## Aparición por nivel y monstruos (03/12/2026)
+
+Cuenta el **nivel más alto que has alcanzado** en la partida: al morir, el mundo no retrocede. Lo nuevo aparece fuera de tu vista.
+
+| Nivel | Especies |
+|---|---|
+| 1 | Conejo, venado, zorro, jabalí, oso, slime pequeño |
+| 5 | Lobos y alfa, cocodrilo, slime, Gran Slime, rana venenosa, armadillo mágico, goblin y goblin arquero |
+| 7 | Lobo solitario, goblin mágico |
+| 10 | Goblin General, oso blanco |
+
+| Monstruo | Vida | Daño | Vel. | Escudo F / M | Cantidad |
+|---|---|---|---|---|---|
+| Slime pequeño | 10 | 4 mágico | 20 | — | 40 |
+| Slime | 40 | 16 mágico | 40 | — | 20 |
+| Gran Slime | 80 | 22 mágico | 50 | — | 10 |
+| Rana venenosa | 30 | 5 mágico + veneno (30 en 30 s) | 50 | — | 20 (máx. 2 por lago) |
+| Armadillo mágico | 100 | 20 mágico | 80 | 50 / 50 | 20 |
+| Goblin | 40 | 10 físico | 60 | 5 / 0 | 2 – 3 por cabaña |
+| Goblin arquero | 30 | 8 físico (30 %: veneno, 10 en 10 s) | 40 | 0 / 10 | 2 – 3 por cabaña |
+| Goblin mágico | 30 | Carga de Fuego | 50 | 0 / 15 | 30 % de las cabañas |
+| Goblin General | 100 | 20 físico | 70 | 25 / 0 | 50 % de las cabañas |
+| Oso blanco | 200 | 30 físico | 100 / 130 | — | 1 |
+
+- **Slimes:** el Gran Slime se divide en 2 slimes y el slime en 4 pequeños. El Gran Slime salta cada 5 s: onda pequeña de 10 de daño mágico y 15 % de ralentización.
+- **Armadillo:** neutral, solo pelea si le atacas. *Coraza Dual:* bajo el 50 % de vida gana +150 de cada escudo, una vez. *Caparazón de acero:* bajo el 10 % parpadea en azul 3 s y después es invulnerable y se cura 5 por segundo hasta el máximo. **Cortar** o **Desmantelar** se lo quitan para siempre.
+- **Goblins:** 5 cabañas, hasta 6 goblins en cada una; si atacas a uno se alerta todo el grupo. El arquero tarda 3 s en disparar. El mágico carga su fuego de 3 a 5 s y el nivel de la habilidad es el tuyo menos 2 (entre 5 y 20). *Golpe brutal* del General (cada 10 s): onda de 40 de daño mágico y 20 % de ralentización.
+- **Cabañas:** 100 de vida; solo las rompen tus golpes directos y dan 1 moneda. Si matas a todo el grupo vuelve a los 3 min; si la destruyes, a los 3 min hay otra en otro bosque.
+- **Oso blanco:** sustituye a un oso al azar en su cueva. Rugido cada 10 s (35 de daño mágico, 20 % de ralentización) y se cura 1 de vida cada 2 s mientras pelea.
+- Las rocas paran sus flechas y su fuego, y el **Escudo** los bloquea. No destruyen rocas, árboles ni lagos.
 
 ---
 
