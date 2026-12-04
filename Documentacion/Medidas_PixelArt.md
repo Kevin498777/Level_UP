@@ -1,189 +1,463 @@
 # LEVEL_UP — Medidas para pixel art
 
-> Medidas sacadas del código actual (personaje de **tamaño 1**, radio 20 px).
-> "Tamaño en juego" = lo que ocupa hoy en pantalla (1 unidad del mundo = 1 px; la cámara no hace zoom).
-> **Lienzo ×1**: dibujas 1 píxel de arte = 1 píxel de pantalla. **Lienzo ×2**: dibujas a la mitad y el juego lo escala ×2 (píxel más grueso, menos trabajo).
-> Elige **una sola escala** para todo el juego, para que todos los sprites tengan el mismo grosor de píxel.
+> Medidas y colores sacados del código el 04/12/2026, con el personaje de tamaño 1 (40 × 40 px). Incluye todo el juego menos los anillos.
+> La misma guía, con miniaturas de cómo se ve hoy cada objeto: `Medidas_PixelArt.docx`.
 
----
+## Reglas para todos los dibujos
 
-## 0. Reglas generales para los dibujos
+- Escala 1 a 1: cada píxel que dibujas es un píxel en pantalla. No uses tamaños distintos a los del lienzo.
+- PNG con fondo transparente (los suelos no), sin bordes difuminados.
+- El centro del lienzo es el centro del objeto, salvo en los árboles (base del tronco abajo y en el centro).
+- Si hay varias casillas, van en un solo PNG, pegadas, del mismo tamaño y sin líneas de separación.
+- El campo es verde claro (#8FDE5D): usa un contorno oscuro en todo lo que sea verde.
+- Cuando termines un dibujo, guárdalo en Documentacion/Sprits_PixelArt. El juego no lee esa carpeta: hay que conectarlo después.
 
-- **Formato:** PNG con fondo transparente, sin antialiasing ni bordes difuminados.
-- **Orientación:** todo lo que gira con el personaje (armas, flecha, cuchilla) se dibuja **apuntando hacia arriba** (norte); el juego lo rota.
-- **Centro:** el centro del lienzo = centro del objeto (el punto de su hitbox). Usa lienzos de medida **par**.
-- **Hitbox:** la colisión no cambia con el dibujo. El sprite debe **ocupar aproximadamente su hitbox** (círculo o cuadrado indicado), si no se verá que choca "en el aire" o que lo atraviesa.
-- **Margen:** lo que sobresale (orejas, patas, brillo) puede salirse un poco del círculo; las medidas de lienzo ya lo incluyen.
+## Resumen
 
----
+| Fase | Contenido | PNG |
+|---|---|---|
+| — | Terminado | 6 |
+| 1 | Flora | 18 |
+| 2 | Suelos, lagos, rocas y construcciones | 29 |
+| 3 | Personaje y razas | 14 |
+| 4 | Animales | 16 |
+| 5 | Enemigos | 23 |
+| 6 | Herramientas (armas) | 20 |
+| 7 | Habilidades | 54 |
+| 8 | Gacha y objetos | 11 |
+| 9 | Paneles e interfaz | 15 |
+| | **Total pendiente** | **200** |
 
-## 1. Personajes y criaturas
+## Terminado (ya está en el juego)
 
-| Objeto | Hitbox (código) | Tamaño en juego | Lienzo ×1 | Lienzo ×2 | Notas |
-|---|---|---|---|---|---|
-| Personaje (jugador) | círculo radio 20 | Ø 40 | **40 × 40** | 20 × 20 | Gira hacia donde se mueve. Hoy el cuerpo se tiñe con el color elegido en la creación: si quieres conservarlo, dibuja el cuerpo en **gris/blanco** y el juego lo colorea. Los ojos pueden seguir dibujándose por código. |
-| Personaje invisible (Paso 0) | — | Ø 40 | 40 × 40 | 20 × 20 | Opcional: silueta. Si no, el juego aplica transparencia al sprite normal. |
-| Maniquí de pruebas | círculo radio 18 | Ø 36 | **36 × 36** | 18 × 18 | Lleva Espada Larga (sprite aparte). |
-| Conejo (invocación) | círculo radio 8 | Ø 16 (+orejas) | **16 × 20** | 8 × 10 | Orejas hacia arriba fuera del círculo. Variante "modo combate" con ojos brillantes. |
-| Lobo (invocación) | círculo radio 11 | Ø 22 (+orejas) | **24 × 28** | 12 × 14 | Orejas sobresalen ~4 px arriba. Variante modo combate. |
-| Araña (Sombra Araña) | círculo radio 5 | Ø 10 cuerpo, patas hasta Ø 22 | **22 × 22** | 11 × 11 | Variante modo combate (ojos rojos más vivos). |
-| Conejo salvaje (fauna) | círculo radio 7 | Ø 14 | **14 × 14** | 7 × 7 | Orejas largas y cola blanca fuera del círculo; gris/café. |
-| Venado (fauna) | círculo radio 12 | Ø 24 | **24 × 24** | 12 × 12 | Cuerpo con patas, cuello y cabeza; variante con cornamenta. |
-| Jabalí (fauna) | círculo radio 14 | Ø 28 | **28 × 28** | 14 × 14 | Con colmillo; variante con ojos rojos (rabia). |
-| Zorro (fauna) | círculo radio 9 | Ø 18 | **18 × 18** | 9 × 9 | Orejas puntiagudas, hocico y cola de punta blanca fuera del círculo. |
-| Lobo salvaje (fauna) | círculo radio 10 | Ø 20 | **20 × 20** | 10 × 10 | Orejas y cola fuera del círculo. |
-| Lobo alfa (fauna) | círculo radio 12 | Ø 24 | **24 × 24** | 12 × 12 | Más oscuro, ojos amarillos y marca sobre la cabeza. |
-| Oso (fauna) | círculo radio 16 | Ø 32 | **32 × 32** | 16 × 16 | Orejas redondas y hocico; variante con ojos rojos (ataque). |
-| Cocodrilo (fauna) | círculo radio 13 | Ø 26 | **26 × 26** | 13 × 13 | Variante sumergida: solo sombra y ojos sobre el agua. |
-| Orbe de la cueva del oso | círculo radio 9 | Ø 18 | **18 × 18** | 9 × 9 | Se recoge al entrar en la cueva de un oso muerto. |
-
-La fauna ambiental (mariposas, luciérnagas, pájaros, peces y ranas) no tiene hitbox y hoy se dibuja por código; sus medidas se fijarán cuando se haga su pixel art. Detalle de la fauna en `Fauna.md`. Las medidas de la fauna son la hitbox (cuerpo); orejas, colas y patas pueden sobresalir del lienzo indicado.
-
----
-
-## 2. Armas (dibujar en vertical, punta hacia arriba)
-
-El largo depende del tamaño del personaje: `largo = max(24, radio × 1.35) × factor`. Con tamaño 1 (radio 20) la base es 27 px.
-
-| Arma | Largo en juego | Ancho aprox. | Lienzo ×1 | Lienzo ×2 | Notas |
-|---|---|---|---|---|---|
-| Espada Ligera | 32 | 4–6 | **8 × 32** | 4 × 16 | Empuñadura en el extremo de abajo (¼ del largo). |
-| Espada Larga | 48 | 5–7 | **8 × 48** | 4 × 24 | También la usa el maniquí. |
-| Mandoble | 72 | 6–8 | **10 × 72** | 5 × 36 | |
-| Dagas Simples (×2) | 22 | 4–5 | **6 × 22** | 3 × 11 | Un sprite; el juego lo pone en ambos flancos (espejo). |
-| Escudo | banda curva de 120° (radio 27 al centro del personaje, grosor 6) | 52 de cuerda | **52 × 18** | 26 × 9 | Ya no es un escudo alargado: es una banda curva delante del personaje que ocupa justo su arco de bloqueo, con el umbo en el centro del frente. Dibujarla con la curva hacia arriba (hacia donde mira). |
-| Arco | 36 de ancho | 10 de curva | **36 × 12** | 18 × 6 | Dibujar el arco **sin cuerda** (la cuerda se tensa por código según la carga). Va delante del personaje, perpendicular a la mirada. |
-| Versión nivel máximo (todas) | — | — | igual | igual | Opcional: variante dorada. Si no, el juego tiñe de dorado. |
-
----
-
-## 3. Proyectiles y efectos de ataque
-
-| Objeto | Tamaño en juego | Lienzo ×1 | Lienzo ×2 | Notas |
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
 |---|---|---|---|---|
-| Disparo Veloz (esfera de energía) | Ø 16 (radio 6 + brillo 2) | **16 × 16** | 8 × 8 | |
-| Carga de Fuego, sin carga | Ø 16 | **16 × 16** | 8 × 8 | El radio crece con la carga: |
-| Carga de Fuego, 1 s | Ø 20 | **20 × 20** | 10 × 10 | radio 8 |
-| Carga de Fuego, 2 s | Ø 26 | **26 × 26** | 13 × 13 | radio 11 |
-| Carga de Fuego, 3 s | Ø 32 | **32 × 32** | 16 × 16 | radio 14 |
-| Carga de Fuego, 4 s | Ø 38 | **38 × 38** | 19 × 19 | radio 17 |
-| Carga de Fuego, 5 s | Ø 48 | **48 × 48** | 24 × 24 | radio 22. Alternativa: un solo sprite de 48 × 48 que el juego reduce (pierde nitidez). |
-| Flecha del Arco (en vuelo) | 20 de largo, 6 de ancho | **6 × 20** | 3 × 10 | Punta hacia arriba. Aspecto de energía (cian). |
-| Flecha clavada | 20 × 6 | **6 × 20** | 3 × 10 | Opcional: versión apagada (si no, se oscurece por código). |
-| Cuchilla de Cortar | 32 de largo, muy fina | **4 × 32** | 2 × 16 | Negra con contorno rojo, vertical. |
-| Telaraña (Sombra Araña) | Ø 64 (1.6 × radio del personaje) | **64 × 64** | 32 × 32 | En el suelo, debajo de todo. |
+| Campo: pasto | 64 × 64 | 1 PNG | `#8FDE5D` `#74C04E` `#3CA370` `#3D6E70` `#F5FF3B` | 92.5 % de las casillas |
+| Campo: tierra pequeña | 64 × 64 | 1 PNG | `#B58A55` `#8A6240` `#D0A870` | 4 % de las casillas |
+| Campo: tierra grande | 64 × 64 | 1 PNG | `#B58A55` `#8A6240` `#D0A870` | 2.5 % de las casillas |
+| Campo: tierra en X | 64 × 64 | 1 PNG | `#B58A55` `#8A6240` `#D0A870` | 1 % de las casillas |
+| Personaje: 8 direcciones | 40 × 40 | 1 PNG de 120 × 120 | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | Orden: S, SE, E, NE, N, NO, O, SO |
+| Personaje: caminar al sur | 40 × 40 | 1 PNG de 160 × 120 (12 casillas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 0.06 s por fotograma |
 
----
+## Fase 1. Flora
 
-## 4. Auras y estados (encima o alrededor del personaje)
+Lo que más se repite en el mapa. Empieza por el árbol frondoso: hay 1161 y cambia el aspecto de todo el juego.
 
-| Objeto | Tamaño en juego | Lienzo ×1 | Lienzo ×2 | Notas |
+### 1.1 Árboles
+
+Vista frontal, con la base del tronco abajo y en el centro. El tronco y la copa van en dos PNG del mismo lienzo: la copa se vuelve transparente cuando pasas por debajo. El tronco mide 16 px de ancho en el pequeño y 24 px en el grande (es la parte que choca).
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
 |---|---|---|---|---|
-| Aura Eléctrica | Ø 200 (radio 100) | **200 × 200** | 100 × 100 | Semitransparente; ideal 2–4 fotogramas de animación. |
-| Reforzamiento Mágico (campo) | Ø 44 (1.1 × radio) | **44 × 44** | 22 × 22 | Solo contorno azul celeste. |
-| Regeneración Inversa (contorno) | Ø 44 | **44 × 44** | 22 × 22 | Igual que el Reforzamiento, en rosa. |
-| Anillos interiores Destello / Burst / fatiga | dentro del Ø 40 | 40 × 40 | 20 × 20 | Hoy son anillos por código; pueden quedarse así. |
-| Quemadura en enemigo (anillo naranja) | Ø 44 sobre el maniquí | 44 × 44 | 22 × 22 | Opcional. |
-| Inmovilizado (anillo gris azulado) | Ø 48 sobre el maniquí | 48 × 48 | 24 × 24 | Opcional. |
-| Onda Sonora | anillos de radio 0 → 200–400 | — | — | **Mejor por código** (crece de forma continua). |
+| Árbol frondoso pequeño | 80 × 112 | 2 PNG | `#5DBB63` `#3CA370` `#146E41` `#B58A55` `#8A6240` `#5C4030` | Tronco + copa. 1161 frondosos en el mapa |
+| Árbol frondoso grande | 112 × 144 | 2 PNG | `#5DBB63` `#3CA370` `#146E41` `#B58A55` `#8A6240` `#5C4030` | Tronco + copa |
+| Pino pequeño | 80 × 112 | 2 PNG | `#3CA370` `#265C38` `#163A26` `#B58A55` `#8A6240` `#5C4030` | Tronco + copa. 735 pinos. Más oscuro que el frondoso |
+| Pino grande | 112 × 144 | 2 PNG | `#3CA370` `#265C38` `#163A26` `#B58A55` `#8A6240` `#5C4030` | Tronco + copa |
+| Árbol seco pequeño | 80 × 112 | 1 PNG | `#B58A55` `#8A6240` `#5C4030` | Sin copa, una sola capa. 216 secos |
+| Árbol seco grande | 112 × 144 | 1 PNG | `#B58A55` `#8A6240` `#5C4030` | Sin copa, una sola capa |
 
----
+### 1.2 Arbustos y frutas
 
-## 5. Terreno y vegetación
+Los 3 tipos (escondite, venenoso y frutal) se ven iguales a propósito: no los diferencies.
 
-> Medidas a escala **×1** (la del personaje de 40 × 40), sacadas del código y de `mapas/principal.json` el 04/12/2026.
-> Ya está en el juego el **campo** (`assets/sprites/suelo/`), que por ahora cubre todo el mapa. El resto aún no está conectado: los tamaños fijos de árboles, rocas y arbustos son la propuesta para dibujarlos sin deformar píxeles.
-
-### 5.1 Suelos (texturas repetibles, sin costuras, sin transparencia)
-
-| Suelo | Lienzo | Parte del mapa | Color base sugerido | Aspecto |
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
 |---|---|---|---|---|
-| Campo (suelo normal) | **64 × 64** | ~66 % | `#7D9A55` | Hierba corta con algo de tierra |
-| Bosque | **64 × 64** | ~18 % | `#5F7F4A` | Hierba oscura, hojas y raíces |
-| Pradera | **64 × 64** | ~13 % | `#93BF5A` | Hierba viva y lisa (las flores van aparte) |
-| Pastizal | **64 × 64** | ~2 % | `#C9B458` | Hierba seca y dorada |
-| Montaña | **64 × 64** | Gran Montaña Antigua (A4-A7) | `#9A9488` | Tierra gris y piedrecitas |
-| Camino | **64 × 64** | Jardín de la casa | `#B79B6C` | Tierra pisada |
-| Piso de la casa | **64 × 64** | Casa del inicio | `#A87B50` | Tablas de madera |
+| Arbusto pequeño | 64 × 64 | 1 PNG | `#70AA4A` `#488E3A` `#2C6832` `#183A1E` | Forma de nube. Borde oscuro para que resalte sobre el campo |
+| Arbusto mediano | 96 × 96 | 1 PNG | `#70AA4A` `#488E3A` `#2C6832` `#183A1E` | Igual, más grande |
+| Arbusto grande | 144 × 144 | 1 PNG | `#70AA4A` `#488E3A` `#2C6832` `#183A1E` | Igual, más grande |
+| Brote de frutal | 24 × 24 | 1 PNG | `#70AA4A` `#488E3A` `#2C6832` `#183A1E` | Frutal que vuelve a crecer |
+| Fruta (orbe) | 8 × 8 | 1 PNG | `#DC2430` `#FF9696` | De 1 a 5 por arbusto frutal |
 
-- Color base no más oscuro que el del bosque: el personaje es casi negro y se perdería.
-- Las uniones entre suelos las hará el código: no hay que dibujar bordes ni esquinas.
-- Opcional: 1 o 2 variantes de cada suelo para que no se note la repetición.
+### 1.3 Hierba y flores
 
-### 5.2 Lagos (la forma la recorta el código)
+Van debajo del personaje y no chocan.
 
-| Objeto | Lienzo | Color base sugerido | Notas |
-|---|---|---|---|
-| Agua normal | **64 × 64** | `#3E8ED6` | Repetible. Opcional: 2-4 fotogramas |
-| Agua profunda | **64 × 64** | `#2A5FA0` | Repetible. Es peligrosa: debe distinguirse bien |
-| Orilla | **64 × 64** | `#D9C48A` | Repetible, arena o barro |
-| Nenúfar | **20 × 20** | | Con y sin flor |
-| Juncos | **16 × 20** | | |
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Hierba normal | 24 × 24 | 1 PNG de 72 × 24 (3 casillas en fila) | `#8FDE5D` `#569C4A` `#3A7838` | 3 variantes |
+| Hierba alta (pastizal) | 32 × 48 | 1 PNG de 96 × 48 (3 casillas en fila) | `#E0D070` `#C9B458` `#9A8438` | 3 variantes, dorada y seca |
+| Flor | 12 × 16 | 1 PNG de 60 × 16 (5 casillas en fila) | `#EB5C68` `#F0C448` `#9678E6` `#F0F0F5` `#F08CBE` `#468242` `#FADC78` | 5 colores de pétalo; tallo y centro iguales |
 
-### 5.3 Árboles (dos capas con el mismo lienzo: tronco y copa)
+## Fase 2. Suelos, lagos, rocas y construcciones
 
-La copa va encima del personaje y se vuelve transparente al pasar debajo; por eso va en un PNG aparte. Vista frontal como el personaje, con la base del tronco abajo y en el centro.
+Los suelos son texturas repetibles: el borde derecho debe continuar en el izquierdo y el de abajo en el de arriba. Sin transparencia. Las uniones entre suelos las hace el código.
 
-| Árbol | Pequeño | Grande | Capas |
-|---|---|---|---|
-| Frondoso | **80 × 112** | **112 × 144** | Tronco + copa |
-| Pino | **80 × 112** | **112 × 144** | Tronco + copa |
-| Seco | **80 × 112** | **112 × 144** | Una sola |
+### 2.1 Suelos
 
-Ancho del tronco: 16 px el pequeño y 24 px el grande (es la parte que choca).
+Ninguno más oscuro que el del bosque: el personaje es casi negro y se perdería.
 
-### 5.4 Rocas (la colisión es cuadrada: llenar casi todo el lienzo)
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Pradera | 64 × 64 | 1 PNG | `#CFFF70` `#8FDE5D` `#3CA370` | 13 % del mapa. Más clara que el campo |
+| Bosque | 64 × 64 | 1 PNG | `#5F7F4A` `#4B6A3C` `#7A9A58` `#8A6240` | 18 % del mapa. Hojas caídas y raíces |
+| Pastizal | 64 × 64 | 1 PNG | `#C9B458` `#A8923F` `#E0D070` | 2 % del mapa. Hierba seca |
+| Montaña | 64 × 64 | 1 PNG | `#9A9488` `#7C766C` `#B8B2A6` | Gran Montaña Antigua. Tierra gris y piedrecitas |
+| Camino | 64 × 64 | 1 PNG | `#B79B6C` `#967C52` `#D0B88A` | Jardín de la casa. Tierra pisada |
+| Piso de la casa | 64 × 64 | 1 PNG | `#A87B50` `#8A6240` `#C29A6C` | Tablas de madera |
 
-| Roca | Lienzo | Notas |
-|---|---|---|
-| Pequeñas | **24 × 24**, **32 × 32**, **40 × 40** | |
-| Grandes | **80 × 80**, **112 × 112** | |
-| Gigantes y cuevas (150-300) | textura **64 × 64** | Repetible; el contorno lo hace el código |
-| Piedras de montaña (40-494) | textura **64 × 64** | Gris azulada: son indestructibles |
-| Entrada de cueva | **24 × 24** | Hueco oscuro |
+### 2.2 Lagos
 
-### 5.5 Arbustos, hierba y flores
+La forma la recorta el código: solo dibujas las texturas. Hay 27 lagos.
 
-| Objeto | Lienzo | Notas |
-|---|---|---|
-| Arbusto | **64 × 64**, **96 × 96**, **144 × 144** | Los 3 tipos se ven iguales a propósito: un dibujo por tamaño |
-| Brote de frutal | **24 × 24** | |
-| Orbe de fruta | **8 × 8** | |
-| Hierba normal | **24 × 24** | 2-3 variantes |
-| Hierba alta (pastizal) | **32 × 48** | 2-3 variantes |
-| Flor | **12 × 16** | Hasta 5 colores |
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Agua normal | 64 × 64 | 1 PNG de 256 × 64 (4 casillas en fila) | `#3E8ED6` `#2A72BA` `#7CC0F0` | 4 fotogramas (puedes empezar con 1) |
+| Agua profunda | 64 × 64 | 1 PNG de 256 × 64 (4 casillas en fila) | `#2A5FA0` `#103468` `#3E7CC0` | Hace daño: debe distinguirse de un vistazo |
+| Orilla | 64 × 64 | 1 PNG | `#D9C48A` `#B8A06A` `#806242` | Arena o barro |
+| Nenúfar | 20 × 20 | 1 PNG de 40 × 20 (2 casillas en fila) | `#468C46` `#2E7846` `#1C5030` `#EB96B9` | 2 variantes: sin flor y con flor |
+| Juncos | 16 × 20 | 1 PNG de 32 × 20 (2 casillas en fila) | `#5DBB63` `#468C46` `#785532` | 2 variantes |
 
-### 5.6 Objetos del mapa
+### 2.3 Rocas
 
-| Objeto | Lienzo |
-|---|---|
-| Madriguera | **40 × 40** |
-| Cofre | **20 × 20** |
-| Cabaña goblin | **60 × 60** |
-| Tumba | **32 × 36** |
-| Puerta norte / sur | **180 × 70** |
-| Puerta este / oeste | **70 × 180** |
+La colisión es cuadrada: llena casi todo el lienzo. 1364 rocas en el mapa.
 
----
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Roca pequeña (24) | 24 × 24 | 1 PNG | `#CDB795` `#B99F7B` `#897153` |  |
+| Roca pequeña (32) | 32 × 32 | 1 PNG | `#CDB795` `#B99F7B` `#897153` |  |
+| Roca pequeña (40) | 40 × 40 | 1 PNG | `#CDB795` `#B99F7B` `#897153` |  |
+| Roca grande (80) | 80 × 80 | 1 PNG | `#CDB795` `#B99F7B` `#897153` |  |
+| Roca grande (112) | 112 × 112 | 1 PNG | `#CDB795` `#B99F7B` `#897153` |  |
+| Textura de roca gigante y cueva | 64 × 64 | 1 PNG | `#CDB795` `#B99F7B` `#897153` | Repetible. Rocas de 150 a 300 px; el contorno lo hace el código |
+| Textura de piedra de montaña | 64 × 64 | 1 PNG | `#9A9EA8` `#7E828A` `#525660` | Repetible, gris azulada: son indestructibles (40 a 494 px) |
+| Entrada de cueva | 24 × 24 | 1 PNG | `#221C1A` `#0C0A0A` | Hueco oscuro |
 
-## 6. Interfaz (opcional)
+### 2.4 Construcciones y objetos del mapa
 
-| Objeto | Lienzo ×1 | Notas |
-|---|---|---|
-| Icono de habilidad (panel derecho y creación) | **32 × 32** | Uno por habilidad (14). Hoy las tarjetas no tienen icono. |
-| Icono de arma (panel izquierdo y creación) | **32 × 32** | Uno por arma (6). |
-| Icono pequeño de estado (agua, oculto, invisible…) | **16 × 16** | Para la barra inferior. |
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Techo de la casa | 300 × 300 | 1 PNG | `#963A2E` `#782C24` `#B85444` | Se vuelve transparente al entrar |
+| Pared de la casa | 16 × 16 | 1 PNG | `#968066` `#604E3C` `#B09A7E` | Repetible. Las paredes miden 16 px de grosor |
+| Puerta a otro mapa (norte y sur) | 180 × 70 | 1 PNG | `#787064` `#46403A` `#14100E` | Arco de piedra |
+| Puerta a otro mapa (este y oeste) | 70 × 180 | 1 PNG | `#787064` `#46403A` `#14100E` | Arco de piedra |
+| Madriguera | 44 × 60 | 1 PNG | `#604A36` `#1A130F` `#4E8E46` `#3A7638` | Agujero con hierba alrededor. El agujero va en el centro del lienzo |
+| Cofre | 20 × 20 | 1 PNG | `#78522D` `#96683C` `#46301C` `#EBC85A` `#FFE682` | Desaparece al abrirse: no hace falta el abierto |
+| Cabaña goblin | 64 × 68 | 1 PNG | `#694E32` `#606E34` `#1C1612` `#323A1E` | Se puede destruir |
+| Tumba | 32 × 40 | 1 PNG | `#9696A0` `#464650` `#28282D` | Donde moriste |
+| Cráter oscuro | 120 × 120 | 1 PNG | `#871218` `#46080E` `#3C040A` | Marca en el suelo; la explosión la hace el código |
+| Maniquí de pruebas | 40 × 72 | 1 PNG | `#C8B48C` `#786446` `#C8463C` `#5A4632` | Saco con diana sobre un poste. El saco va en el centro |
 
----
+## Fase 3. Personaje y razas
 
-## 7. Animación (opcional, por prioridad)
+Tu personaje ya está en el juego; aquí va lo que le falta y las demás razas, que pueden partir de él.
 
-| Objeto | Fotogramas sugeridos | Para qué |
-|---|---|---|
-| Carga de Fuego | 2–3 | Llama parpadeando |
-| Aura Eléctrica | 3–4 | Chispas |
-| Lobo / conejo / araña | 2 (caminar) | Movimiento |
-| Personaje | 1–2 | Reposo / andar |
-| Disparo Veloz, flecha | 1–2 | Brillo |
+### 3.1 Lo que le falta a tu personaje
 
-Cada fotograma va en un PNG aparte o en una tira horizontal (todos del mismo tamaño).
+En cada casilla, el juego borra la zona de x 33 a 39 e y 21 a 27 (ahí iba la marca de dirección): no dibujes nada ahí.
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Caminar al sureste | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas; el suroeste sale en espejo |
+| Caminar al este | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas; el oeste sale en espejo |
+| Caminar al noreste | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas; el noroeste sale en espejo |
+| Caminar al norte | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas |
+| Parpadeo (opcional) | 40 × 40 | 1 PNG de 120 × 40 (3 casillas en fila) | `#272736` `#FFFFEB` | Solo mirando al sur, 3 fotogramas |
+
+### 3.2 Razas
+
+Misma plantilla que tu personaje (8 poses de 40 × 40 en 120 × 120). Las armas se dibujan aparte. Para caminar, los mismos fotogramas que tu personaje.
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Humano | 40 × 40 | 1 PNG de 120 × 120 (8 poses) | `#D6B078` `#BE966E` `#E2C496` `#AA8460` `#F0D2AA` `#C8A082` | 6 tonos de piel: dibuja 1 y se recolorea |
+| Elfo | 40 × 40 | 1 PNG de 120 × 120 (8 poses) | `#96CD8C` `#6E9E66` `#C4E8BC` `#272736` | Orejas largas. Usa arco |
+| Enano | 40 × 40 | 1 PNG de 120 × 120 (8 poses) | `#B07850` `#845838` `#D8A47C` `#272736` | Barba. Ancho y bajo dentro de los 40 px |
+| Semihumano lobo | 40 × 40 | 1 PNG de 120 × 120 (8 poses) | `#786E7D` `#544C58` `#A49AAA` `#272736` | Orejas y cola |
+| Semihumano conejo | 40 × 40 | 1 PNG de 120 × 120 (8 poses) | `#C4AC8C` `#96805F` `#E6D4BA` `#272736` | Orejas largas |
+| Semihumano oso | 40 × 40 | 1 PNG de 120 × 120 (8 poses) | `#6E4E34` `#4A3422` `#966E4C` `#272736` | Orejas redondas, robusto |
+| Semihumano cocodrilo | 40 × 40 | 1 PNG de 120 × 120 (8 poses) | `#547846` `#385230` `#7CA068` `#272736` | Hocico y escamas |
+| Guardián | 80 × 80 | 1 PNG de 240 × 240 (8 poses) | `#D4AF37` `#9A7C20` `#F5DC82` `#272736` | El doble de grande que tú. 2 en el mapa |
+| Vendedor ambulante | 40 × 68 | 1 PNG de 160 × 204 (4 columnas × 3 filas) | `#C4A070` `#785C3C` `#C83232` `#F5F5F5` `#468C46` | Gorro rojo y mochila verde. 3 vistas × 4 fotogramas |
+
+## Fase 4. Animales
+
+Se dibujan de lado mirando a la derecha; para la izquierda el juego los voltea. 4 fotogramas de caminar en una tira (puedes empezar con 1). El cuerpo va en el centro del lienzo.
+
+### 4.1 Con los que se pelea
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Conejo salvaje | 20 × 28 | 1 PNG de 80 × 28 (4 casillas en fila) | `#847462` `#EBEBE6` `#141210` | Orejas largas y cola blanca. Cuerpo de 14 px |
+| Venado | 32 × 36 | 1 PNG de 128 × 72 (4 columnas × 2 filas) | `#785234` `#5C402A` `#ECE2D8` `#463020` | Cuerpo de 24 px. 2 filas: sin cuernos y con cuernos |
+| Jabalí | 44 × 28 | 1 PNG de 176 × 56 (4 columnas × 2 filas) | `#6A523E` `#3C2E24` `#281E18` `#E1DCCD` `#191410` | Cuerpo de 28 px. 2 filas: normal y con ojos rojos (furioso) |
+| Zorro | 28 × 20 | 1 PNG de 112 × 20 (4 casillas en fila) | `#CE7E42` `#F5F0EB` `#784623` `#14100C` | Cuerpo de 18 px. Punta de la cola blanca |
+| Lobo | 36 × 24 | 1 PNG de 144 × 24 (4 casillas en fila) | `#5A5C64` `#3A3C44` `#EBEBF0` `#D2D2E1` | Cuerpo de 20 px. El lobo de los ogros es el mismo |
+| Lobo alfa | 44 × 32 | 1 PNG de 176 × 32 (4 casillas en fila) | `#3A3C46` `#3A3C44` `#EBC83C` `#EBEBF0` | Cuerpo de 24 px. Más oscuro y con marca amarilla |
+| Lobo solitario | 44 × 32 | 1 PNG de 176 × 32 (4 casillas en fila) | `#463E46` `#302E36` `#E1E1E6` `#AA3237` `#E62828` | Cuerpo de 24 px. Ojos y marca rojos |
+| Oso | 48 × 32 | 1 PNG de 192 × 64 (4 columnas × 2 filas) | `#463428` `#36281E` `#3C2C22` `#E64637` | Cuerpo de 32 px. 2 filas: normal y con ojos rojos (ataca) |
+| Oso blanco | 48 × 32 | 1 PNG de 192 × 64 (4 columnas × 2 filas) | `#E8ECF0` `#36281E` `#3C2C22` `#E64637` | Igual que el oso, recoloreado. Uno en el mapa |
+| Cocodrilo | 56 × 20 | 1 PNG de 224 × 20 (4 casillas en fila) | `#465C3C` `#3C5034` `#34462E` `#F0F0E6` `#E1E1AA` | Cuerpo de 26 px más la cola. Fuera del agua o atacando |
+| Cocodrilo sumergido | 24 × 8 | 1 PNG de 48 × 8 (2 casillas en fila) | `#283E38` `#E1E1BE` | Solo la sombra y los ojos |
+
+### 4.2 De ambiente
+
+No chocan ni pelean.
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Mariposa | 12 × 8 | 1 PNG de 24 × 40 (2 columnas × 5 filas) | `#F5F5EB` `#FAD246` `#F08C32` `#5F9BE6` `#E678B4` `#2D2620` | 2 fotogramas de aleteo × 5 colores |
+| Luciérnaga | 16 × 16 | 1 PNG de 32 × 16 (2 casillas en fila) | `#FFD778` `#FFF0B4` | De noche. 2 fotogramas de brillo |
+| Pájaro | 24 × 20 | 1 PNG de 72 × 20 (3 casillas en fila) | `#5F412D` `#2D2826` `#1C1C22` | 3 casillas: posado y 2 de vuelo |
+| Pez | 16 × 8 | 1 PNG de 32 × 8 (2 casillas en fila) | `#0A1928` `#1C3C5A` | Sombra bajo el agua. 2 fotogramas |
+| Rana | 12 × 12 | 1 PNG de 24 × 12 (2 casillas en fila) | `#5A9B48` `#46823C` `#3A6E37` `#0F140F` | 2 casillas: quieta y saltando |
+
+## Fase 5. Enemigos
+
+Los slimes y espíritus llevan una sola vista. Los que hoy giran (goblins, ogros, demonios...) van en 3 filas: frente, derecha y espalda; la izquierda sale en espejo. Puedes empezar con un solo fotograma por fila. Dibújalos sin arma: usan las de la fase 6.
+
+### 5.1 Nivel 1 a 10
+
+Los verdes se confunden con el campo: ponles contorno oscuro.
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Slime pequeño | 20 × 20 | 1 PNG de 80 × 20 (4 casillas en fila) | `#78CD6E` `#3C6637` `#142819` `#E1FFDC` | Nivel 1. Una vista, 4 fotogramas de rebote |
+| Slime | 32 × 32 | 1 PNG de 128 × 32 (4 casillas en fila) | `#50B478` `#285A3C` `#142819` `#E1FFDC` | Nivel 5. Se divide en 4 pequeños |
+| Gran slime | 52 × 48 | 1 PNG de 208 × 48 (4 casillas en fila) | `#3C9682` `#1E4B41` `#142819` `#E1FFDC` | Nivel 5. Salta; la sombra la pone el código |
+| Rana venenosa | 24 × 20 | 1 PNG de 96 × 20 (4 casillas en fila) | `#46A54B` `#8C46B9` `#F0E678` `#286E32` `#141414` | Nivel 5. De lado. Espalda morada |
+| Armadillo mágico | 44 × 24 | 1 PNG de 176 × 48 (4 columnas × 2 filas) | `#967D69` `#5F4E42` `#AA8C78` `#BEA08C` `#141414` | Nivel 5. De lado. 2 filas: normal y en su caparazón (azul) |
+| Goblin | 40 × 40 | 1 PNG de 160 × 120 (4 columnas × 3 filas) | `#6EA046` `#496A2E` `#F5E678` | Nivel 5. 3 filas (frente, derecha y espalda) × 4 fotogramas |
+| Goblin arquero | 40 × 40 | 1 PNG de 160 × 120 (4 columnas × 3 filas) | `#87A555` `#5A6E38` `#F5E678` | Nivel 5. 3 filas (frente, derecha y espalda) × 4 fotogramas |
+| Goblin mago | 40 × 40 | 1 PNG de 160 × 120 (4 columnas × 3 filas) | `#5F8296` `#3F5664` `#F5E678` | Nivel 7. 3 filas (frente, derecha y espalda) × 4 fotogramas |
+| Goblin general | 52 × 52 | 1 PNG de 208 × 156 (4 columnas × 3 filas) | `#557D37` `#385324` `#F5E678` | Nivel 10. 3 filas (frente, derecha y espalda) × 4 fotogramas |
+
+### 5.2 Nivel 12 a 15
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Ogro | 56 × 56 | 1 PNG de 224 × 168 (4 columnas × 3 filas) | `#968C5F` `#645D3F` `#F0EBD7` `#F5E678` | Nivel 12. Colmillos. 3 filas (frente, derecha y espalda) × 4 fotogramas |
+| Ogro general | 64 × 64 | 1 PNG de 256 × 192 (4 columnas × 3 filas) | `#7D5F4B` `#533F32` `#F0EBD7` `#F5E678` | Nivel 15. 3 filas (frente, derecha y espalda) × 4 fotogramas |
+| Tigre blanco | 64 × 40 | 1 PNG de 256 × 40 (4 casillas en fila) | `#EEF0F4` `#464A54` `#46A0FF` | Nivel 12. De lado. Sus clones usan el mismo dibujo |
+| Minotauro | 60 × 60 | 1 PNG de 240 × 180 (4 columnas × 3 filas) | `#704830` `#865A3C` `#462C1E` `#EBE1C8` `#BE9678` | Nivel 15. 3 filas (frente, derecha y espalda) × 4 fotogramas. Con ojos rojos a media vida |
+| Espíritu de fuego | 48 × 56 | 1 PNG de 192 × 56 (4 casillas en fila) | `#FF7D2D` `#994B1B` `#FFD3B9` `#191923` | Nivel 12. Flota: una vista |
+| Espíritu del viento | 48 × 56 | 1 PNG de 192 × 56 (4 casillas en fila) | `#AAEBCD` `#668D7B` `#E2F8EE` `#191923` | Nivel 12. Flota: una vista. Mismo dibujo, otro color |
+| Espíritu del agua | 48 × 56 | 1 PNG de 192 × 56 (4 casillas en fila) | `#4B96F0` `#2D5A90` `#C3DCFA` `#191923` | Nivel 12. Flota: una vista. Mismo dibujo, otro color |
+| Espíritu de la tierra | 48 × 56 | 1 PNG de 192 × 56 (4 casillas en fila) | `#A57D50` `#634B30` `#E1D3C4` `#191923` | Nivel 12. Flota: una vista. Mismo dibujo, otro color |
+
+### 5.3 Nivel 30 o más
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Demonio bajo | 64 × 64 | 1 PNG de 256 × 192 (4 columnas × 3 filas) | `#96282D` `#4B1416` `#E6D7BE` `#FFDC46` | Nivel 30. Cuernos y alas. 3 filas (frente, derecha y espalda) × 4 fotogramas |
+| Demonio superior | 68 × 68 | 1 PNG de 272 × 204 (4 columnas × 3 filas) | `#461955` `#230C2A` `#E6D7BE` `#FFDC46` | Nivel 35. 3 filas (frente, derecha y espalda) × 4 fotogramas |
+| Demonio corrupto | 68 × 68 | 1 PNG de 272 × 204 (4 columnas × 3 filas) | `#6E0A19` `#37050C` `#E6D7BE` `#FFDC46` | Sale al corromperte con Darkness. 3 filas (frente, derecha y espalda) × 4 fotogramas |
+| Dragón | 100 × 100 | 1 PNG de 400 × 300 (4 columnas × 3 filas) | `#B93228` `#6E1C1A` `#EB963C` `#EBDCBE` `#FFE150` | Nivel 30. Cuerpo de 52 px con alas y cola. 3 filas (frente, derecha y espalda) × 4 fotogramas |
+| Gólem | 80 × 80 | 1 PNG de 320 × 240 (4 columnas × 3 filas) | `#807E84` `#4E4C54` `#5AAAFF` | Nivel 30. Núcleo azul. 3 filas (frente, derecha y espalda) × 4 fotogramas |
+
+### 5.4 Ataques de los enemigos
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Zona de aviso del golpe | Ø 300 y Ø 400 | Por código | `#EB3C28` `#FFAA50` | Círculo rojo en el suelo: mejor por código |
+| Meteoro del gólem | 60 × 60 | 1 PNG | `#5F463C` `#FF8C32` `#FFD75A` | Roca en llamas |
+
+## Fase 6. Herramientas (armas)
+
+Dibújalas en vertical con la punta hacia arriba: el juego las gira. Una sola imagen por arma, sin la mano. El dorado del nivel máximo lo puede poner el código.
+
+### 6.1 Comunes
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Espada Ligera | 8 × 32 | 1 PNG | `#12161C` `#AFB6C3` `#E1E6F2` `#5F6673` | Mango en el cuarto de abajo |
+| Espada Larga | 8 × 48 | 1 PNG | `#12161C` `#AFB6C3` `#E1E6F2` `#5F6673` |  |
+| Mandoble | 12 × 72 | 1 PNG | `#AFB6C3` `#12161C` `#E1E6F2` `#5F6673` |  |
+| Escudo | 56 × 20 | 1 PNG | `#969EAC` `#12161C` `#CDD4E1` | Banda curva, con la curva hacia arriba |
+| Arco | 40 × 16 | 1 PNG | `#96693C` `#12161C` `#E1E1D2` | Sin cuerda: la tensa el código |
+| Flecha | 8 × 20 | 1 PNG de 16 × 20 (2 casillas en fila) | `#78E6FF` `#2878AA` `#EBFFFF` | 2 casillas: en vuelo y clavada (apagada) |
+
+### 6.2 Especiales
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Dagas Simples | 8 × 24 | 1 PNG | `#AFB6C3` `#12161C` `#E1E6F2` `#5F6673` | Dibuja una; la otra sale en espejo |
+| Lanza | 12 × 92 | 1 PNG | `#7D5834` `#12161C` `#AFB6C3` `#E1E6F2` |  |
+| Martillo de guerra | 24 × 48 | 1 PNG | `#AFB6C3` `#7D5834` `#12161C` `#E1E6F2` | La onda del suelo la hace el código |
+| Báculo | 16 × 68 | 1 PNG | `#7D5834` `#12161C` `#966EFF` `#E1D2FF` | Gema morada en la punta |
+| Arco Élfico | 40 × 16 | 1 PNG | `#78AA6E` `#12161C` `#E1E1D2` | Sin cuerda |
+
+### 6.3 Épicas
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Hacha de batalla | 36 × 56 | 1 PNG | `#AFB6C3` `#7D5834` `#12161C` `#E1E6F2` | Doble hoja |
+| Ballesta | 32 × 28 | 1 PNG | `#96693C` `#12161C` `#78E6FF` `#E1E1D2` | Sin cuerda ni flecha |
+| Dagas del tirano | 8 × 24 | 1 PNG de 16 × 24 (2 casillas en fila) | `#AFB6C3` `#E1E6F2` `#781E28` `#12161C` `#E12D2D` | 2 casillas: normal y furia (roja). Dibuja una daga |
+| Orbe mágico | 20 × 20 | 1 PNG | `#4696FF` `#12161C` `#E1D2FF` `#FFFFFF` | Flota junto a ti |
+
+### 6.4 Legendarias
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Darkness | 12 × 72 | 1 PNG de 48 × 72 (4 casillas en fila) | `#3A3C4A` `#4A2270` `#961628` `#EB1E2D` `#12161C` | 4 casillas: Neutral, Shadow, Crimson y furia |
+| Eternal Darkness Requiem | 12 × 72 | 1 PNG de 24 × 72 (2 casillas en fila) | `#1E102C` `#786A86` `#781428` `#EB1E2D` | 2 casillas: normal y furia |
+| Orbe divino del infinito | 20 × 20 | 1 PNG | `#FFD75A` `#12161C` `#E1D2FF` `#FFFFFF` | Flota junto a ti |
+| Juicio divino | 32 × 28 | 1 PNG | `#E1BE5A` `#12161C` `#78E6FF` `#E1E1D2` | Ballesta dorada |
+| Flecha divina | 8 × 20 | 1 PNG | `#FFD75A` `#AA7814` `#FFFFFF` | La del Juicio divino |
+
+## Fase 7. Habilidades
+
+Cada habilidad lleva un icono de 32 × 32 (hoy las tarjetas no tienen) y algunas, además, un dibujo en el mundo. Los círculos que crecen se quedan por código: en pixel art se deformarían.
+
+### 7.1 Iconos de las habilidades normales
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Destello | 32 × 32 | 1 PNG | `#00DCFF` `#FFFFFF` `#0A5A78` | Silueta con estela |
+| Burst de Fuerza | 32 × 32 | 1 PNG | `#FF5A3C` `#FFC878` `#78201A` | Puño |
+| Disparo Veloz | 32 × 32 | 1 PNG | `#FFEB5A` `#FFFFFF` `#FFAF14` | Esfera con velocidad |
+| Cortar | 32 × 32 | 1 PNG | `#0A0A0C` `#DC1E28` `#FF9696` | Media luna negra y roja |
+| Onda Sonora | 32 × 32 | 1 PNG | `#FFFFFF` `#96D2FF` `#3C5A78` | Anillos de sonido |
+| Invocar Conejos | 32 × 32 | 1 PNG | `#1A4222` `#3A7446` `#DC3C3C` | Cara de conejo |
+| Invocar Lobos | 32 × 32 | 1 PNG | `#60656E` `#3C4048` `#DC3C3C` | Cara de lobo |
+| Carga de Fuego | 32 × 32 | 1 PNG | `#FF6E14` `#FFAA37` `#FFF0B4` | Bola de fuego |
+| Aura Eléctrica | 32 × 32 | 1 PNG | `#50B4FF` `#82DCFF` `#FFFFFF` | Rayos en círculo |
+| Reforzamiento Mágico | 32 × 32 | 1 PNG | `#87CEFA` `#FFFFFF` `#19508C` | Escudo celeste |
+| Regeneración Inversa | 32 × 32 | 1 PNG | `#FF69B4` `#FFC8E1` `#8C2860` | Corazón rosa |
+| Golpe de Suerte | 32 × 32 | 1 PNG | `#FFD700` `#3CC85A` `#FFFFFF` | Trébol o dado |
+| Sombra Araña | 32 × 32 | 1 PNG | `#1E1A28` `#483E5C` `#C83C3C` | Araña |
+| Paso 0 | 32 × 32 | 1 PNG | `#9696A5` `#E6E6F0` `#3C3C4A` | Silueta medio invisible |
+| Disparo Venenoso | 32 × 32 | 1 PNG | `#5ADC5A` `#287828` `#9646C8` | Gota verde y morada |
+| Cacería del Zorro | 32 × 32 | 1 PNG | `#FF9632` `#F5F0EB` `#784623` | Cabeza de zorro |
+
+### 7.2 Iconos de las habilidades potenciadas
+
+Parte del icono normal y cámbiale los colores.
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Relámpago | 32 × 32 | 1 PNG | `#FFEB6E` `#8CE6FF` `#FFFFFF` | De Destello |
+| Fuerza Colosal | 32 × 32 | 1 PNG | `#FF281E` `#FF783C` `#FFEB6E` | De Burst de Fuerza |
+| Ráfaga Veloz | 32 × 32 | 1 PNG | `#FF5A50` `#FFDCDC` `#DC1E1E` | De Disparo Veloz |
+| Desmantelar | 32 × 32 | 1 PNG | `#C8141E` `#FF4646` `#FF8C78` | De Cortar |
+| Palabras Malditas | 32 × 32 | 1 PNG | `#E62828` `#5A0A0A` `#FFFFFF` | De Onda Sonora |
+| Estrella Ígnea | 32 × 32 | 1 PNG | `#DC1E1E` `#FF6E14` `#FFC850` | De Carga de Fuego |
+| Vestigios Míticos | 32 × 32 | 1 PNG | `#4696FF` `#FFDC3C` `#FFFFFF` | De Aura Eléctrica |
+| Reforzamiento Inverso | 32 × 32 | 1 PNG | `#193296` `#87CEFA` `#FFFFFF` | De Reforzamiento Mágico |
+| Inversión Vital | 32 × 32 | 1 PNG | `#FF69B4` `#193296` `#FFFFFF` | De Regeneración Inversa |
+| Afortunado | 32 × 32 | 1 PNG | `#FFD700` `#3CC85A` `#FFFFFF` | De Golpe de Suerte, con corona |
+| Espectro | 32 × 32 | 1 PNG | `#9696A5` `#AA5AE6` `#FFFFFF` | De Paso 0 |
+| Corrosión | 32 × 32 | 1 PNG | `#78522D` `#5FA546` `#9646C8` | De Disparo Venenoso |
+| Festín del Cazador | 32 × 32 | 1 PNG | `#E62828` `#FF9632` `#FFFFFF` | De Cacería del Zorro |
+
+### 7.3 Dibujos en el mundo
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Disparo Veloz | 16 × 16 | 1 PNG de 32 × 16 (2 casillas en fila) | `#FFEB5A` `#FFFFFF` `#FFAF14` | 2 fotogramas de brillo |
+| Ráfaga Veloz | 16 × 16 | 1 PNG de 32 × 16 (2 casillas en fila) | `#FF5A50` `#FFDCDC` `#DC1E1E` | 2 fotogramas de brillo |
+| Cuchilla de Cortar | 36 × 8 | 1 PNG | `#0A0A0C` `#DC1E28` | Media luna con la curva hacia arriba |
+| Cuchilla de Desmantelar | 36 × 8 | 1 PNG | `#C8141E` `#FF4646` | La misma, toda roja |
+| Carga de Fuego y Estrella Ígnea | 68 × 68 | 1 PNG de 612 × 68 (9 casillas en fila) | `#FF6E14` `#FFAA37` `#FFF0B4` | 9 tamaños centrados: Ø 16, 20, 26, 32, 38, 48, 54, 60 y 68 |
+| Estrella de la Estrella Ígnea | 24 × 24 | 1 PNG | `#DC1E1E` `#FF6E14` | Estrella roja dentro de la bola |
+| Combustible | 16 × 16 | 1 PNG | `#0C0A0A` `#DC1E28` | Bola negra con borde rojo |
+| Conejo invocado | 16 × 16 | 1 PNG de 32 × 32 (2 columnas × 2 filas) | `#1A4222` `#3A7446` `#DC3C3C` `#C8F0CD` | 2 filas: normal y combate (ojos brillantes) × 2 fotogramas |
+| Lobo invocado | 24 × 32 | 1 PNG de 48 × 64 (2 columnas × 2 filas) | `#60656E` `#3C4048` `#464A52` `#DC3C3C` | 2 filas: normal y combate × 2 fotogramas |
+| Araña | 24 × 24 | 1 PNG de 48 × 48 (2 columnas × 2 filas) | `#12101A` `#1E1A28` `#483E5C` `#C83C3C` | 2 filas: normal y combate × 2 fotogramas |
+| Telaraña | 64 × 64 | 1 PNG | `#AAB9D2` `#E1E6F2` | En el suelo, muy fina |
+| Disparo Venenoso | 16 × 16 | 1 PNG | `#287828` `#5ADC5A` `#9646C8` |  |
+| Disparo de Corrosión | 16 × 16 | 1 PNG | `#6E4826` `#5FA546` `#9646C8` |  |
+| Aura Eléctrica | 200 × 200 | 1 PNG de 600 × 200 (3 casillas en fila) | `#82DCFF` `#C8F0FF` `#FFFFFF` | Semitransparente, 3 fotogramas de chispas. Opcional |
+| Relámpago | Ø 140 | Por código | `#FFEB6E` `#8CE6FF` | Área y rayos |
+| Vestigios Míticos | Ø 240 como máximo | Por código | `#4696FF` `#FFDC3C` | Crece |
+| Fuerza Colosal | Ø 58 | Por código | `#FF281E` `#FF783C` | Halo que late |
+| Reforzamiento Mágico | Ø 44 | Por código | `#87CEFA` `#193296` | Contorno |
+| Regeneración Inversa | Ø 44 | Por código | `#FF69B4` `#193296` | Contorno |
+| Humo de Corrosión | Ø 120 | Por código | `#78522D` `#5FA546` `#9646C8` | Humo |
+| Onda Sonora y Cacería del Zorro | Hasta Ø 1000 | Por código | `#FFFFFF` `#FF9632` `#E62828` | Anillos que crecen |
+| Explosión de Estrella Ígnea | Ø 200 | Por código | `#FFC850` `#FF5028` | Destello y fuego en el suelo |
+| Golpe de Suerte, Destello y Burst | — | Por código | `#FFD700` `#00DCFF` `#FF5A3C` | Solo llevan icono |
+
+### 7.4 Dominios
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Icono: Templo del mal | 32 × 32 | 1 PNG | `#1A080C` `#D2141E` `#E63232` | Lápidas rojas |
+| Icono: JackPot | 32 × 32 | 1 PNG | `#FFD700` `#3CDC64` `#FFFFFF` | Tres sietes o monedas |
+| Icono: El Único | 32 × 32 | 1 PNG | `#FF8214` `#E61E14` `#FFEB6E` | Sol |
+| Icono: Vacío infinito | 32 × 32 | 1 PNG | `#08040F` `#461E78` `#EBD7FF` | Agujero negro |
+| Icono: Azul | 32 × 32 | 1 PNG | `#3CE1FF` `#FFFFFF` `#14508C` | Esfera que atrae |
+| Icono: Rojo | 32 × 32 | 1 PNG | `#AA141E` `#F05A64` `#FFFFFF` | Esfera que repele |
+| Icono: Barrera infinita | 32 × 32 | 1 PNG | `#00EBFF` `#FFFFFF` `#0A5A78` | Campo cian |
+| Templo del mal | 112 × 112 | 1 PNG | `#1A080C` `#BE141E` `#E63232` `#961F19` | 5 lápidas con cara. El círculo lo hace el código |
+| Monedas de JackPot | 8 × 8 | 1 PNG de 16 × 8 (2 casillas en fila) | `#FFD700` `#3CDC64` | 2 colores; giran a tu alrededor |
+| Esfera Azul | 48 × 48 | 1 PNG de 288 × 48 (6 casillas en fila) | `#3CE1FF` `#82FFFF` `#FFFFFF` | 6 tamaños centrados: Ø 16, 20, 26, 32, 38 y 48 |
+| Esfera Rojo | 48 × 48 | 1 PNG de 288 × 48 (6 casillas en fila) | `#AA141E` `#F05A64` `#FFFFFF` | Los mismos 6 tamaños |
+| Vacío Púrpura | Crece | Por código | `#A53CEB` `#EB82FF` `#FFFFFF` | Crece mientras se carga |
+| Vacío infinito | Ø 600 a 1000 | Por código | `#08040F` `#461E78` `#965AE6` `#EBD7FF` | Espacio con agujero negro |
+| El Único | Crece con el sol | Por código | `#FF8214` `#E61E14` | Halo |
+
+## Fase 8. Gacha y objetos
+
+Los anillos no entran: se quedan como están.
+
+### 8.1 Iconos de la ruleta
+
+Se ven dentro de una casilla de 88 × 98.
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Herramienta | 48 × 48 | 1 PNG | `#E1E6F0` `#FFC878` `#7D5834` | Espada en diagonal |
+| Habilidad | 48 × 48 | 1 PNG | `#284682` `#82BEFF` `#C8E6FF` | Rombo azul |
+| Habilidad potenciada | 48 × 48 | 1 PNG | `#6E2864` `#FF78DC` `#C8E6FF` | El mismo rombo en rosa |
+| Dominio | 48 × 48 | 1 PNG | `#0E1E50` `#4696FF` `#C8E6FF` | Esfera azul |
+| Tótem de vida | 48 × 48 | 1 PNG | `#5AC878` `#286E3C` `#0A0C10` `#3CA05A` `#F5C33C` | También se ve en Talismanes |
+| Campamento | 48 × 48 | 1 PNG | `#E19646` `#78461E` `#3C2210` `#6E4628` `#FF9628` `#FFE678` | El mismo dibujo se usa al montarlo en el mundo |
+
+### 8.2 Ruleta
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Casilla | 88 × 98 | 1 PNG de 176 × 98 (2 casillas en fila) | `#1E222E` `#342E18` `#FFD700` | 2 casillas: normal y premio |
+| Marcador | 16 × 12 | 1 PNG | `#FFD700` `#B4821E` | Triángulo hacia abajo; el de abajo sale en espejo |
+
+### 8.3 Orbes de la cueva del oso
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Orbe de vida | 24 × 24 | 1 PNG de 48 × 24 (2 casillas en fila) | `#78F096` `#3CB45A` `#F0FAFF` | 2 fotogramas |
+| Orbe de XP | 24 × 24 | 1 PNG de 48 × 24 (2 casillas en fila) | `#78C8FF` `#3C78C8` `#EBF5FF` `#F0FAFF` | 2 fotogramas |
+| Orbe Gacha | 36 × 36 | 1 PNG de 144 × 36 (4 casillas en fila) | `#FFD75A` `#C89628` `#BE78FF` `#F0FAFF` | 4 fotogramas de destellos |
+
+## Fase 9. Paneles e interfaz
+
+Los paneles cambian de tamaño según la pantalla, así que no se dibujan enteros: se dibuja un marco de 48 × 48 con esquinas de 16 px y el juego estira el centro. Los textos, las barras y el velo de la noche siguen por código.
+
+### 9.1 Marcos
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Marco de panel | 48 × 48 | 1 PNG | `#12151D` `#1B1F2A` `#374258` `#78A0E6` | Para todos los paneles de la tabla de abajo |
+| Marco de tarjeta | 48 × 48 | 1 PNG de 96 × 48 (2 casillas en fila) | `#1B1F2A` `#222837` `#374258` `#78A0E6` | 2 casillas: normal y con el ratón encima |
+| Marco de tarjeta potenciada | 48 × 48 | 1 PNG | `#FFEB6E` `#8CE6FF` `#1B1F2A` | Los rayos animados siguen por código |
+| Botón | 48 × 24 | 1 PNG de 144 × 24 (3 casillas en fila) | `#282E3C` `#64E682` `#789FDC` | 3 casillas: normal, ratón encima y desactivado |
+| Pestaña del inventario | 48 × 28 | 1 PNG de 96 × 28 (2 casillas en fila) | `#1A1E28` `#303A52` `#FFD700` | 2 casillas: normal y activa |
+| Marco del minimapa | 180 × 180 | 1 PNG | `#5A6982` `#374258` | Centro transparente |
+
+### 9.2 Medidas de los paneles (usan el marco, no son PNG)
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Panel izquierdo: ficha | 230 × alto de la pantalla | Por código | `#14171E` `#2D3444` `#FFD700` | Estadísticas y arma |
+| Panel derecho: habilidades | 320 × alto de la pantalla | Por código | `#14171E` `#2D3444` `#FFD700` | Tarjetas de 292 px de ancho |
+| Inventario | 820 × 580 | Por código | `#12151D` `#5A6E96` `#FFD700` | Personaje, Equipo, Talismanes y Gacha |
+| Tienda del vendedor | 640 × 330 | Por código | `#12151D` `#96783C` `#FFD700` |  |
+| Ruleta del orbe Gacha | 560 × 168 | Por código | `#100E1A` `#FFAA3C` |  |
+| Has muerto | 360 × 190 | Por código | `#1A1418` `#C84646` | 2 botones de 300 × 32 |
+| Ayuda emergente | 250 de ancho | Por código | `#181C26` `#5A6E8C` |  |
+| Creación del personaje | Tarjetas de 240 × 46 | Por código | `#12151D` `#374258` | Reutiliza los iconos de 32 × 32 |
+
+### 9.3 Iconos
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Iconos de armas | 32 × 32 | 1 PNG de 192 × 96 (6 columnas × 3 filas) | `#AFB6C3` `#E1E6F2` `#7D5834` `#12161C` | Uno por arma, en diagonal |
+| Estadísticas | 16 × 16 | 1 PNG de 128 × 16 (8 casillas en fila) | `#FF5F5F` `#FF8C50` `#5ADCFF` `#FFC878` `#B482FF` `#78FF96` `#5AC8FF` `#96D2FF` | 8, en orden: vida, daño, velocidad, cadencia, energía, escudo, escudo mágico y regeneración |
+| Estados de habilidad | 16 × 16 | 1 PNG de 48 × 16 (3 casillas en fila) | `#FFC83C` `#B4821E` | 3: fuego, rayo y reloj |
+| Moneda | 24 × 24 | 1 PNG | `#F5C846` `#B4821E` `#FFF0B4` |  |
+| Retrato del personaje | 32 × 32 | 1 PNG | `#272736` `#43434F` `#FFFFEB` `#4DA6FF` | Para la ficha |
+| Botón de subir nivel (+) | 18 × 18 | 1 PNG | `#224E2C` `#64E682` `#96FFB4` |  |
+| Botón de ayuda (?) | 16 × 16 | 1 PNG de 32 × 16 (2 casillas en fila) | `#2D3444` `#5F697D` `#D2DCEB` | 2 casillas: normal y activo |
+| Botón de cerrar (X) | 30 × 30 | 1 PNG de 60 × 30 (2 casillas en fila) | `#3C2228` `#AA3737` `#E66E6E` | 2 casillas: normal y ratón encima |
+| Flecha de brújula y de tumba | 16 × 16 | 1 PNG de 32 × 16 (2 casillas en fila) | `#96D2FF` `#FFD75A` `#14181E` | Apunta hacia arriba. 2 colores |
+| Mira del autoapuntado | Ø 60 o más | Por código | `#FF3C3C` | Se ajusta al enemigo |
