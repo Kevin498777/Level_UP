@@ -152,6 +152,8 @@ class Personaje:
         self.habilidades_potenciadas = set()   # nombres de habilidades potenciadas (Gacha desde nivel 20)
         # Talismanes (anillos y Tótem de vida): solo dan efecto los equipados en sus huecos (3/4/5 según el nivel).
         self.talismanes = ColeccionTalismanes()
+        self._bono_vida_arma = 0.0       # vida y energía máximas que da el arma en la mano, ya sumadas
+        self._bono_energia_arma = 0
         self._bonos_talismanes = {}      # bonos aditivos ya sumados a las stats (para poder quitarlos)
         self.bono_velocidad = 0.0        # +% sobre la velocidad base (anillo de viento)
         self.bono_dano = 0.0             # +% al daño del arma (anillo de fuerza)
@@ -309,7 +311,7 @@ class Personaje:
         b = self.talismanes.bonos()
         if b.get("vida_factor"):
             # Anillo de sacrificio: -30/-50/-80 % de la vida máxima con todo lo demás ya sumado
-            sin_talismanes = self.vida_max - self._bonos_talismanes.get("vida_max", 0)
+            sin_talismanes = self.vida_max - self._bonos_talismanes.get("vida_max", 0) - self._bono_vida_arma
             b["vida_max"] = round(b.get("vida_max", 0) - (sin_talismanes + b.get("vida_max", 0)) * b["vida_factor"], 2)
         for clave, attr in (("vida_max", "vida_max"), ("energia_max", "energia_max"), ("cadencia", "cadencia")):
             delta = b.get(clave, 0) - self._bonos_talismanes.get(clave, 0)
@@ -349,6 +351,22 @@ class Personaje:
         self.escudo = min(self.escudo, self.escudo_max)
         self.escudo_magico = min(self.escudo_magico, self.escudo_magico_max)
         self._bonos_talismanes = b
+
+    def actualizar_bonos_arma(self):
+        """Vida y energía máximas que da el arma en la mano (furia de las Dagas del tirano y Orbe
+        mágico). Al perderlas, la vida y la energía se recortan al máximo nuevo."""
+        arma = self.herramienta
+        en_mano = arma is not None and arma.activa
+        vida = round((self.vida_max - self._bono_vida_arma) * arma.bono_furia, 2) if en_mano else 0.0
+        energia = arma.bono_energia if en_mano else 0
+        if energia != self._bono_energia_arma:
+            self.energia_max += energia - self._bono_energia_arma
+            self._bono_energia_arma = energia
+            self.energia = min(self.energia, self.energia_max)
+        if vida != self._bono_vida_arma:
+            self.vida_max = round(self.vida_max + vida - self._bono_vida_arma, 2)
+            self._bono_vida_arma = vida
+            self.vida = min(self.vida, self.vida_max)
 
     def actualizar_talismanes(self, dt):
         """Anillo de regeneración vital: gasta 1 de durabilidad por segundo mientras la energía no
@@ -535,7 +553,7 @@ class Personaje:
         return aplicado
 
     def al_lanzar_magia(self):
-        """Lanzó una habilidad de daño mágico: cancela Paso 0 y desgasta el Báculo si lo lleva en la mano."""
+        """Lanzó una habilidad de daño mágico: cancela Paso 0 y desgasta el Báculo o el Orbe si lo lleva en la mano."""
         self.romper_invisibilidad()
         if self.herramienta and self.herramienta.activa and self.herramienta.bono_magico > 0:
             self.herramienta.desgastar(1)
@@ -745,10 +763,14 @@ class Personaje:
             self.herramienta.toggle()
 
     def pulsar_ataque(self):
-        """Golpe con el arma; con el Arco empieza a cargar."""
+        """Golpe con el arma; con el Arco empieza a cargar y con la Ballesta dispara."""
         if not self.herramienta or self.controlado:
             return
-        if hasattr(self.herramienta, "iniciar_carga"):
+        if hasattr(self.herramienta, "disparar"):
+            flecha = self.herramienta.disparar(self)
+            if flecha:
+                self.proyectiles.append(flecha)
+        elif hasattr(self.herramienta, "iniciar_carga"):
             self.herramienta.iniciar_carga()
         else:
             self.herramienta.atacar(self)
@@ -1032,7 +1054,7 @@ class Personaje:
 
         # Modificador acumulable de herramienta activa
         if self.herramienta and self.herramienta.activa:
-            modificador -= self.herramienta.debuff_velocidad
+            modificador += self.herramienta.bono_furia - self.herramienta.debuff_velocidad
             # Arco tensando la cuerda: ralentizacion extra mientras carga
             modificador -= getattr(self.herramienta, "ralentizacion_carga", 0.0)
 
@@ -1095,7 +1117,7 @@ class Personaje:
 
     def potenciar_magico(self, cantidad):
         """Daño mágico que hace este personaje con sus bonus (anillos potenciador, de sacrificio y de
-        furia final, Cacería del Zorro y Báculo en la mano) y, si está debilitado, menos."""
+        furia final, Cacería del Zorro y Báculo u Orbe en la mano) y, si está debilitado, menos."""
         activas = [h for h in self.habilidades_en_efecto() if getattr(h, "bono_magico_habilidad", 0.0) > 0]
         arma = self.herramienta
         bono = (self.bono_dano_magico + (self.furia[3] if self.furia_activa else 0.0)

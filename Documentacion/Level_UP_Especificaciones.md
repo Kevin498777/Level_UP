@@ -192,9 +192,9 @@ Si la vida llega a **0**, el mundo se congela tras un aviso **"HAS MUERTO"** con
 
 ## 8. Herramientas (armas)
 
-Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el Arco carga y dispara, ver 8.6). Desenfundada reduce la velocidad. Hay **diez**; en la creación se elige una de las cinco **comunes** y las cinco **especiales** solo salen en el Gacha. Nivel máximo **10**; al alcanzarlo, la hoja toma un tono dorado.
+Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el Arco carga y dispara, ver 8.6). Desenfundada reduce la velocidad. Hay **catorce**; en la creación se elige una de las cinco **comunes**; las cinco **especiales** y las cuatro **épicas** solo salen en el Gacha. Nivel máximo **10** (**5** las épicas); al alcanzarlo, la hoja toma un tono dorado.
 
-**Calidad de las armas** (las mismas rarezas que los anillos): **común** nivel 10 y 1 punto por nivel; **especial** nivel 10 y 2 puntos; **épica** nivel 5 y 3 puntos; **legendaria** nivel 3, solo sube repitiéndola en el Gacha. Épicas y legendarias aún no existen (ver `Futuro/01_Armas.md`).
+**Calidad de las armas** (las mismas rarezas que los anillos): **común** nivel 10 y 1 punto por nivel; **especial** nivel 10 y 2 puntos; **épica** nivel 5 y 3 puntos; **legendaria** nivel 3, solo sube repitiéndola en el Gacha. Las legendarias aún no existen (ver `Futuro/01_Armas.md`).
 
 ### 8.1 Comparativa
 
@@ -210,6 +210,10 @@ Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el
 | Lanza (especial) | 1 → 10 | ×4.0 → ×7.0 | −30 % → −5 % | 200 → 250 | 1.4 → 2.0 | 4 |
 | Báculo (especial) | 1 → 10 | — (daño mágico +10 % → +90 %) | −20 % → −5 % | 50 → 120 | — | — |
 | Arco Élfico (especial) | 1 → 10 | ×10.0 → ×20.0 (según la carga) | −20 % → **+10 % (buff)** | 150 → 200 | — (carga, ver 8.6) | 30 |
+| Hacha de batalla (épica) | 1 → 5 | ×10 → ×20 | −50 % → −10 % | 200 → 300 | 1.5 → 2.5 (vueltas/s) | 10 |
+| Ballesta (épica) | 1 → 5 | ×4 → ×8 | −10 % → **+20 % (buff)** | 300 → 500 | — (0.4 s entre disparos) | 20 |
+| Dagas del tirano (épica) | 1 → 5 | ×3 → ×6 | −10 % → **+30 % (buff)** | 300 → 600 | 3 → 5 | 10 |
+| Orbe mágico (épica) | 1 → 5 | — (daño mágico +30 % → +150 %) | −15 % → 0 % | 70 → 150 | — | — |
 
 > El daño se calcula sobre la **fuerza actual**, así que también se beneficia de Burst de Fuerza.
 
@@ -227,6 +231,10 @@ Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el
 - **Lanza:** estocada hacia delante con el **doble de alcance** que el Mandoble; no golpea a los lados.
 - **Báculo:** no golpea ni bloquea. **En la mano** aumenta el daño mágico del portador (también el de Cortar y el de la onda del anillo de sobrecarga). Pierde 1 de durabilidad por cada habilidad de daño mágico que lanza.
 - **Arco Élfico:** como el Arco, con **flechas infinitas** y una **mira** de puntos rojos hasta los 300 px.
+- **Hacha de batalla:** manteniendo [Espacio] **gira alrededor** del personaje y golpea a cada enemigo una vez por vuelta. Empieza al 40 % de su velocidad y llega al tope en 3 s.
+- **Ballesta:** cada pulsación de [Espacio] dispara con el daño y el alcance máximos (0.4 s como mínimo entre disparos). Comprar flechas **llena el carcaj** (50 → 100 flechas por 10 → 30 de energía).
+- **Dagas del tirano:** cargan **furia** (+1/s atacando, aciertes o no; −1/s sin atacar). A 100, durante **10 s**: +10 % de vida máxima (y esa vida), velocidad y daño del arma, con las dagas en la mano. Después, 20 s de recarga.
+- **Orbe mágico:** como el Báculo y, en la mano, **+20 de energía máxima** y **+2 de energía por segundo**.
 
 ### 8.3 Durabilidad y rotura
 

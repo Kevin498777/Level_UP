@@ -379,15 +379,15 @@ def dibujar_inventario(pantalla, area, jugador, fuentes, tiempo, estado=None):
             _texto(pantalla, f_txt, f"Nv {arma.nivel}/{arma.nivel_max}",
                    COLOR_MAX if arma.nivel >= arma.nivel_max else (170, 205, 255), (der, r_arma.y + 8), derecha=True)
         estado_arma = "Rota" if arma.roto else ("Desenfundada" if arma.activa else "Guardada")
+        debuff = arma.debuff_velocidad
+        vel_txt = f"Vel {-debuff * 100:+.0f}%" if debuff else "Vel 0%"
         if arma.es_escudo:
             linea = f"Bloqueo frontal 120° · Vel -{arma.debuff_velocidad * 100:.0f}% · {estado_arma}"
         elif hasattr(arma, "comprar_flechas"):
             linea = f"Flechas {arma.texto_flechas} · Daño máx {arma.calcular_dano(jugador):g} · {estado_arma}"
         elif arma.bono_magico > 0:
-            linea = f"Daño mágico +{arma.bono_magico * 100:.0f}% en la mano · Vel {-arma.debuff_velocidad * 100:+.0f}% · {estado_arma}"
+            linea = f"Daño mágico +{arma.bono_magico * 100:.0f}% en la mano · {vel_txt} · {estado_arma}"
         else:
-            debuff = arma.debuff_velocidad
-            vel_txt = f"Vel {-debuff * 100:+.0f}%" if debuff else "Vel 0%"
             linea = (f"Daño {arma.calcular_dano(jugador):g} · Cad {arma.cadencia_efectiva(jugador):.2f}/s · "
                      f"{vel_txt} · {estado_arma}")
         _texto(pantalla, f_mini, linea, COLOR_TEXTO, (r_arma.x + 14, r_arma.y + 50))

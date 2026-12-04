@@ -80,12 +80,12 @@ M Mapas nuevos: carril aparte (empieza cuando llegue cada maqueta en pixel art)
   - nv10: **Goblin General** (mazo = ¿Martillo de guerra de B?), **Oso blanco**
 - **Depende de:** A y B (el mazo del Goblin General).
 
-### Fase D — Armas Épicas — **SIGUIENTE**
+### Fase D — Armas Épicas — **HECHA (04/12/2026)**
 - **Hacha de batalla** (gira alrededor del personaje, acelera hasta un tope), **Ballesta** (sin recarga, línea roja),
   **Dagas del tirano** (sistema de **furia**) y **Orbe mágico** (multiplicador mágico + energía).
 - **Depende de:** A y B (multiplicador mágico).
 
-### Fase E — Fauna media (nivel 12 → 15)
+### Fase E — Fauna media (nivel 12 → 15) — **SIGUIENTE**
 - nv12: **Ogros** (Mandoble, lobo de mascota, grupos), **Tigre blanco** (Ilusión con clones, bloquea tu habilidad [4]),
   **Espíritus elementales** (sin diseñar: entran solo cuando estén diseñados)
 - nv15: **Ogro General** (Hacha de batalla de D), **Minotauros** (Rugido feroz, modo Taurus)

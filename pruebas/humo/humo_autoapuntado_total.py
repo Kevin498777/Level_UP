@@ -242,7 +242,7 @@ def correr(nombre_herr, nombre_hab):
             prueba_bloqueo = ("carga", tecla_hab)
         elif es_invocacion:
             prueba_bloqueo = ("invocacion", tecla_hab)
-        elif es_arco:
+        elif es_arco and not hasattr(herr, "disparar"):      # la Ballesta no carga: no bloquea nada
             prueba_bloqueo = ("arco", pygame.K_SPACE)
         if prueba_bloqueo:
             tipo, k = prueba_bloqueo

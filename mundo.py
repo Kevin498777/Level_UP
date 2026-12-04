@@ -516,9 +516,10 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
     arma = jugador.herramienta
     arma_y = avatar_y + 60
     es_arco = arma is not None and hasattr(arma, "comprar_flechas")
-    arma_h = 84
-    if es_arco:                       # suma la fila de carga y, si las gasta, la compra de flechas
-        arma_h = 110 if arma.flechas_infinitas else 136
+    barra = arma.barra_estado() if arma else None      # carga, giro o furia
+    arma_h = 110 if barra else 84
+    if es_arco and not arma.flechas_infinitas:         # fila para comprar flechas
+        arma_h = 136
     pygame.draw.rect(pantalla, (28, 33, 44), (x + 12, arma_y, ancho - 24, arma_h), border_radius=6)
     if arma and arma.roto:
         color_borde_arma = (210, 80, 70)
@@ -557,7 +558,7 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
             txt_dano = fuente_mini.render("Daño inactivo", True, (120, 130, 150))
         elif arma.activa:
             db = arma.debuff_velocidad
-            if db < 0:  # Valor negativo = buff de velocidad (ej. dagas a nivel máx)
+            if db <= 0:  # Valor negativo = buff de velocidad (ej. dagas a nivel máx)
                 txt_vel = f"+{int(round(-db * 100))}% Vel"
                 color_est = (120, 230, 150)
             else:
@@ -570,7 +571,8 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
                 dano_arma = arma.calcular_dano(jugador)
                 txt_dano = fuente_mini.render(f"Daño {dano_arma:.1f} · Flechas {arma.texto_flechas}", True, (255, 215, 0))
             elif arma.bono_magico > 0:
-                txt_dano = fuente_mini.render(f"Daño mágico +{arma.bono_magico * 100:.0f}%", True, (200, 165, 255))
+                energia = f" · Energía +{arma.bono_energia}" if arma.bono_energia else ""
+                txt_dano = fuente_mini.render(f"Daño mágico +{arma.bono_magico * 100:.0f}%{energia}", True, (200, 165, 255))
             else:
                 dano_arma = arma.calcular_dano(jugador)
                 txt_dano = fuente_mini.render(f"Daño {dano_arma:.1f} · Cad {arma.cadencia_efectiva(jugador):.2f}/s", True, (255, 215, 0))
@@ -598,23 +600,12 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
         if not arma.roto and prog_dur > 0:
             pygame.draw.rect(pantalla, col_dur, (x + 20, arma_y + 71, int(bw * prog_dur), 6), border_radius=3)
 
-        if es_arco:
-            # Carga actual: tramo completo alcanzado (alcance y % de daño) y barra hasta 5 s
-            if arma.cargando and arma.tramo_carga >= 1:
-                alcance, pct = arma.TRAMOS_CARGA[arma.tramo_carga]
-                txt_carga = f"Carga {arma.tiempo_carga:.1f}s · {alcance} px · {pct * 100:.0f}%"
-                col_carga = (130, 225, 255)
-            elif arma.cargando:
-                txt_carga = f"Carga {arma.tiempo_carga:.1f}s · sin disparo (<1s)"
-                col_carga = (200, 170, 120)
-            else:
-                txt_carga = "Mantén [Espacio] para cargar"
-                col_carga = (140, 150, 170)
-            pantalla.blit(fuente_mini.render(txt_carga, True, col_carga), (x + 20, arma_y + 82))
-            prog_carga = arma.tiempo_carga / arma.CARGA_MAX
+        if barra:
+            texto, color_txt, lleno, color_barra = barra
+            pantalla.blit(fuente_mini.render(texto, True, color_txt), (x + 20, arma_y + 82))
             pygame.draw.rect(pantalla, (40, 45, 55), (x + 20, arma_y + 97, bw, 6), border_radius=3)
-            if prog_carga > 0:
-                pygame.draw.rect(pantalla, (120, 220, 255), (x + 20, arma_y + 97, int(bw * prog_carga), 6), border_radius=3)
+            if lleno > 0:
+                pygame.draw.rect(pantalla, color_barra, (x + 20, arma_y + 97, int(bw * lleno), 6), border_radius=3)
 
         if es_arco and not arma.flechas_infinitas:
             # Boton de compra de flechas (lote de 10). Gris si el carcaj esta lleno o falta energia
@@ -622,7 +613,7 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
             rect_flechas = pygame.Rect(x + 20, arma_y + 108, bw, 20)
             pygame.draw.rect(pantalla, (34, 60, 78) if puede_comprar else (36, 40, 50), rect_flechas, border_radius=5)
             pygame.draw.rect(pantalla, (120, 210, 255) if puede_comprar else (70, 78, 92), rect_flechas, width=1, border_radius=5)
-            txt_comprar = fuente_mini.render(f"[R] Comprar {arma.FLECHAS_POR_LOTE} flechas · {arma.costo_flechas} En.", True,
+            txt_comprar = fuente_mini.render(f"[R] Comprar {arma.flechas_por_lote} flechas · {arma.costo_flechas} En.", True,
                                              (190, 235, 255) if puede_comprar else (120, 128, 140))
             pantalla.blit(txt_comprar, txt_comprar.get_rect(center=rect_flechas.center))
             botones["__flechas__"] = rect_flechas
@@ -1084,6 +1075,7 @@ def combatiente_golpes(c, dt, enemigos):
     prioridad o golpe al cuerpo del enemigo)."""
     if c.herramienta:
         c.herramienta.actualizar(dt, c)
+        c.actualizar_bonos_arma()
     # Mantener el ataque repite el golpe segun la cadencia del arma
     if c.mantiene_ataque and c.herramienta and not c.controlado:
         c.herramienta.atacar(c)

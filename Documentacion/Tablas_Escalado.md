@@ -7,7 +7,7 @@
 
 ## 1. Herramientas (armas)
 
-Se sacan o guardan con **[1]**. Nivel máximo **10**. Cada mejora cuesta **1 punto** (**2** las especiales: Dagas Simples, Martillo de guerra, Lanza, Báculo y Arco Élfico) y repara toda la durabilidad. La velocidad indica el modificador mientras el arma está desenfundada (negativo = debuff, positivo = buff).
+Se sacan o guardan con **[1]**. Nivel máximo **10** (**5** las épicas). Cada mejora cuesta **1 punto** (**2** las especiales: Dagas Simples, Martillo de guerra, Lanza, Báculo y Arco Élfico; **3** las épicas: Hacha de batalla, Ballesta, Dagas del tirano y Orbe mágico) y repara toda la durabilidad. La velocidad indica el modificador mientras el arma está desenfundada (negativo = debuff, positivo = buff).
 
 **Cadencia** (golpes por segundo con [Espacio]): la del arma por nivel **más** el bonus de cadencia del personaje (+0.1 por punto de mejora). El tiempo entre golpes es 1 / cadencia; la tabla muestra el del arma sola (bonus 0). **Empuje**: puntos de empuje fijos que aplica cada golpe al enemigo.
 
@@ -193,6 +193,54 @@ Especial. Como el Arco (misma carga y alcance), con flechas infinitas y una mira
 | 8 | ×17.778 | 35.56 | +3.3 % | 189 | 30 |
 | 9 | ×18.889 | 37.78 | +6.7 % | 194 | 30 |
 | 10 | ×20 | 40 | +10 % | 200 | 30 |
+
+### 1.11 Hacha de batalla
+
+Épica. Manteniendo [Espacio] gira alrededor del personaje y golpea a cada enemigo una vez por vuelta. Empieza al 40 % de su cadencia y gana un 20 % por segundo: en 3 s da tantas vueltas por segundo como indica la cadencia.
+
+| Nivel | Daño (× Fuerza) | Daño con Fuerza 2 | Velocidad | Durabilidad máx. | Cadencia | Empuje |
+|---|---|---|---|---|---|---|
+| 1 | ×10 | 20 | -50 % | 200 | 1.5 | 10 |
+| 2 | ×12.5 | 25 | -40 % | 225 | 1.75 | 10 |
+| 3 | ×15 | 30 | -30 % | 250 | 2 | 10 |
+| 4 | ×17.5 | 35 | -20 % | 275 | 2.25 | 10 |
+| 5 | ×20 | 40 | -10 % | 300 | 2.5 | 10 |
+
+### 1.12 Ballesta
+
+Épica. Sin carga: cada pulsación de [Espacio] dispara a 300 px con todo el daño, con 0.4 s como mínimo entre disparos. Mira de puntos rojos.
+
+| Nivel | Daño (× Fuerza) | Daño con Fuerza 2 | Velocidad | Durabilidad máx. | Flechas | Energía por llenar el carcaj | Empuje |
+|---|---|---|---|---|---|---|---|
+| 1 | ×4 | 8 | -10 % | 300 | 50 | 10 | 20 |
+| 2 | ×5 | 10 | -2.5 % | 350 | 62 | 15 | 20 |
+| 3 | ×6 | 12 | +5 % | 400 | 75 | 20 | 20 |
+| 4 | ×7 | 14 | +12.5 % | 450 | 88 | 25 | 20 |
+| 5 | ×8 | 16 | +20 % | 500 | 100 | 30 | 20 |
+
+### 1.13 Dagas del tirano
+
+Épica. Furia: +1 por segundo atacando (aciertes o no) y −1 sin atacar. Al llegar a 100, durante 10 s: +10 % de vida máxima, velocidad y daño del arma. Después, 20 s de recarga.
+
+| Nivel | Daño (× Fuerza) | Daño con Fuerza 2 | Velocidad | Durabilidad máx. | Cadencia | Empuje |
+|---|---|---|---|---|---|---|
+| 1 | ×3 | 6 | -10 % | 300 | 3 | 10 |
+| 2 | ×3.75 | 7.5 | 0 % | 375 | 3.5 | 10 |
+| 3 | ×4.5 | 9 | +10 % | 450 | 4 | 10 |
+| 4 | ×5.25 | 10.5 | +20 % | 525 | 4.5 | 10 |
+| 5 | ×6 | 12 | +30 % | 600 | 5 | 10 |
+
+### 1.14 Orbe mágico
+
+Épica. Como el Báculo y, en la mano, +20 de energía máxima y +2 de energía por segundo.
+
+| Nivel | Daño mágico | Velocidad | Durabilidad máx. |
+|---|---|---|---|
+| 1 | +30 % | -15 % | 70 |
+| 2 | +60 % | -11.2 % | 90 |
+| 3 | +90 % | -7.5 % | 110 |
+| 4 | +120 % | -3.8 % | 130 |
+| 5 | +150 % | 0 % | 150 |
 
 ---
 

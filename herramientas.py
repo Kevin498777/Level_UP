@@ -9,6 +9,7 @@ NIVEL_MAX_ARMA = {COMUN: 10, ESPECIAL: 10, EPICO: 5, LEGENDARIO: 3}
 COSTO_NIVEL_ARMA = {COMUN: 1, ESPECIAL: 2, EPICO: 3}    # puntos de mejora por nivel (o por reparar)
 COLOR_BORDE_ARMA = (18, 22, 28)
 COLOR_MADERA = (125, 88, 52)
+COLOR_MIRA_ROJA = (255, 60, 60)
 
 # -----------------------------
 # CLASE BASE DE HERRAMIENTAS
@@ -31,7 +32,10 @@ class HerramientaBase:
     """
 
     rareza = COMUN
-    bono_magico = 0.0            # extra de daño magico con el arma en la mano (Baculo)
+    # Extras del portador con el arma en la mano
+    bono_magico = 0.0            # daño magico (Baculo y Orbe magico)
+    bono_energia = 0             # energia maxima (Orbe magico)
+    bono_furia = 0.0             # vida maxima, velocidad y daño del arma (Dagas del tirano en furia)
 
     def __init__(self, nombre, tecla, tecla_str, dano, debuff, durabilidad, cadencia,
                  inclinacion, factor_largo, factor_ancho=1.0, puntos_empuje=2):
@@ -137,6 +141,10 @@ class HerramientaBase:
     def nivel_maximo(self):
         return self.nivel >= self.nivel_max and not self.roto
 
+    def barra_estado(self):
+        """Fila extra del panel: (texto, color, parte llena de la barra, color de la barra) o None."""
+        return None
+
     # -----------------------------
     # USO
     # -----------------------------
@@ -183,7 +191,7 @@ class HerramientaBase:
         # Anillos de fuerza y de furia final y habilidades (Golpes electricos de Vestigios Miticos,
         # Caceria del Zorro): +% al daño del arma
         bono = (getattr(jugador, "bono_dano", 0.0) + getattr(jugador, "bono_dano_habilidades", 0.0)
-                + getattr(jugador, "bono_dano_furia", 0.0))
+                + getattr(jugador, "bono_dano_furia", 0.0) + self.bono_furia)
         return round(jugador.fuerza * self.multiplicador_dano * (1.0 + bono), 2)
 
     def cadencia_efectiva(self, jugador=None):
@@ -432,14 +440,15 @@ class Mandoble(HerramientaBase):
 class DagasSimples(HerramientaBase):
     rareza = ESPECIAL
 
-    def __init__(self):
+    def __init__(self, nombre="Dagas Simples", puntos_empuje=4, dano=(1.5, 2.5), debuff=(0.20, -0.10),
+                 durabilidad=(150, 400), cadencia=(2.125, 2.625)):
         super().__init__(
-            nombre="Dagas Simples",
-            puntos_empuje=4,
+            nombre=nombre,
+            puntos_empuje=puntos_empuje,
             tecla=pygame.K_1,
             tecla_str="1",
-            dano=(1.5, 2.5), debuff=(0.20, -0.10), cadencia=(2.125, 2.625),
-            durabilidad=(150, 400),    # compartida por las dos dagas
+            dano=dano, debuff=debuff, cadencia=cadencia,
+            durabilidad=durabilidad,    # compartida por las dos dagas
             inclinacion=15.0,
             factor_largo=0.84,   # 30% más pequeñas que la Espada Ligera (1.2 * 0.7)
             factor_ancho=0.9,
@@ -657,6 +666,8 @@ class Arco(HerramientaBase):
     COSTO_LOTE_FLECHAS = (10, 30)   # energia por cada lote de 10 flechas
     FLECHAS_POR_LOTE = 10
     flechas_infinitas = False
+    COLOR_MIRA = None               # linea de puntos hasta el alcance maximo (None: sin mira)
+    SEPARACION_MIRA = 16            # px entre los puntos
 
     def __init__(self, nombre="Arco", puntos_empuje=25, dano=(5.0, 10.0), debuff=(0.15, 0.03), durabilidad=(100, 150)):
         self.flechas = 0   # se llena al final; _aplicar_nivel lo ajusta a la capacidad
@@ -696,6 +707,23 @@ class Arco(HerramientaBase):
 
     def actualizar_hitbox(self, jugador):
         self.hitbox = None   # sin hitbox cuerpo a cuerpo (no golpea ni choca con espadas)
+
+    def puede_atacar(self, jugador=None):
+        return False         # tampoco golpea aunque el personaje tenga cadencia propia
+
+    @property
+    def flechas_por_lote(self):
+        return self.FLECHAS_POR_LOTE
+
+    def barra_estado(self):
+        if self.cargando and self.tramo_carga >= 1:
+            alcance, pct = self.TRAMOS_CARGA[self.tramo_carga]
+            texto, color = f"Carga {self.tiempo_carga:.1f}s · {alcance} px · {pct * 100:.0f}%", (130, 225, 255)
+        elif self.cargando:
+            texto, color = f"Carga {self.tiempo_carga:.1f}s · sin disparo (<1s)", (200, 170, 120)
+        else:
+            texto, color = "Mantén [Espacio] para cargar", (140, 150, 170)
+        return texto, color, self.tiempo_carga / self.CARGA_MAX, (120, 220, 255)
 
     @property
     def texto_flechas(self):
@@ -739,6 +767,9 @@ class Arco(HerramientaBase):
         self.cancelar_carga()
         if tramo < 1 or self.flechas <= 0:
             return None
+        return self._lanzar_flecha(jugador, tramo)
+
+    def _lanzar_flecha(self, jugador, tramo):
         alcance, porcentaje = self.TRAMOS_CARGA[tramo]
         if not self.flechas_infinitas:
             self.flechas -= 1
@@ -755,8 +786,15 @@ class Arco(HerramientaBase):
         if self.flechas_infinitas or self.flechas >= self.capacidad_carcaj or jugador.energia < self.costo_flechas:
             return False
         jugador.energia -= self.costo_flechas
-        self.flechas = min(self.capacidad_carcaj, self.flechas + self.FLECHAS_POR_LOTE)
+        self.flechas = min(self.capacidad_carcaj, self.flechas + self.flechas_por_lote)
         return True
+
+    def _dibujar_mira(self, pantalla, salida, frente):
+        if self.COLOR_MIRA is None:
+            return
+        alcance = self.TRAMOS_CARGA[int(self.CARGA_MAX)][0]
+        for d in range(self.SEPARACION_MIRA * 2, alcance + 1, self.SEPARACION_MIRA):
+            pygame.draw.circle(pantalla, self.COLOR_MIRA, salida + frente * d, 2)
 
     def dibujar(self, pantalla, jugador, desplazamiento=(0, 0)):
         """Arco delante del personaje; la cuerda se tensa con la carga y muestra la flecha."""
@@ -767,6 +805,7 @@ class Arco(HerramientaBase):
         frente = pygame.Vector2(math.sin(rad), -math.cos(rad))
         derecha = pygame.Vector2(math.cos(rad), math.sin(rad))
         centro = jugador.posicion - pygame.Vector2(desplazamiento) + frente * (jugador.radio + 4)
+        self._dibujar_mira(pantalla, centro, frente)
         media = max(12.0, jugador.radio * 0.9)   # media longitud del arco
         curva = media * 0.45
         puntos = []
@@ -937,13 +976,13 @@ class Baculo(HerramientaBase):
     rareza = ESPECIAL
     BONO_MAGICO = (0.1, 0.9)       # nivel 1 y nivel maximo
 
-    def __init__(self):
+    def __init__(self, nombre="Báculo", debuff=(0.20, 0.05), durabilidad=(50, 120)):
         super().__init__(
-            nombre="Báculo",
+            nombre=nombre,
             puntos_empuje=0,
             tecla=pygame.K_1,
             tecla_str="1",
-            dano=(0.0, 0.0), debuff=(0.20, 0.05), durabilidad=(50, 120), cadencia=(0.0, 0.0),   # no golpea
+            dano=(0.0, 0.0), debuff=debuff, durabilidad=durabilidad, cadencia=(0.0, 0.0),   # no golpea
             inclinacion=0.0,
             factor_largo=2.2,
         )
@@ -981,24 +1020,261 @@ class ArcoElfico(Arco):
     """Arco con flechas infinitas y una mira de puntos rojos hasta su alcance maximo."""
     rareza = ESPECIAL
     flechas_infinitas = True
-    COLOR_MIRA = (255, 60, 60)
-    SEPARACION_MIRA = 16           # px entre los puntos
+    COLOR_MIRA = COLOR_MIRA_ROJA
 
     def __init__(self):
         super().__init__("Arco Élfico", puntos_empuje=30, dano=(10.0, 20.0), debuff=(0.20, -0.10),
                          durabilidad=(150, 200))
         self.color_hoja = (120, 170, 110)
 
+
+# -----------------------------
+# HERRAMIENTA: HACHA DE BATALLA (gira alrededor del personaje)
+# -----------------------------
+class HachaBatalla(ArmaFrontal):
+    """Mientras se mantiene el ataque gira alrededor del personaje y golpea a cada enemigo una vez por
+    vuelta. Empieza despacio (GIRO_INICIAL de su cadencia) y acelera hasta dar tantas vueltas por
+    segundo como su cadencia."""
+    rareza = EPICO
+    GIRO_INICIAL = 0.4          # parte de la cadencia con la que empieza a girar
+    GIRO_ACELERACION = 0.2      # parte de la cadencia que gana por segundo (tope en 3 s)
+    PASO_HITBOX = 12.0          # grados entre las hitboxes de un mismo frame
+
+    def __init__(self):
+        self.giro = 0.0             # fraccion de la cadencia a la que gira
+        self.angulo_giro = 0.0      # hacia donde apunta el hacha (grados, 0 = norte)
+        self.barrido = 0.0          # grados girados en este frame
+        self.recorrido = 0.0        # grados de la vuelta actual
+        super().__init__(
+            nombre="Hacha de batalla",
+            puntos_empuje=10,
+            tecla=pygame.K_1,
+            tecla_str="1",
+            dano=(10.0, 20.0), debuff=(0.50, 0.10), durabilidad=(200, 300), cadencia=(1.5, 2.5),
+            inclinacion=0.0,
+            factor_largo=1.8,
+        )
+        self.color_empunadura = COLOR_MADERA
+
+    def recarga_efectiva(self, jugador=None):
+        """Para volver a empezar: lo que dura la primera vuelta (pulsar muchas veces no pega mas)."""
+        return super().recarga_efectiva(jugador) / self.GIRO_INICIAL
+
+    def atacar(self, jugador=None):
+        if self.golpeando and self.activa and not self.roto:
+            self.tiempo_ventana_golpe = self.DURACION_VENTANA_GOLPE     # sigue girando
+            return True
+        if not super().atacar(jugador):
+            return False
+        self.giro = self.GIRO_INICIAL
+        self.recorrido = self.barrido = 0.0
+        self.angulo_giro = getattr(jugador, "angulo", 0.0) + 90.0       # sale del flanco derecho
+        return True
+
+    def actualizar(self, dt, jugador=None):
+        self.barrido = 0.0
+        if self.golpeando:
+            self.giro = min(1.0, self.giro + self.GIRO_ACELERACION * dt)
+            self.barrido = 360.0 * self.cadencia_efectiva(jugador) * self.giro * dt
+            self.angulo_giro = (self.angulo_giro + self.barrido) % 360.0
+            self.recorrido += self.barrido
+            if self.recorrido >= 360.0:
+                self.recorrido %= 360.0
+                self.enemigos_golpeados.clear()
+        super().actualizar(dt, jugador)
+
+    def obtener_segmento(self, jugador, lado=1):
+        if not self.golpeando:
+            return super().obtener_segmento(jugador, lado)
+        rad = math.radians(self.angulo_giro)
+        frente = pygame.Vector2(math.sin(rad), -math.cos(rad))
+        derecha = pygame.Vector2(math.cos(rad), math.sin(rad))
+        largo = max(24.0, jugador.radio * 1.35) * self.factor_largo * getattr(jugador, "escala_arma", 1.0)
+        pomo = jugador.posicion + frente * jugador.radio * 0.8
+        return tuple(pomo), tuple(pomo + frente * largo), tuple(frente), tuple(derecha), largo
+
+    def actualizar_hitbox(self, jugador):
+        """Cubre todo lo barrido en el frame: girando deprisa no se salta a nadie."""
+        final, cuadros = self.angulo_giro, []
+        pasos = max(1, math.ceil(self.barrido / self.PASO_HITBOX))
+        for i in range(pasos):
+            self.angulo_giro = final - self.barrido * i / pasos
+            super().actualizar_hitbox(jugador)
+            cuadros += self.cuadros
+        self.angulo_giro = final
+        self.cuadros = cuadros
+        self.hitbox = cuadros[0].unionall(cuadros[1:])
+
+    def barra_estado(self):
+        if not self.golpeando:
+            return "Mantén [Espacio] para girar", (140, 150, 170), 0.0, (255, 170, 90)
+        return f"Giro {self.giro * 100:.0f}%", (255, 190, 120), self.giro, (255, 170, 90)
+
     def dibujar(self, pantalla, jugador, desplazamiento=(0, 0)):
         if not self.activa or self.roto:
             return
+        color_hoja, color_mango, color_filo = self._colores_actuales()
+        punta, frente, derecha = self._dibujar_mango(pantalla, jugador, desplazamiento, color_mango, 4)
+        for lado in (1, -1):                # doble hoja
+            lateral = derecha * lado
+            hoja = [punta - frente * 5 + lateral * 2, punta + frente * 3 + lateral * 13,
+                    punta - frente * 8 + lateral * 16, punta - frente * 19 + lateral * 13,
+                    punta - frente * 11 + lateral * 2]
+            pygame.draw.polygon(pantalla, color_hoja, hoja)
+            pygame.draw.polygon(pantalla, COLOR_BORDE_ARMA, hoja, 1)
+            pygame.draw.lines(pantalla, color_filo, False, hoja[1:4], 2)
+
+
+# -----------------------------
+# HERRAMIENTA: BALLESTA
+# -----------------------------
+class Ballesta(Arco):
+    """Sin carga: cada pulsacion dispara con el daño y el alcance maximos, con RECARGA_DISPARO s como
+    minimo entre disparos. Comprar flechas llena el carcaj entero."""
+    rareza = EPICO
+    COLOR_MIRA = COLOR_MIRA_ROJA
+    CAPACIDAD_CARCAJ = (50, 100)
+    COSTO_LOTE_FLECHAS = (10, 30)       # energia por llenar el carcaj
+    RECARGA_DISPARO = 0.4
+
+    def __init__(self):
+        super().__init__("Ballesta", puntos_empuje=20, dano=(4.0, 8.0), debuff=(0.10, -0.20),
+                         durabilidad=(300, 500))
+
+    @property
+    def flechas_por_lote(self):
+        return self.capacidad_carcaj
+
+    def iniciar_carga(self):
+        return False
+
+    def disparar(self, jugador):
+        """Devuelve la Flecha disparada, o None si no puede."""
+        if not self.activa or self.roto or self.flechas <= 0 or self.tiempo_desde_golpe < self.RECARGA_DISPARO:
+            return None
+        self.tiempo_desde_golpe = 0.0
+        return self._lanzar_flecha(jugador, int(self.CARGA_MAX))
+
+    def barra_estado(self):
+        lista = min(1.0, self.tiempo_desde_golpe / self.RECARGA_DISPARO)
+        return "Pulsa [Espacio] para disparar", (140, 150, 170), lista, (120, 220, 255)
+
+    def dibujar(self, pantalla, jugador, desplazamiento=(0, 0)):
+        if not self.activa or self.roto:
+            return
+        color_madera, color_cuerda, color_flecha = self._colores_actuales()
         rad = math.radians(jugador.angulo)
         frente = pygame.Vector2(math.sin(rad), -math.cos(rad))
-        salida = jugador.posicion - pygame.Vector2(desplazamiento) + frente * (jugador.radio + 4)
-        alcance = self.TRAMOS_CARGA[int(self.CARGA_MAX)][0]
-        for d in range(self.SEPARACION_MIRA * 2, alcance + 1, self.SEPARACION_MIRA):
-            pygame.draw.circle(pantalla, self.COLOR_MIRA, salida + frente * d, 2)
-        super().dibujar(pantalla, jugador, desplazamiento)
+        derecha = pygame.Vector2(math.cos(rad), math.sin(rad))
+        culata = jugador.posicion - pygame.Vector2(desplazamiento) + frente * (jugador.radio - 2)
+        punta = culata + frente * 20
+        self._dibujar_mira(pantalla, culata, frente)
+        brazos = [punta - frente * 7 - derecha * 14, punta - frente * 2, punta - frente * 7 + derecha * 14]
+        for color, extra in ((COLOR_BORDE_ARMA, 2), (color_madera, 0)):
+            pygame.draw.line(pantalla, color, culata, punta, 5 + extra)
+            pygame.draw.lines(pantalla, color, False, brazos, 3 + extra)
+        pygame.draw.lines(pantalla, color_cuerda, False, [brazos[0], culata + frente * 7, brazos[2]], 1)
+        if self.flechas > 0 and self.tiempo_desde_golpe >= self.RECARGA_DISPARO:
+            pygame.draw.line(pantalla, color_flecha, culata + frente * 7, punta + frente * 4, 2)
+
+
+# -----------------------------
+# HERRAMIENTA: DAGAS DEL TIRANO (furia)
+# -----------------------------
+class DagasTirano(DagasSimples):
+    """Dagas con furia: sube FURIA_POR_SEGUNDO mientras atacas (aciertes o no) y baja igual si paras.
+    Al llegar a FURIA_MAX, durante FURIA_DURACION s: +10 % de vida maxima, velocidad y daño del arma.
+    Despues espera FURIA_RECARGA s sin cargarse."""
+    rareza = EPICO
+    FURIA_MAX = 100.0
+    FURIA_POR_SEGUNDO = 1.0
+    FURIA_BONO = 0.10
+    FURIA_DURACION = 10.0
+    FURIA_RECARGA = 20.0
+    MARGEN_ATAQUE = 0.5         # s desde el ultimo golpe en los que sigue contando como atacar
+
+    def __init__(self):
+        super().__init__("Dagas del tirano", puntos_empuje=10, dano=(3.0, 6.0), debuff=(0.10, -0.30),
+                         durabilidad=(300, 600), cadencia=(3.0, 5.0))
+        self.furia = 0.0
+        self.t_furia = 0.0              # s que le quedan a la furia activa
+        self.recarga_furia = 0.0
+        self.color_empunadura = (120, 30, 40)
+
+    @property
+    def bono_furia(self):
+        return self.FURIA_BONO if self.t_furia > 0 else 0.0
+
+    def actualizar(self, dt, jugador=None):
+        super().actualizar(dt, jugador)
+        if self.t_furia > 0:
+            self.t_furia = max(0.0, self.t_furia - dt)
+            if self.t_furia == 0:
+                self.recarga_furia = self.FURIA_RECARGA
+        elif self.recarga_furia > 0:
+            self.recarga_furia = max(0.0, self.recarga_furia - dt)
+        elif self.activa and self.tiempo_desde_golpe <= self.MARGEN_ATAQUE:
+            self.furia += self.FURIA_POR_SEGUNDO * dt
+            if self.furia >= self.FURIA_MAX:
+                self.furia = 0.0
+                self.t_furia = self.FURIA_DURACION
+                if hasattr(jugador, "actualizar_bonos_arma"):       # un monstruo solo las lleva dibujadas
+                    antes = jugador.vida_max
+                    jugador.actualizar_bonos_arma()
+                    jugador.curar(jugador.vida_max - antes)         # la vida extra llega llena
+        else:
+            self.furia = max(0.0, self.furia - self.FURIA_POR_SEGUNDO * dt)
+
+    def barra_estado(self):
+        rojo = (255, 80, 70)
+        if self.t_furia > 0:
+            return f"FURIA +{self.FURIA_BONO * 100:.0f}% · {self.t_furia:.0f}s", rojo, self.t_furia / self.FURIA_DURACION, rojo
+        if self.recarga_furia > 0:
+            return (f"Furia en recarga · {self.recarga_furia:.0f}s", (140, 150, 170),
+                    1.0 - self.recarga_furia / self.FURIA_RECARGA, (110, 80, 85))
+        return f"Furia {self.furia:.0f}/{self.FURIA_MAX:.0f}", (235, 150, 140), self.furia / self.FURIA_MAX, rojo
+
+    def _colores_actuales(self):
+        hoja, empunadura, filo = super()._colores_actuales()
+        return ((225, 45, 45), empunadura, (255, 170, 150)) if self.t_furia > 0 else (hoja, empunadura, filo)
+
+
+# -----------------------------
+# HERRAMIENTA: ORBE MAGICO
+# -----------------------------
+class OrbeMagico(Baculo):
+    """Como el Baculo, pero en la mano ademas sube la energia maxima y la regenera."""
+    rareza = EPICO
+    BONO_MAGICO = (0.3, 1.5)
+    bono_energia = 20
+    REGEN_ENERGIA = 2           # energia por segundo
+
+    def __init__(self):
+        super().__init__("Orbe mágico", debuff=(0.15, 0.0), durabilidad=(70, 150))
+        self.color_hoja = (70, 150, 255)
+        self._t_regen = 0.0
+
+    def actualizar(self, dt, jugador=None):
+        super().actualizar(dt, jugador)
+        if jugador is None or not self.activa:
+            self._t_regen = 0.0
+            return
+        self._t_regen += dt
+        while self._t_regen >= 1.0:
+            self._t_regen -= 1.0
+            jugador.energia = max(jugador.energia, min(jugador.energia_max, jugador.energia + self.REGEN_ENERGIA))
+
+    def dibujar(self, pantalla, jugador, desplazamiento=(0, 0)):
+        if not self.activa or self.roto:
+            return
+        color_orbe, _, color_brillo = self._colores_actuales()
+        rad = math.radians(jugador.angulo + 45.0)       # flota delante, a la derecha
+        centro = (jugador.posicion - pygame.Vector2(desplazamiento)
+                  + pygame.Vector2(math.sin(rad), -math.cos(rad)) * (jugador.radio + 13))
+        pygame.draw.circle(pantalla, COLOR_BORDE_ARMA, centro, 10)
+        pygame.draw.circle(pantalla, color_orbe, centro, 9)
+        pygame.draw.circle(pantalla, color_brillo, centro, 6, 1)
+        pygame.draw.circle(pantalla, (255, 255, 255), centro - pygame.Vector2(3, 3), 2)
 
 
 # -----------------------------
@@ -1015,6 +1291,10 @@ HERRAMIENTAS_DISPONIBLES = {
     "Lanza": Lanza,
     "Báculo": Baculo,
     "Arco Élfico": ArcoElfico,
+    "Hacha de batalla": HachaBatalla,
+    "Ballesta": Ballesta,
+    "Dagas del tirano": DagasTirano,
+    "Orbe mágico": OrbeMagico,
 }
 # Las que se pueden elegir al crear el personaje (las demas solo salen en el Gacha)
 HERRAMIENTAS_INICIALES = [n for n, cls in HERRAMIENTAS_DISPONIBLES.items() if cls.rareza == COMUN]
