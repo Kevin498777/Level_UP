@@ -989,20 +989,29 @@ class CuchillaCortante:
             else:
                 sistema.soltar(self.posicion, duracion)
 
-    def _cortar(self, lista, objeto, destruidos):
+    def zona_de_paso(self):
+        """Rect que cubre todo lo que la cuchilla puede tocar en este fotograma."""
+        return self.hitbox.union(self.hitbox.move(round(self.direccion.x * self.velocidad),
+                                                  round(self.direccion.y * self.velocidad))).inflate(8, 8)
+
+    def _cortar(self, lista, cerca, objeto, destruidos):
         """Destruye un objeto; si ya corto su maximo, la cuchilla se rompe."""
         lista.remove(objeto)
+        if cerca is not lista:
+            cerca.remove(objeto)
         destruidos.append(objeto)
         self.objetos_cortados += 1
         if self.objetos_cortados >= self.max_objetos:
             self._romper()
 
-    def avanzar(self, rocas, arbustos, arboles, enemigos, limite):
+    def avanzar(self, rocas, arbustos, arboles, enemigos, limite, cerca=None):
         """Mueve la cuchilla un frame. Las rocas, arbustos y arboles destruidos se quitan de sus
-        listas. Devuelve la lista de obstaculos destruidos para liberar su zona en la vegetacion."""
+        listas. Devuelve la lista de obstaculos destruidos para liberar su zona en la vegetacion.
+        'cerca': (rocas, arbustos, arboles) de su zona_de_paso, para no mirar los de todo el mapa."""
         destruidos = []
+        rocas_cerca, arbustos_cerca, arboles_cerca = cerca or (rocas, arbustos, arboles)
         if self._arbustos_origen is None:
-            self._arbustos_origen = {id(arb) for arb in arbustos if arb.contiene(self.origen)}
+            self._arbustos_origen = {id(arb) for arb in arbustos_cerca if arb.contiene(self.origen)}
         sub_pasos = max(1, math.ceil(self.velocidad / self.PASO_MAX))
         paso = self.direccion * (self.velocidad / sub_pasos)
         for _ in range(sub_pasos):
@@ -1016,18 +1025,18 @@ class CuchillaCortante:
                     self._golpear(e)
                     return destruidos
 
-            roca = next((r for r in rocas if r.rect.clipline(a, b)), None)
+            roca = next((r for r in rocas_cerca if r.rect.clipline(a, b)), None)
             if roca is not None:
                 if (getattr(roca, "es_cueva", False) or getattr(roca, "indestructible", False)
                         or (getattr(roca, "gigante", False) and not self.corta_grandes)):
                     self._romper()              # la cueva de un oso no se destruye nunca
                     return destruidos
-                self._cortar(rocas, roca, destruidos)
+                self._cortar(rocas, rocas_cerca, roca, destruidos)
                 if not self.activo:
                     return destruidos
 
             # Arbustos solapados (matorrales): se queda con el mas cercano a la cuchilla
-            tocados = [arb for arb in arbustos
+            tocados = [arb for arb in arbustos_cerca
                        if id(arb) not in self._arbustos_origen
                        and any(_distancia_punto_segmento(c, a, b) <= r for c, r in arb.circulos)]
             if tocados:
@@ -1035,16 +1044,16 @@ class CuchillaCortante:
                 if getattr(arbusto, "grande", False) and not self.corta_grandes:
                     self._romper()
                     return destruidos
-                self._cortar(arbustos, arbusto, destruidos)
+                self._cortar(arbustos, arbustos_cerca, arbusto, destruidos)
                 if not self.activo:
                     return destruidos
 
             # Arboles: se rompen al tocar CUALQUIER parte (la copa) y cuentan como un objeto
-            arboles_tocados = [arb for arb in arboles
+            arboles_tocados = [arb for arb in arboles_cerca
                                if _distancia_punto_segmento(arb.centro, a, b) <= arb.radio_copa]
             if arboles_tocados:
                 arbol = min(arboles_tocados, key=lambda arb: (arb.centro - self.posicion).length())
-                self._cortar(arboles, arbol, destruidos)
+                self._cortar(arboles, arboles_cerca, arbol, destruidos)
                 if not self.activo:
                     return destruidos
 
@@ -1177,12 +1186,18 @@ class Cortar(HabilidadBase):
         self.tiempo_restante_activo = 0.0
         self.tiempo_restante_cooldown = self.duracion_cooldown
 
-    def actualizar_cuchillas(self, rocas, arbustos, arboles, enemigos, limite):
+    def actualizar_cuchillas(self, rocas, arbustos, arboles, enemigos, limite, rejilla=None):
         """Mueve las cuchillas. Devuelve los obstaculos (rocas, arbustos, arboles) destruidos
-        en este frame."""
+        en este frame. Con 'rejilla' (RejillaObstaculos) cada una solo mira los de su camino; se
+        pregunta por todas antes de cortar nada, porque la rejilla se rehace con cada destruccion."""
         destruidas = []
-        for c in self.cuchillas:
-            destruidas.extend(c.avanzar(rocas, arbustos, arboles, enemigos, limite))
+        zonas = [c.zona_de_paso() for c in self.cuchillas]
+        cercanos = [None if rejilla is None else (rejilla.rocas_en(z), rejilla.arbustos_en(z), rejilla.arboles_en(z))
+                    for z in zonas]
+        for c, cerca in zip(self.cuchillas, cercanos):
+            if cerca is not None and destruidas:        # lo que ya corto otra cuchilla
+                cerca = tuple([o for o in lista if o not in destruidas] for lista in cerca)
+            destruidas.extend(c.avanzar(rocas, arbustos, arboles, enemigos, limite, cerca))
         self.cuchillas = [c for c in self.cuchillas if c.activo]
         return destruidas
 

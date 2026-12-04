@@ -3,7 +3,7 @@
 - RejillaObstaculos: rocas, paredes, troncos y arbustos del mapa repartidos en celdas. Mover a un
   personaje o buscar lo que se ve solo pregunta por las celdas cercanas en vez de recorrer las
   ~1400 rocas y ~2100 arboles. Devuelve exactamente lo mismo que recorrer las listas (mismo orden),
-  y se rehace sola cuando algo se destruye o reaparece (firma de las listas).
+  y se rehace sola cuando las listas cambian (firma). Lo destruido se quita sin rehacerla (quitar).
 - RejillaDinamica: personajes y animales, rehecha una vez por fotograma, para "quien esta cerca".
 - FondoPorTrozos: el fondo fijo (suelo, agua, rocas, troncos, pasto, flores, casa y puertas) se
   dibuja una vez en trozos de TROZO px y en cada fotograma solo se pegan los trozos visibles. Si
@@ -54,6 +54,8 @@ class RejillaObstaculos:
         self._firma = firma
         self.reconstrucciones += 1
         self._rocas, self._arbustos, self._arboles = {}, {}, {}
+        # Copias de las listas: los indices de las celdas siguen valiendo aunque se destruya algo
+        self._copias = (list(self.rocas), list(self.veg.arbustos), list(self.veg.arboles))
         for k, r in enumerate(self.rocas):
             for c in _celdas(r.rect, self.celda):
                 self._rocas.setdefault(c, []).append(k)
@@ -65,43 +67,55 @@ class RejillaObstaculos:
             for c in _celdas(t.rect, self.celda):            # la copa cubre al tronco
                 self._arboles.setdefault(c, []).append(k)
 
-    def _indices(self, tabla, zona):
+    def quitar(self, destruidos):
+        """Quita lo que se acaba de destruir (ya fuera de sus listas y liberado en la vegetacion) sin
+        rehacer la rejilla. Si ha cambiado algo mas no hace nada: se rehara en la proxima consulta."""
+        if not destruidos or self._firma is None:
+            return
+        ids = {id(o) for o in destruidos}
+        sitios = [[k for k, o in enumerate(copia) if id(o) in ids] for copia in self._copias]
+        firma = self._firma_actual()
+        if firma != tuple(n - len(s) for n, s in zip(self._firma, sitios)) + (self._firma[3] + 1,):
+            return
+        for copia, ks in zip(self._copias, sitios):
+            for k in ks:
+                copia[k] = None
+        self._firma = firma
+
+    def _buscar(self, tabla, copia, zona):
+        """Objetos de las celdas que toca 'zona', en el orden de su lista."""
         vistos = set()
         for c in _celdas(zona, self.celda):
             vistos.update(tabla.get(c, ()))
-        return sorted(vistos)
+        return [copia[k] for k in sorted(vistos) if copia[k] is not None]
 
     def rocas_en(self, zona):
         """Rocas y paredes que tocan 'zona' (mismo orden que la lista de rocas)."""
         self._asegurar()
-        return [self.rocas[k] for k in self._indices(self._rocas, zona) if self.rocas[k].rect.colliderect(zona)]
+        return [r for r in self._buscar(self._rocas, self._copias[0], zona) if r.rect.colliderect(zona)]
 
     def arboles_en(self, zona):
         """Arboles cuya caja (copa) toca 'zona', en el orden de la lista."""
         self._asegurar()
-        return [self.veg.arboles[k] for k in self._indices(self._arboles, zona) if self.veg.arboles[k].rect.colliderect(zona)]
+        return [t for t in self._buscar(self._arboles, self._copias[2], zona) if t.rect.colliderect(zona)]
 
     def arbustos_en(self, zona):
         """Arbustos cuya caja (con su tamano final) toca 'zona', en el orden de la lista."""
         self._asegurar()
-        return [self.veg.arbustos[k] for k in self._indices(self._arbustos, zona)]
+        return self._buscar(self._arbustos, self._copias[1], zona)
 
     def obstaculos_cerca(self, personaje, zona, con_troncos=True):
         """Igual que SistemaVegetacion.obstaculos_cerca (arbustos en los que no cabe y troncos que
         tocan 'zona', en ese orden) pero preguntando solo a las celdas de la zona."""
         self._asegurar()
         x0, y0, x1, y1 = zona.left, zona.top, zona.right, zona.bottom
-        arbustos = self.veg.arbustos
         solidos = []
-        for k in self._indices(self._arbustos, zona):
-            a = arbustos[k]
+        for a in self._buscar(self._arbustos, self._copias[1], zona):
             if (x0 - a.radio <= a.centro.x <= x1 + a.radio and y0 - a.radio <= a.centro.y <= y1 + a.radio
                     and not a.puede_entrar(personaje)):
                 solidos.append((a.centro, a.radio))
         if con_troncos:
-            arboles = self.veg.arboles
-            for k in self._indices(self._arboles, zona):
-                t = arboles[k]
+            for t in self._buscar(self._arboles, self._copias[2], zona):
                 if (x0 - t.radio_tronco <= t.centro.x <= x1 + t.radio_tronco
                         and y0 - t.radio_tronco <= t.centro.y <= y1 + t.radio_tronco):
                     solidos.append((t.centro, t.radio_tronco))

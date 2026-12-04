@@ -1183,8 +1183,9 @@ def combatiente_habilidades(c, ctx, dt, enemigos):
     for hab in c.habilidades:
         if hasattr(hab, "actualizar_cuchillas"):
             destruidas = hab.actualizar_cuchillas(ctx.rocas, ctx.vegetacion.arbustos, ctx.vegetacion.arboles,
-                                                  enemigos, LIMITE)
+                                                  enemigos, LIMITE, ctx.obstaculos)
             ctx.vegetacion.liberar_obstaculos(destruidas)
+            ctx.obstaculos.quitar(destruidas)
     # Estrella Ignea: choques con troncos/arbustos, explosiones y suelo en llamas
     for hab in c.habilidades:
         if hasattr(hab, "actualizar_explosiones"):
