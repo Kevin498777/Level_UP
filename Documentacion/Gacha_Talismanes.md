@@ -60,6 +60,12 @@ Cuando sale una herramienta, primero se sortea la **rareza** (60 / 30 / 9 / 1, c
 | Sin potenciadas | 5 % | 24.6 % | 50.4 % | 5 % | 15 % |
 | Con todas las potenciadas | 5 % | 5 % | 70 % | 5 % | 15 % |
 
+### 1.3.1 Dominios: Gacha azul (desde el nivel 50)
+
+- Categoría **Dominio**: **0.5 %** por tirada y **garantizado en la 300**, solo mientras no tengas uno.
+- Salen los de las potenciadas que tienes (Desmantelar: Templo del mal; Afortunado: JackPot; Fuerza Colosal: El Único). **Vacío infinito** no pide nada, pero es 10 veces más raro: si solo puede salir él, es un 0.05 % y no hay garantía.
+- Antes de volver a tirar hay que **aceptarlo** (va en [5]) o **rechazarlo** (el contador vuelve a 0). Detalle en `Futuro/03_Dominios.md`.
+
 ### 1.4 Economía
 
 El Anillo roto se vende por **10**, siempre **menos** que la tirada: con todo conseguido, cada tirada del Gacha mejorado cuesta 20 y da un anillo roto (pierdes 10 al venderlo), así que no puede dar monedas infinitas. Hasta el 01/12/2026 los premios repetidos devolvían 10 monedas y "Nada" no daba nada (la simulación de abajo es de entonces).

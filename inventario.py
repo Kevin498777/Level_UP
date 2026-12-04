@@ -152,6 +152,11 @@ def manejar_clic_inventario(clave, jugador, estado, tiempo):
             estado["tiradas"] = estado.get("tiradas", 0) + 1
             estado.setdefault("historial", []).insert(0, res)
             del estado["historial"][HISTORIAL_GACHA:]
+    elif accion == "dominio":
+        import gacha as G
+        nombre = jugador.dominio_ofrecido
+        G.responder_dominio(jugador, arg == "si")
+        estado["mensaje"] = (f"{nombre}: va en [5]" if arg == "si" else f"{nombre} rechazado", tiempo, False)
     elif accion == "equipar":
         ok, motivo = jugador.talismanes.equipar(arg)
         if ok:
@@ -703,10 +708,13 @@ def _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, a
     ancho_der = x0 + ancho - xh
     _texto(pantalla, f_sub, "Habilidades", COLOR_TEXTO, (xh, y))
     equipadas = " · ".join(f"[{i + 2}] {h.nombre_mostrado if h else '—'}" for i, h in enumerate(jugador.huecos_habilidades))
+    if jugador.dominio is not None:
+        equipadas += f" · [5] {jugador.dominio.nombre}"
     _texto(pantalla, f_mini, equipadas, (255, 220, 80), (xh + 104, y + 4))
     yk = y + 26
-    nombres = list(HABILIDADES_DISPONIBLES)
-    columnas = 3
+    nombres = list(HABILIDADES_DISPONIBLES) + (
+        [h.nombre for h in jugador.dominio.habilidades_propias] if jugador.dominio is not None else [])
+    columnas = 3 if len(nombres) <= 18 else 4           # 6 filas como mucho: en mas no cabe el texto
     filas = (len(nombres) + columnas - 1) // columnas
     ancho_c = (ancho_der - (columnas - 1) * 8) // columnas
     alto_c = min(76, (y_fin - yk - (filas - 1) * 6) // filas)
@@ -761,8 +769,8 @@ def _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, a
 
 
 def _pct(p):
-    """0.4556 -> '45.6%', 0.05 -> '5%'."""
-    txt = f"{p * 100:.1f}".rstrip("0").rstrip(".")
+    """0.4556 -> '45.6%', 0.05 -> '5%', 0.0005 -> '0.05%'."""
+    txt = f"{p * 100:.{2 if p < 0.001 else 1}f}".rstrip("0").rstrip(".")
     return txt + "%"
 
 
@@ -810,6 +818,11 @@ def _filas_probabilidades(jugador):
             detalle = f"te faltan {n}" if n else f"todas: {dev}"
             desc = (f"Desde el nivel {G.NIVEL_POTENCIADAS}: potencia una habilidad de tu colección "
                     "(su efecto llega en la siguiente fase).")
+        elif cat == G.DOMINIO:
+            detalle = (f"seguro en {max(1, G.GARANTIA_DOMINIO - jugador.tiradas_sin_dominio)}"
+                       if G.garantia_dominio_activa(jugador) else "muy raro")
+            desc = ("Expansión de dominio: va en [5] y solo puedes tener una. Pueden salir: "
+                    + ", ".join(G.dominios_disponibles(jugador)) + ". La puedes rechazar y seguir tirando.")
         else:
             detalle = f"fija · tienes {jugador.talismanes.anillos_rotos}"
             desc = f"Un anillo roto, sin efecto: el vendedor te lo compra por {TL.PRECIO_ANILLO_ROTO} monedas."
@@ -842,7 +855,7 @@ def _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, an
 
     r_tirar = pygame.Rect(r_mon.right + 14, y, ancho - 200 - 14 - 170 - 14, alto1)
     costo = G.costo_tirada(jugador)
-    puede = jugador.monedas >= costo and not girando
+    puede = jugador.monedas >= costo and not girando and not jugador.dominio_ofrecido
     hover = r_tirar.collidepoint(raton)
     if puede:
         pulso = 0.5 + 0.5 * math.sin(tiempo * 4)
@@ -854,6 +867,8 @@ def _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, an
     pygame.draw.rect(pantalla, borde, r_tirar, width=2, border_radius=10)
     if girando:
         texto_boton = "Girando..."
+    elif jugador.dominio_ofrecido:
+        texto_boton = "Decide si quieres el dominio"
     elif jugador.monedas < costo:
         texto_boton = f"Te faltan {costo - jugador.monedas} monedas"
     else:
@@ -911,24 +926,34 @@ def _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, an
 
     # Gacha mejorado (nivel 20): marco dorado con brillo + insignia, para que el cambio se note
     if G.gacha_mejorado(jugador):
-        oro = (255, 215, 0)
+        azul = G.gacha_azul(jugador)
+        oro = G.COLOR_DOMINIO if azul else (255, 215, 0)
         pulso = 0.5 + 0.5 * math.sin(tiempo * 4)
         glow = pygame.Surface((r_rul.width + 12, r_rul.height + 12), pygame.SRCALPHA)
         pygame.draw.rect(glow, (*oro, int(50 + 60 * pulso)), glow.get_rect(), width=4, border_radius=13)
         pantalla.blit(glow, (r_rul.x - 6, r_rul.y - 6))
         pygame.draw.rect(pantalla, oro, r_rul, width=2, border_radius=10)
-        ins = f_mini.render("GACHA MEJORADO", True, (30, 24, 8))
+        ins = f_mini.render("GACHA AZUL" if azul else "GACHA MEJORADO", True, (30, 24, 8))
         pastilla = pygame.Rect(0, 0, ins.get_width() + 24, ins.get_height() + 8)
         pastilla.center = (r_rul.centerx, r_rul.y)
         pygame.draw.rect(pantalla, oro, pastilla, border_radius=10)
-        pygame.draw.rect(pantalla, (120, 90, 10), pastilla, width=1, border_radius=10)
+        pygame.draw.rect(pantalla, (20, 50, 110) if azul else (120, 90, 10), pastilla, width=1, border_radius=10)
         pantalla.blit(ins, ins.get_rect(center=pastilla.center))
 
     # ---- Fila 3: premio
     y3 = y2 + alto2 + 10
     alto3 = 58
     r_pre = pygame.Rect(x0, y3, ancho, alto3)
-    if ruleta is None:
+    if jugador.dominio_ofrecido and not girando:
+        nombre = jugador.dominio_ofrecido
+        pygame.draw.rect(pantalla, (16, 28, 58), r_pre, border_radius=10)
+        pygame.draw.rect(pantalla, G.COLOR_DOMINIO, r_pre, width=3, border_radius=10)
+        _texto(pantalla, f_sub, f"¡EXPANSIÓN DE DOMINIO!  {nombre}", G.COLOR_DOMINIO, (r_pre.x + 16, r_pre.y + 8))
+        _texto(pantalla, f_mini, G.DOMINIOS[nombre].DESCRIPCION, COLOR_TEXTO, (r_pre.x + 16, r_pre.y + 33))
+        for k, (clave, texto, color) in enumerate((("si", "Aceptar", (110, 230, 140)), ("no", "Rechazar", (240, 120, 110)))):
+            rb = pygame.Rect(r_pre.right - 100, r_pre.y + 6 + k * 24, 90, 21)
+            _boton_texto(pantalla, f_mini, rb, texto, True, botones, f"__inv__dominio__{clave}", color=color)
+    elif ruleta is None:
         pygame.draw.rect(pantalla, (22, 25, 33), r_pre, border_radius=10)
         _texto(pantalla, f_txt, "Pulsa TIRAR para girar la ruleta.", COLOR_TEXTO_SUAVE, r_pre.center, centro=True)
     elif girando:
@@ -958,10 +983,10 @@ def _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, an
     _tarjeta(pantalla, r_prob, False)
     _texto(pantalla, f_mini, "PROBABILIDADES", COLOR_TEXTO_SUAVE, (r_prob.x + 12, r_prob.y + 8))
     filas = _filas_probabilidades(jugador)
-    paso = max(18, (alto4 - 30) // len(filas))
+    paso = max(16, (alto4 - 30) // len(filas))
     color_cat = {G.HERRAMIENTA: G.COLOR_HERRAMIENTA, G.HABILIDAD: G.COLOR_HABILIDAD, G.ANILLO: TL.COLOR_RAREZA[TL.EPICO],
                  G.TOTEM: TL.COLOR_TOTEM, G.CAMPAMENTO: TL.COLOR_CAMPAMENTO, G.POTENCIADA: G.COLOR_POTENCIADA,
-                 G.NADA: TL.COLOR_ROTO}
+                 G.DOMINIO: G.COLOR_DOMINIO, G.NADA: TL.COLOR_ROTO}
     for k, (cat, titulo, detalle, desc) in enumerate(filas):
         fy = r_prob.y + 28 + k * paso
         r_fila = pygame.Rect(r_prob.x + 4, fy - 2, r_prob.width - 8, paso)

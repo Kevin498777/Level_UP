@@ -34,6 +34,7 @@ from tumba import CraterOscuro, Tumba, guardar_estado, restaurar_estado
 from inventario import dibujar_inventario, rect_inventario, nuevo_estado_inventario, manejar_clic_inventario
 import talismanes as TL
 import gacha as GACHA
+import dominio as DO
 import ciclo_dia as CD
 
 # -----------------------------
@@ -829,7 +830,7 @@ DURACION_AVISO_TOTEM = 3.5         # s que se ve "El Tótem de vida te salvó"
 COLOR_TOTEM_AVISO = (120, 240, 150)
 # Teclas para probar: solo le funcionan al personaje de pruebas (shadow498)
 TECLAS_PRUEBA = (pygame.K_h, pygame.K_j, pygame.K_k, pygame.K_l, pygame.K_n, pygame.K_p, pygame.K_t, pygame.K_y,
-                 pygame.K_0, pygame.K_f, pygame.K_u)
+                 pygame.K_0, pygame.K_f, pygame.K_u, pygame.K_o)
 CORRUPCION_PRUEBA = 25.0           # [U] (prueba): corrupcion que gana Darkness
 LARGO_NOMBRE_ARMA = 20             # desde aqui el nombre del arma va en letra pequeña en el panel
 COLOR_CORRUPCION = (225, 60, 95)
@@ -1158,6 +1159,7 @@ def combatiente_golpes(c, dt, enemigos):
 def combatiente_habilidades(c, ctx, dt, enemigos):
     """Proyectiles, regeneracion, habilidades (equipadas y guardadas), sombras de los anillos,
     cuchillas, explosiones y combustible del combatiente."""
+    c.actualizar_bonos_dominio()
     # Proyectiles (Disparo Veloz, Carga de Fuego, Disparo Venenoso, flechas): chocan con las rocas
     c.actualizar_proyectiles(dt, ctx.limites_mundo, ctx.rocas)
     # Los proyectiles desaparecen al salir del mapa
@@ -1223,6 +1225,11 @@ def combatiente_habilidades(c, ctx, dt, enemigos):
                 ctx.cambios_fondo.append(pygame.Rect(round(centro_ev.x - radio_ev), round(centro_ev.y - radio_ev),
                                                      round(radio_ev * 2) + 1, round(radio_ev * 2) + 1))
 
+    # Dominio y esferas del infinito
+    for hab in c.habilidades:
+        if hasattr(hab, "actualizar_mundo"):
+            hab.actualizar_mundo(dt, c, ctx, enemigos)
+
     # Combustible de Desmantelar: suelto, pegado a enemigos, explosiones y suelo en llamas
     c.combustible.actualizar(dt, c, enemigos, ctx.charcos)
 
@@ -1260,9 +1267,9 @@ def combatiente_estado(c, ctx, dt, enemigos, enemigos_sin_tumba):
 
     # Terreno: ¿pisa agua? ¿zona profunda de un lago grande? (10 de daño por segundo; ninguno
     # con el anillo de velocidad acuática)
-    c.en_agua = any(ch.contiene(c.posicion) for ch in ctx.charcos)
-    c.en_agua_profunda = any(ch.en_zona_peligro(c.posicion) for ch in ctx.charcos)
-    if c.en_agua_profunda and c.bono_agua <= 0:
+    c.en_agua = not c.en_vacio and any(ch.contiene(c.posicion) for ch in ctx.charcos)
+    c.en_agua_profunda = not c.en_vacio and any(ch.en_zona_peligro(c.posicion) for ch in ctx.charcos)
+    if c.en_agua_profunda and c.bono_agua <= 0 and not c.aislado:
         c.tiempo_dano_lago += dt
         while c.tiempo_dano_lago >= 1.0:
             c.tiempo_dano_lago -= 1.0
@@ -1281,7 +1288,7 @@ def combatiente_estado(c, ctx, dt, enemigos, enemigos_sin_tumba):
     zona = pygame.Rect(0, 0, ZONA_OBSTACULOS_MOVER * 2, ZONA_OBSTACULOS_MOVER * 2)
     zona.center = (round(c.posicion.x), round(c.posicion.y))
     rocas_cerca = ctx.obstaculos.rocas_en(zona)
-    if c.inspector:                             # ShadowGOD: lo atraviesa todo
+    if c.inspector or c.en_vacio:               # ShadowGOD y Vacio infinito: lo atraviesan todo
         c.mover(ctx.limites_mundo, LIMITE, [], [])
     elif c.cuerpo_de_niebla:
         c.mover(ctx.limites_mundo, LIMITE,
@@ -1359,6 +1366,7 @@ def dibujo_del_fondo(casa, charcos, vegetacion, obstaculos):
             roca.dibujar(superficie, desplazamiento_fondo)
         vegetacion.dibujar_cobertura(superficie, vista_fondo, desplazamiento_fondo)
         vegetacion.dibujar_arboles_base(superficie, vista_fondo, desplazamiento_fondo)
+        DO.dibujar_quemados(superficie, vista_fondo, desplazamiento_fondo, vegetacion.quemados)
     return dibujar_fondo
 
 
@@ -2221,6 +2229,8 @@ def iniciar_mundo(config):
                 cr.vivo = False
                 objetivos_viejos.append(cr)
         jugador.sombras_anillo.matar_todas()      # vuelven tras su tiempo de reaparición
+        if jugador.dominio is not None:
+            jugador.dominio.interrumpir(jugador)
         fauna.olvidar_objetivos(objetivos_viejos)
         jugador.posicion = pygame.Vector2(CENTRO_MUNDO)
         jugador.destino = pygame.Vector2(CENTRO_MUNDO)
@@ -2293,8 +2303,9 @@ def iniciar_mundo(config):
     def limpiar_cooldowns():
         """[0] (shadow498): pone a 0 el cooldown de todas las habilidades que esten en recarga,
         dejandolas listas al instante. Es de un solo uso por pulsacion: al reutilizar la
-        habilidad vuelve su cooldown normal."""
-        n = 0
+        habilidad vuelve su cooldown normal. Tambien quita los bloqueos (castigo del dominio)."""
+        n = len(jugador.bloqueos)
+        jugador.bloqueos = {}
         for hab in jugador.coleccion_habilidades:
             if getattr(hab, "estado", None) == "COOLDOWN":
                 hab.tiempo_restante_cooldown = 0.0
@@ -2305,6 +2316,17 @@ def iniciar_mundo(config):
         else:
             texto, color = "Ninguna habilidad en recarga", (200, 200, 210)
         textos_flotantes.append([texto, color, jugador.posicion - pygame.Vector2(0, 48), 0.0])
+
+    def dominio_prueba():
+        """[O] (prueba): el siguiente dominio, al nivel maximo."""
+        nombres = list(DO.DOMINIOS)
+        actual = jugador.dominio.nombre if jugador.dominio is not None else nombres[-1]
+        dominio = DO.DOMINIOS[nombres[(nombres.index(actual) + 1) % len(nombres)]]()
+        for hab in [dominio] + dominio.habilidades_propias:
+            while hab.subir_nivel():
+                pass
+        jugador.recibir_dominio(dominio)
+        textos_flotantes.append([f"Dominio: {dominio.nombre}", GACHA.COLOR_DOMINIO, jugador.posicion - pygame.Vector2(0, 48), 0.0])
 
     def regenerar_stats():
         """[F] (shadow498): rellena vida, energia, escudo y escudo magico a su maximo
@@ -2397,6 +2419,7 @@ def iniciar_mundo(config):
         if not muerto:
             ciclo.actualizar(dt)
         fauna.noche = jugador.es_noche = ciclo.es_noche
+        jugador.hora_dia = ciclo.tiempo
         # Anillo de brujula: el jugador sabe donde esta su tumba (None si no hay)
         jugador.posicion_tumba = pygame.Vector2(tumba.posicion) if tumba is not None and tumba.vivo else None
 
@@ -2499,9 +2522,16 @@ def iniciar_mundo(config):
                     texto_g, color_g = usar_campamento()
                     textos_flotantes.append([texto_g, color_g, jugador.posicion - pygame.Vector2(0, 48), 0.0])
 
-                # [N] (prueba) Pasar al principio del día o de la noche
+                # [N] (prueba) Pasar al principio del día o de la noche (con El Único, antes al mediodía)
                 elif evento.key == pygame.K_n:
-                    ciclo.saltar_fase()
+                    if isinstance(jugador.dominio, DO.ElUnico) and ciclo.tiempo < DO.ElUnico.INICIO_MEDIODIA:
+                        ciclo.tiempo = DO.ElUnico.INICIO_MEDIODIA
+                    else:
+                        ciclo.saltar_fase()
+
+                # [O] (prueba) Siguiente expansión de dominio
+                elif evento.key == pygame.K_o:
+                    dominio_prueba()
 
                 # [L] (debug) Subir de nivel: otorga PUNTOS_MEJORA_POR_NIVEL puntos de mejora
                 elif evento.key == pygame.K_l:
@@ -2545,7 +2575,7 @@ def iniciar_mundo(config):
                     if jugador.herramienta:
                         jugador.herramienta.desgastar()
 
-                # Teclas dinámicas [2], [3] y [4] para Habilidades
+                # Teclas dinámicas [2], [3] y [4] para Habilidades y [5] para el dominio
                 else:
                     # Cargables: empiezan a cargar; invocacion activa: modo combate; si no, se activa
                     for hab in jugador.habilidades:
@@ -2956,8 +2986,9 @@ def iniciar_mundo(config):
                 dibujar_parpadeos(pantalla, vivos_parpadeo, desplazamiento)
 
             # Arbustos por encima de los personajes (el que te oculta se ve semitransparente)
-            vegetacion.dibujar(pantalla, vista, desplazamiento, jugador)
-            if animaciones_activas():
+            if not jugador.en_vacio:
+                vegetacion.dibujar(pantalla, vista, desplazamiento, jugador)
+            if animaciones_activas() and not jugador.en_vacio:
                 fauna.dibujar_mariposas(pantalla, vista, desplazamiento)
             # Copas de los arboles encima de todo, arbustos incluidos (profundidad). Se vuelven
             # semitransparentes si hay una entidad debajo: jugador, maniqui, invocaciones o fauna.
@@ -2968,12 +2999,13 @@ def iniciar_mundo(config):
                 for hab in c.fuentes_criaturas():
                     entidades.extend(getattr(hab, "criaturas", ()))
             entidades.extend(fauna.cuerpos_solidos(vista))
-            vegetacion.dibujar_arboles_copas(pantalla, vista, desplazamiento, entidades,
-                                             ctx.obstaculos.arboles_en(vista))
-            # Techo de la casa (casi transparente con el jugador dentro)
-            casa.dibujar_techo(pantalla, vista, desplazamiento, casa.contiene(jugador.posicion))
+            if not jugador.en_vacio:
+                vegetacion.dibujar_arboles_copas(pantalla, vista, desplazamiento, entidades,
+                                                 ctx.obstaculos.arboles_en(vista))
+                # Techo de la casa (casi transparente con el jugador dentro)
+                casa.dibujar_techo(pantalla, vista, desplazamiento, casa.contiene(jugador.posicion))
             # Pajaros (ambiental): se omiten con las animaciones pausadas (rendimiento)
-            if animaciones_activas():
+            if animaciones_activas() and not jugador.en_vacio:
                 fauna.dibujar_pajaros(pantalla, vista, desplazamiento)
 
             # Noche: el mapa se oscurece un poco (el anillo caballero de la noche lo evita; ShadowGOD,
@@ -2982,7 +3014,7 @@ def iniciar_mundo(config):
                 CD.dibujar_noche(pantalla, area_mundo_pantalla, ciclo.oscuridad(), capa_noche)
             # Dentro de un arbusto o invisible (Paso 0): el mapa se oscurece una sola vez (aunque
             # se den ambos) y en el arbusto solo tú ves sus orbes
-            if (jugador.oculto or jugador.invisible or fauna.jugador_en_cueva(jugador)) and not jugador.inspector:
+            if (jugador.oculto or jugador.invisible or fauna.jugador_en_cueva(jugador)) and not (jugador.inspector or jugador.en_vacio):
                 pantalla.blit(capa_oscura, (mundo_x, mundo_y))
                 vegetacion.dibujar_interior(pantalla, desplazamiento, jugador)
             fauna.dibujar_orbes_cueva(pantalla, vista, desplazamiento)

@@ -103,7 +103,8 @@ M Mapas nuevos: carril aparte (empieza cuando llegue cada maqueta en pixel art)
 - Solo suben de nivel repitiendo en el Gacha (máx. 3).
 - **Depende de:** D (furia, Orbe), F (IA de demonio para el demonio corrupto), Tumba (ya existe).
 
-### Fase H — Nivel 50, hueco [5] y Dominios — **SIGUIENTE**
+### Fase H — Nivel 50, hueco [5] y Dominios — **HECHA (04/12/2026)**
+- Hechos los cuatro dominios, el Gacha azul y el kit del Infinito. **Falta** el Anillo Sol y Luna (duda 54), que se dejó fuera.
 - Subir `NIVEL_MAXIMO` 40 → 50 (`dominio.py` dice "Proyecto futuro nv 50") y crear el **4.º hueco de habilidad [5]**
   (todos los dominios bloquean [2][3][4][5] durante 199 s al terminar).
 - Mecánica común de dominio: misma tecla activa/desactiva, área, con o sin barrera, castigo de 199 s.

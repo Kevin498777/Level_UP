@@ -16,6 +16,10 @@ Probabilidades (regla proporcional, ver probabilidades()):
 - Dentro de "Herramienta" se sortea primero la rareza (como los anillos) entre las armas que te
   faltan, pero la legendaria se queda siempre en su 1 %: si solo quedan legendarias, el resto da
   un Anillo roto.
+- Dominio (Gacha azul, desde NIVEL_DOMINIOS): PROB_DOMINIO por tirada mientras no tengas uno, y seguro
+  en la tirada GARANTIA_DOMINIO. Se puede rechazar (responder_dominio). Salen los de las potenciadas
+  que tienes; Vacio infinito no pide nada, pero es 10 veces mas raro: si solo puede salir el, la
+  probabilidad baja 10 veces y no hay garantia.
 - Garantia: la tirada GARANTIA_LEGENDARIO (90) sin legendario da el anillo legendario. Si sale
   antes (por suerte, en el Gacha o en el orbe del oso), la cuenta vuelve a 0.
 """
@@ -23,6 +27,7 @@ import math
 import random
 import pygame
 import talismanes as TL
+from dominio import DOMINIOS
 from herramientas import HERRAMIENTAS_DISPONIBLES
 
 COSTO_TIRADA = 15                        # Gacha normal
@@ -31,20 +36,25 @@ COSTO_TIRADA_MEJORADO = 20               # Gacha mejorado (desde NIVEL_POTENCIAD
 HERRAMIENTA, HABILIDAD, ANILLO, TOTEM, POTENCIADA, NADA = ("herramienta", "habilidad", "anillo", "totem",
                                                            "potenciada", "nada")
 CAMPAMENTO = "campamento"
+DOMINIO = "dominio"
 ROTO = "roto"                            # id del premio de "Nada" y de las categorias agotadas
 # Peso de cada categoria cuando todavia tiene premios (se reparten lo que no es "Nada" ni agotado)
 PESOS_BASE = {HERRAMIENTA: 22, HABILIDAD: 13, ANILLO: 41, TOTEM: 9, CAMPAMENTO: 6, POTENCIADA: 20}
 PROB_NADA = 0.15                 # fija
 PROB_AGOTADA = 0.05              # fija para cada categoria que ya no puede darte nada nuevo
 NIVEL_POTENCIADAS = 20           # nivel del personaje que desbloquea las habilidades potenciadas
+NIVEL_DOMINIOS = 50              # Gacha azul
+PROB_DOMINIO = 0.005
+GARANTIA_DOMINIO = 300
 GARANTIA_LEGENDARIO = 90         # tirada en la que el legendario sale seguro (si aun puede subir)
 NOMBRE_CATEGORIA = {HERRAMIENTA: "Herramienta", HABILIDAD: "Habilidad", ANILLO: "Anillo",
                     TOTEM: "Tótem de vida", CAMPAMENTO: "Campamento rápido", POTENCIADA: "Potenciada",
-                    NADA: "Anillo roto"}
+                    DOMINIO: "Dominio", NADA: "Anillo roto"}
 
 COLOR_HERRAMIENTA = (255, 200, 120)
 COLOR_HABILIDAD = (130, 190, 255)
 COLOR_POTENCIADA = (255, 120, 220)
+COLOR_DOMINIO = (70, 150, 255)
 COLOR_NADA = (120, 126, 140)
 
 
@@ -75,6 +85,35 @@ def armas_disponibles(jugador):
     """Las armas que te faltan y las legendarias que tienes y pueden subir de nivel o repararse."""
     tuyas = ((n, jugador.buscar_herramienta(n)) for n, c in HERRAMIENTAS_DISPONIBLES.items() if c.rareza == TL.LEGENDARIO)
     return jugador.herramientas_faltantes() + [n for n, h in tuyas if h and (h.roto or h.nivel < h.nivel_max)]
+
+
+def gacha_azul(jugador):
+    return jugador.nivel >= NIVEL_DOMINIOS
+
+
+def dominios_disponibles(jugador):
+    """Dominios que pueden tocarle (ninguno si ya tiene uno)."""
+    if not gacha_azul(jugador) or jugador.dominio is not None:
+        return []
+    return [n for n, c in DOMINIOS.items() if c.REQUISITO is None or c.REQUISITO in jugador.habilidades_potenciadas]
+
+
+def garantia_dominio_activa(jugador):
+    return any(DOMINIOS[n].REQUISITO is not None for n in dominios_disponibles(jugador))
+
+
+def probabilidad_dominio(jugador):
+    if garantia_dominio_activa(jugador):
+        return PROB_DOMINIO
+    raros = [DOMINIOS[n].PESO for n in dominios_disponibles(jugador)]
+    return PROB_DOMINIO * sum(raros) / max(c.PESO for c in DOMINIOS.values())
+
+
+def responder_dominio(jugador, acepta):
+    """Se queda el dominio que le ofrecio el Gacha o lo rechaza y puede seguir tirando."""
+    nombre, jugador.dominio_ofrecido = jugador.dominio_ofrecido, None
+    if acepta:
+        jugador.recibir_dominio(DOMINIOS[nombre]())
 
 
 def categorias_activas(jugador):
@@ -111,7 +150,8 @@ def probabilidades(jugador):
     cats = categorias_activas(jugador)
     agotadas = [c for c in cats if categoria_agotada(jugador, c)]
     libres = [c for c in cats if c not in agotadas]
-    resto = 1.0 - PROB_NADA - PROB_AGOTADA * len(agotadas)
+    dominio = probabilidad_dominio(jugador)
+    resto = 1.0 - PROB_NADA - PROB_AGOTADA * len(agotadas) - dominio
     prob = {}
     if libres:
         total = sum(PESOS_BASE[c] for c in libres)
@@ -119,7 +159,9 @@ def probabilidades(jugador):
             prob[c] = PROB_AGOTADA if c in agotadas else resto * PESOS_BASE[c] / total
     else:                                  # todo conseguido: lo que no es "Nada" se reparte igual
         for c in cats:
-            prob[c] = (1.0 - PROB_NADA) / len(cats)
+            prob[c] = (1.0 - PROB_NADA - dominio) / len(cats)
+    if dominio:
+        prob[DOMINIO] = dominio
     prob[NADA] = PROB_NADA
     return prob
 
@@ -193,6 +235,14 @@ def _dar_anillo(jugador, rng, res, rareza=None):
     jugador.recalcular_talismanes()               # por si ese anillo estaba equipado
 
 
+def _ofrecer_dominio(jugador, rng, res):
+    nombres = dominios_disponibles(jugador)
+    nombre = rng.choices(nombres, weights=[DOMINIOS[n].PESO for n in nombres])[0]
+    jugador.dominio_ofrecido = nombre
+    jugador.tiradas_sin_dominio = 0
+    res.update(categoria=DOMINIO, id=nombre, color=COLOR_DOMINIO, texto=f"Expansión de dominio: {nombre}")
+
+
 def _dar_roto(jugador, res, texto=None):
     """Anillo roto: el premio de "Nada" y de lo que ya tienes al maximo (sustituye a la devolucion)."""
     jugador.talismanes.agregar_roto()
@@ -222,9 +272,15 @@ def tirar(jugador, rng=random):
     """Hace una tirada. Devuelve None si no hay monedas suficientes; si no, el premio:
     {categoria, id, texto, color, rareza, agotada, garantia} (ya aplicado al jugador)."""
     costo = costo_tirada(jugador)
-    if jugador.monedas < costo:
+    if jugador.monedas < costo or jugador.dominio_ofrecido:     # antes decide si lo quieres
         return None
     jugador.monedas -= costo
+    if garantia_dominio_activa(jugador):
+        jugador.tiradas_sin_dominio += 1
+        if jugador.tiradas_sin_dominio >= GARANTIA_DOMINIO:
+            res = _nuevo_resultado(DOMINIO)
+            _ofrecer_dominio(jugador, rng, res)
+            return res
     jugador.tiradas_sin_legendario += 1
     if jugador.tiradas_sin_legendario >= GARANTIA_LEGENDARIO and legendario_disponible(jugador):
         res = _nuevo_resultado(ANILLO)
@@ -237,6 +293,8 @@ def tirar(jugador, rng=random):
     res = _nuevo_resultado(categoria)
     if categoria == NADA:
         _dar_roto(jugador, res)
+    elif categoria == DOMINIO:
+        _ofrecer_dominio(jugador, rng, res)
     elif categoria_agotada(jugador, categoria):
         textos = {HERRAMIENTA: "Todas las herramientas conseguidas",
                   HABILIDAD: "Ya tienes todas las habilidades",
@@ -338,6 +396,10 @@ def dibujar_icono(pantalla, casilla, centro, radio, tiempo=0.0):
         TL.dibujar_totem(pantalla, centro, radio)
     elif cat == CAMPAMENTO:
         TL.dibujar_campamento(pantalla, centro, radio)
+    elif cat == DOMINIO:
+        pygame.draw.circle(pantalla, (14, 30, 80), centro, radio)
+        pygame.draw.circle(pantalla, COLOR_DOMINIO, centro, radio, 3)
+        pygame.draw.circle(pantalla, (200, 230, 255), centro, int(radio * (0.35 + 0.1 * math.sin(tiempo * 5))))
     elif casilla.get("id") == ROTO:
         TL.dibujar_anillo_roto(pantalla, centro, radio)
     elif cat == HERRAMIENTA:

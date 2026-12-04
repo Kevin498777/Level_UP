@@ -1125,7 +1125,7 @@ class SistemaFauna:
     def dibujar_entradas_cueva(self, pantalla, vista, desplazamiento):
         zona = vista.inflate(MARGEN_CULL * 2, MARGEN_CULL * 2)
         for oso in self.osos:
-            if zona.collidepoint(oso.cueva.x, oso.cueva.y):
+            if not oso.sin_cueva and zona.collidepoint(oso.cueva.x, oso.cueva.y):
                 oso.dibujar_entrada(pantalla, desplazamiento)
 
     def dibujar_orbes_cueva(self, pantalla, vista, desplazamiento):
@@ -1158,7 +1158,7 @@ class SistemaFauna:
 
     def jugador_en_cueva(self, jugador):
         for oso in self.osos:
-            if (not oso.vivo) and (jugador.posicion - oso.entrada).length() <= ENTRADA_RADIO:
+            if not oso.vivo and not oso.sin_cueva and (jugador.posicion - oso.entrada).length() <= ENTRADA_RADIO:
                 return True
         return False
 
@@ -2508,6 +2508,7 @@ class Oso(AnimalCombatible):
     VEL, VEL_PERSEC = OSO_VEL, OSO_VEL_PERSEC
     RUGIDO_DANO, RUGIDO_RALENT = OSO_RUGIDO_DANO, OSO_RUGIDO_RALENT
     REGEN_COMBATE = 0.0              # vida por segundo mientras pelea
+    sin_cueva = False                # un dominio destruyo su cueva (no vuelve a aparecer)
     COLORES = OSO_COLOR
 
     def __init__(self, roca):

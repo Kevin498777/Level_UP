@@ -479,6 +479,7 @@ class SistemaVegetacion:
         # Fase 3: 'version' sube cada vez que aparece o desaparece un obstaculo (la rejilla de
         # obstaculos se rehace) y 'cambios' guarda sus cajas (el fondo redibuja esos trozos)
         self.version = 0
+        self.quemados = []              # (centro, radio) de los huecos que deja el Templo del mal
         self.cambios = []
         # Rejilla de espacio ocupado: la consultan la generacion y la reaparicion de frutales
         self.rejilla = RejillaEspacial(CELDA_REJILLA)
@@ -795,7 +796,7 @@ class SistemaVegetacion:
         arbusto = jugador.arbusto_actual
 
         # Hierba venenosa: 1 de daño cada 2 segundos
-        if arbusto and arbusto.tipo == TIPO_VENENOSO:
+        if arbusto and arbusto.tipo == TIPO_VENENOSO and not getattr(jugador, "aislado", False):
             jugador.tiempo_veneno += dt
             while jugador.tiempo_veneno >= INTERVALO_VENENO:
                 jugador.tiempo_veneno -= INTERVALO_VENENO

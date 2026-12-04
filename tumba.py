@@ -24,7 +24,7 @@ CAMPOS_TRANSITORIOS = (
     "objetivo_apuntado", "mensaje_apuntado", "tiempo_mensaje_apuntado", "efectos_extra",
     "arbusto_actual", "oculto", "en_agua", "en_agua_profunda", "tiempo_dano_lago",
     "ultimo_agresor", "t_agresor", "visibilidad", "mantiene_ataque", "niebla_previa", "asesino",
-    "es_noche", "ondas_sobrecarga", "_escudo_magico_previo",
+    "es_noche", "hora_dia", "ondas_sobrecarga", "_escudo_magico_previo",
     "hereje",                    # titulo: el tiempo sigue corriendo, la tumba no lo devuelve
 )
 
@@ -44,6 +44,12 @@ def restaurar_estado(jugador, estado):
     jugador.__dict__.update(actuales)
     jugador.talismanes.conservar(permanentes)
     jugador.efectos_extra = []
+    for efecto in estado["efectos_extra"]:      # lo que daba suerte al morir se termina
+        efecto.estado = "COOLDOWN"
+        efecto.aplicar_efecto_cooldown(jugador)
+    if jugador.dominio is not None:
+        jugador.dominio.interrumpir(jugador)
+        jugador.actualizar_bonos_dominio()
     # Habilidades que estaban en marcha al morir: terminan y pasan a su recarga
     for h in jugador.coleccion_habilidades:
         if h.estado != "LISTA" or getattr(h, "canalizando", False) or getattr(h, "cargando", False):

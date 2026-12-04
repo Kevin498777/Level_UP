@@ -158,6 +158,13 @@ class Personaje:
         self.talismanes = ColeccionTalismanes()
         self._bono_vida_arma = 0.0       # vida y energía máximas que da el arma en la mano, ya sumadas
         self._bono_energia_arma = 0
+        self.dominio = None              # expansion de dominio (tecla [5]); solo se tiene una
+        self.dominio_ofrecido = None     # nombre del que salio en el Gacha y aun no decides si quieres
+        self.tiradas_sin_dominio = 0
+        self.hora_dia = 0.0              # s del ciclo de dia y noche (los pone el mundo cada fotograma)
+        self._bono_vida_dominio = 0.0    # vida y energia maximas y escudos que da el dominio, ya aplicados
+        self._bono_energia_dominio = 0
+        self._factor_escudos = 1.0
         self._bonos_talismanes = {}      # bonos aditivos ya sumados a las stats (para poder quitarlos)
         self.bono_velocidad = 0.0        # +% sobre la velocidad base (anillo de viento)
         self.bono_dano = 0.0             # +% al daño del arma (anillo de fuerza)
@@ -303,15 +310,15 @@ class Personaje:
     def escudo_max(self):
         """Máximo efectivo del escudo físico: la base de los puntos más el bonus del Escudo, más
         lo que da el anillo de defensa física (se suma aunque la base sea 0)."""
-        return round(self.escudo_max_base * (1.0 + self.bonus_escudos) + getattr(self, "bono_escudo", 0.0)
-                     + getattr(self, "bono_escudo_suerte", 0.0), 2)
+        return round((self.escudo_max_base * (1.0 + self.bonus_escudos) + getattr(self, "bono_escudo", 0.0)
+                      + getattr(self, "bono_escudo_suerte", 0.0)) * self._factor_escudos, 2)
 
     @property
     def escudo_magico_max(self):
         """Máximo efectivo del escudo mágico: la base de los puntos más el bonus del Escudo, más
         lo que da el anillo de defensa mágica."""
-        return round(self.escudo_magico_max_base * (1.0 + self.bonus_escudos) + getattr(self, "bono_escudo_magico", 0.0)
-                     + getattr(self, "bono_escudo_magico_suerte", 0.0), 2)
+        return round((self.escudo_magico_max_base * (1.0 + self.bonus_escudos) + getattr(self, "bono_escudo_magico", 0.0)
+                      + getattr(self, "bono_escudo_magico_suerte", 0.0)) * self._factor_escudos, 2)
 
     def recalcular_talismanes(self):
         """Aplica los efectos de los talismanes equipados. Los aditivos (vida, energía y
@@ -320,7 +327,7 @@ class Personaje:
         b = self.talismanes.bonos()
         if b.get("vida_factor"):
             # Anillo de sacrificio: -30/-50/-80 % de la vida máxima con todo lo demás ya sumado
-            sin_talismanes = self.vida_max - self._bonos_talismanes.get("vida_max", 0) - self._bono_vida_arma
+            sin_talismanes = self.vida_max - self._bonos_talismanes.get("vida_max", 0) - self._bono_vida_arma - self._bono_vida_dominio
             b["vida_max"] = round(b.get("vida_max", 0) - (sin_talismanes + b.get("vida_max", 0)) * b["vida_factor"], 2)
         for clave, attr in (("vida_max", "vida_max"), ("energia_max", "energia_max"), ("cadencia", "cadencia")):
             delta = b.get(clave, 0) - self._bonos_talismanes.get(clave, 0)
@@ -366,7 +373,7 @@ class Personaje:
         perderlas, la vida y la energía se recortan al máximo nuevo."""
         arma = self.herramienta
         en_mano = arma is not None and arma.activa
-        vida = round((self.vida_max - self._bono_vida_arma) * arma.bono_furia, 2) if en_mano else 0.0
+        vida = round((self.vida_max - self._bono_vida_arma - self._bono_vida_dominio) * arma.bono_furia, 2) if en_mano else 0.0
         energia = arma.bono_energia if en_mano else 0
         if energia != self._bono_energia_arma:
             self.energia_max += energia - self._bono_energia_arma
@@ -384,6 +391,56 @@ class Personaje:
             for efecto in viejos:
                 efecto.estado = "LISTA"
                 efecto.restaurar_efecto(self)
+
+    # ---------------------------------------------------------------- Dominio (Fase H)
+    def recibir_dominio(self, dominio):
+        """Pone el dominio en la tecla [5], con sus habilidades propias en la coleccion. Sustituye al
+        que tuviera (solo pasa con la tecla de prueba: el Gacha no da otro)."""
+        propias = self.dominio.habilidades_propias if self.dominio is not None else []
+        for h in propias:
+            if h in self.huecos_habilidades:
+                self._retirar_habilidad(h)
+                self.huecos_habilidades[self.huecos_habilidades.index(h)] = None
+            self.coleccion_habilidades.remove(h)
+        self.dominio = dominio
+        for h in dominio.habilidades_propias:
+            self.coleccion_habilidades.append(h)
+            if None in self.huecos_habilidades:
+                self.huecos_habilidades[self.huecos_habilidades.index(None)] = h
+        self._sincronizar_habilidades()
+
+    def factor_dominio(self, clave):
+        return self.dominio.factor(clave) if self.dominio is not None else 1.0
+
+    @property
+    def en_vacio(self):
+        """Dentro de un dominio con mundo propio: no hay obstaculos, agua ni quien te vea."""
+        return self.dominio is not None and self.dominio.mundo_propio and self.dominio.estado == "ACTIVA"
+
+    @property
+    def aislado(self):
+        """El terreno (lago profundo, hierba venenosa) no le hace dano."""
+        return self.en_vacio or any(getattr(h, "aisla_terreno", False) and h.estado == "ACTIVA" for h in self.habilidades)
+
+    def actualizar_bonos_dominio(self):
+        """Vida, energia y escudos maximos que da el dominio; lo actual cambia en la misma proporcion."""
+        if self.dominio is None:
+            return
+        vida = round((self.vida_max - self._bono_vida_arma - self._bono_vida_dominio) * (self.factor_dominio("vida") - 1.0), 2)
+        energia = round((self.energia_max - self._bono_energia_arma - self._bono_energia_dominio) * (self.factor_dominio("energia") - 1.0))
+        escudos = self.factor_dominio("escudos")
+        if vida != self._bono_vida_dominio:
+            nueva = round(self.vida_max + vida - self._bono_vida_dominio, 2)
+            self.vida = round(self.vida * nueva / self.vida_max, 2)
+            self.vida_max, self._bono_vida_dominio = nueva, vida
+        if energia != self._bono_energia_dominio:
+            nueva = self.energia_max + energia - self._bono_energia_dominio
+            self.energia = round(self.energia * nueva / max(1, self.energia_max))
+            self.energia_max, self._bono_energia_dominio = nueva, energia
+        if escudos != self._factor_escudos:
+            escala, self._factor_escudos = escudos / self._factor_escudos, escudos
+            for nombre in ("escudo", "escudo_magico", "escudo_magico_guardado"):
+                setattr(self, nombre, round(getattr(self, nombre) * escala, 2))
 
     def actualizar_talismanes(self, dt):
         """Anillo de regeneración vital: gasta 1 de durabilidad por segundo mientras la energía no
@@ -429,8 +486,9 @@ class Personaje:
 
     @property
     def cadencia_extra(self):
-        """Golpes/s que se suman a la cadencia solo en ciertas condiciones (furia final)."""
-        return self.furia[2] if self.furia_activa else 0.0
+        """Golpes/s que se suman a la cadencia solo en ciertas condiciones (furia final y dominio)."""
+        arma = self.herramienta.cadencia if self.herramienta else 0.0
+        return (self.furia[2] if self.furia_activa else 0.0) + (arma + self.cadencia) * (self.factor_dominio("cadencia") - 1.0)
 
     @property
     def escala_arma(self):
@@ -530,7 +588,7 @@ class Personaje:
         for i, h in enumerate(self.huecos_habilidades):
             if h is not None:
                 h.asignar_tecla(*TECLAS_HUECOS[i])
-        self.habilidades[:] = [h for h in self.huecos_habilidades if h is not None]
+        self.habilidades[:] = [h for h in self.huecos_habilidades + [self.dominio] if h is not None]
 
     def tiene_herramienta(self, nombre):
         return self.buscar_herramienta(nombre) is not None
@@ -549,9 +607,9 @@ class Personaje:
 
     @property
     def bono_dano_habilidades(self):
-        """+% al dano del arma que dan las habilidades activas (Golpes electricos, Caceria del Zorro)."""
+        """+% al dano del arma que dan las habilidades activas (Golpes electricos, Caceria del Zorro) y el dominio."""
         activas = [h for h in self.habilidades_en_efecto() if getattr(h, "bono_dano_arma", 0.0) > 0]
-        return sum(h.bono_dano_arma * factor_duplicado(h, activas) for h in activas)
+        return sum(h.bono_dano_arma * factor_duplicado(h, activas) for h in activas) + self.factor_dominio("dano") - 1.0
 
     def golpear_con_arma(self, enemigo, dano, tipo_dano, direccion=None):
         """Golpe del arma (hoja o flecha) a un enemigo. Con Fuerza Colosal activa, lo que absorbe
@@ -589,7 +647,7 @@ class Personaje:
     @property
     def cuerpo_de_niebla(self):
         """Espectro activo: atraviesa fauna, rocas (no cuevas) y troncos y no recibe empuje."""
-        return self._espectro() is not None
+        return self.en_vacio or self._espectro() is not None
 
     def romper_invisibilidad(self):
         """Un ataque (arma, flecha o habilidad de dano) cancela Paso 0, salvo con Espectro."""
@@ -676,7 +734,7 @@ class Personaje:
                 for c in getattr(h, lista):
                     c.vivo = False
                 setattr(h, lista, [])
-        for lista in ("telaranas", "cuchillas", "emisiones", "rafaga", "explosiones", "zonas_fuego", "vuelos"):
+        for lista in ("telaranas", "cuchillas", "emisiones", "rafaga", "explosiones", "zonas_fuego", "vuelos", "esferas"):
             if hasattr(h, lista):
                 setattr(h, lista, [])
         if getattr(h, "cargando", False):
@@ -848,7 +906,7 @@ class Personaje:
     def detectable(self):
         """Los enemigos no detectan al personaje oculto en un arbusto ni invisible (no lo miran
         ni inician ataques contra él), aunque lo que lo toque sí le hace daño."""
-        return not (self.oculto or self.invisible or self.inspector)
+        return not (self.oculto or self.invisible or self.inspector or self.en_vacio)
 
     def agregar_efecto(self, efecto):
         """Añade un efecto temporal ya activado; si hay otro con el mismo nombre, lo reemplaza."""
@@ -923,8 +981,8 @@ class Personaje:
     def estadisticas_base(self):
         """Estadisticas propias, sin lo que suman los anillos y el arma."""
         anillos = self._bonos_talismanes
-        return {"vida_max": round(self.vida_max - anillos.get("vida_max", 0) - self._bono_vida_arma, 2),
-                "energia_max": self.energia_max - anillos.get("energia_max", 0) - self._bono_energia_arma,
+        return {"vida_max": round(self.vida_max - anillos.get("vida_max", 0) - self._bono_vida_arma - self._bono_vida_dominio, 2),
+                "energia_max": self.energia_max - anillos.get("energia_max", 0) - self._bono_energia_arma - self._bono_energia_dominio,
                 "cadencia": round(self.cadencia - anillos.get("cadencia", 0), 2),
                 "escudo_max_base": self.escudo_max_base, "escudo_magico_max_base": self.escudo_magico_max_base,
                 "fuerza_base": self.fuerza_base, "velocidad_base": self.velocidad_base,
@@ -1140,6 +1198,7 @@ class Personaje:
             modificador += self.bono_noche
         if self.t_retirada > 0:
             modificador += RETIRADA_VELOCIDAD
+        modificador += self.factor_dominio("velocidad") - 1.0
 
         # Charco de agua: -50% (zona profunda de un lago grande: -80%). Concentración marina lo
         # cambia por -60% / -90%; velocidad acuática quita el -50% (y deja la profunda en -30%) y

@@ -1,7 +1,7 @@
-# LEVEL_UP — Expansiones de dominio (diseño futuro, Fase H)
+# LEVEL_UP — Expansiones de dominio (Fase H, hecha el 04/12/2026)
 
 > Copiado de `Notas_Futuras.md` y ordenado. Los valores no se han cambiado.
-> `dominio.py` está vacío con la nota "Proyecto futuro nv 50". En `Tablas_Tipos.xlsx` cada habilidad tiene la evolución
+> El código está en `dominio.py`. En `Tablas_Tipos.xlsx` cada habilidad tiene la evolución
 > **Normal → Única → Dominio** (0.01) y aparece **INFINITO** con 0.1 % (0.0001).
 
 ## Reglas comunes a todos los dominios
@@ -123,3 +123,20 @@ habilidades cuerpo a cuerpo, a distancia, en área ni el daño ambiental.
 - **Hueco [5]:** solo para el dominio. Azul, Rojo y Barrera infinita ocupan [2] [3] [4]; el Vacío Púrpura sale manteniendo a la vez Azul y Rojo al máximo.
 - **Templo del mal:** 200 de energía. **JackPot:** +9 % por cada uso de Afortunado; al entrar vuelve a 0 %; [5] lo apaga.
 - **El Único** se rediseña: siempre activo, sigue el ciclo del día (tabla en la duda 53). Sin tecla, coste ni castigo.
+
+## Cómo quedó programado (04/12/2026)
+
+Los números son los de las dudas 47-53. Lo que no estaba escrito se decidió así:
+
+- **Azul, Rojo y Barrera infinita** entran solas en [2] [3] [4] si hay hueco libre; si no, se equipan desde el inventario.
+  Se pueden usar dentro y fuera del dominio.
+- **Templo del mal:** las ondas no rompen el terreno; todo se destruye a la vez al empezar la explosión y el daño llega con la onda.
+  La casa y las montañas no se rompen. Lo destruido y el hueco quemado duran lo que dure la partida.
+- **JackPot:** si vuelve a salir estando dentro, la duración empieza de nuevo. Disparo Veloz sale manteniendo [Espacio].
+- **Vacío infinito:** el portador tampoco sale de la barrera y los de fuera no entran ni lo ven. El mapa no existe dentro.
+  La esfera de 150 px vista desde fuera no está hecha: con un solo jugador nadie la vería.
+- **Velocidad infinita** dura 9 s, como la potencia.
+- **El Único:** el aura es solo visual (no hace daño) y el personaje no cambia de tamaño.
+- **Gacha:** si solo puede salir el Vacío infinito, la probabilidad es del 0.05 % y no hay garantía. Al rechazar, el contador vuelve a 0.
+- **Muerte:** el dominio activo se apaga; con un tótem también. El Único no se apaga nunca.
+- **Pruebas (solo Shadow498):** [O] da el siguiente dominio a nivel 3, [0] quita el castigo y [N] con El Único salta antes al mediodía.

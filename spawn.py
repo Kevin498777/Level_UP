@@ -33,7 +33,7 @@ COLOR_TECHO_TEJAS = (120, 44, 36)
 class Pared:
     """Tramo de pared: rectangulo solido e indestructible (se trata como una roca de cueva)."""
     es_cueva = True             # nada la destruye y el Cuerpo de niebla no la atraviesa
-    gigante = True
+    gigante = indestructible = True
 
     def __init__(self, rect):
         self.rect = pygame.Rect(rect)

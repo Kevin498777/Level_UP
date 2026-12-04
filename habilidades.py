@@ -263,6 +263,7 @@ class HabilidadBase:
     COLORES_MARCO = ((255, 235, 110), (140, 230, 255))   # rayos del marco de la potenciada
     # True en las habilidades de dano: lanzarlas cancela la invisibilidad de Paso 0
     rompe_invisibilidad = False
+    cuenta_para_combo = True       # activa, encarece las demas habilidades
 
     def __init__(self, nombre, descripcion, costo_energia, duracion_activa, duracion_cooldown, tecla, tecla_str):
         self.nombre = nombre
@@ -355,7 +356,7 @@ class HabilidadBase:
         otra_activa = False
         if hasattr(jugador, "habilidades"):
             for h in jugador.habilidades:
-                if h != self and h.estado == "ACTIVA":
+                if h != self and h.estado == "ACTIVA" and h.cuenta_para_combo:
                     otra_activa = True
                     break
 
@@ -1799,6 +1800,8 @@ def dibujar_marco_potenciado(pantalla, rect, tiempo, colores=COLORES_RAYO):
 def resumen_habilidad(hab):
     """Resumen corto del efecto de una habilidad con sus valores reales segun el nivel
     (lo usan el panel derecho y el inventario)."""
+    if hasattr(hab, "resumen"):                 # dominios y sus habilidades
+        return hab.resumen()
     if hab.nombre == "Burst de Fuerza" and hab.potenciada_activa:
         return (f"{hab.duracion_activa:g}s (+{hab.porcentaje_buff * 100:.0f}% Fza) | CD {hab.duracion_cooldown:g}s"
                 f" · +{COLOSAL_EXTRA_ESCUDO * 100:.0f}% a escudos")
@@ -1924,7 +1927,7 @@ def dibujar_panel_habilidades(pantalla, x, y, ancho, alto, habilidades, jugador,
     titulo = fuente_titulo.render("HABILIDADES", True, (255, 215, 0))
     pantalla.blit(titulo, (x + 16, y + 12))
 
-    sub = fuente_sub.render(f"Equipadas ({len(habilidades)}/3)", True, (175, 185, 205))
+    sub = fuente_sub.render(f"Equipadas ({sum(h is not jugador.dominio for h in habilidades)}/3)", True, (175, 185, 205))
     pantalla.blit(sub, (x + 16, y + 34))
 
     cur_y = y + 64
@@ -2061,6 +2064,9 @@ def dibujar_panel_habilidades(pantalla, x, y, ancho, alto, habilidades, jugador,
                 # Sin duracion: el contador y la barra muestran la dureza que le queda
                 txt_tiempo = fuente_contador.render(f"{hab.dureza:.0f}", True, (255, 255, 255))
                 prog = hab.dureza / max(1, hab.dureza_max)
+            elif hasattr(hab, "medidor"):
+                texto, prog = hab.medidor()
+                txt_tiempo = fuente_contador.render(texto, True, (255, 255, 255))
             else:
                 seg = max(0.0, hab.tiempo_restante_activo)
                 txt_tiempo = fuente_contador.render(f"{seg:.1f}s", True, (255, 255, 255))
@@ -4445,6 +4451,8 @@ class GolpeDeSuerte(HabilidadBase):
             self.espera_instantaneo = self._al_azar(self.rango_espera, entero=False)
             self.duracion_cooldown = self._al_azar(self.rango_recarga)
             self.ultimo_resultado = self.aplicar_afortunado(self.sortear(), jugador)
+            if getattr(jugador, "dominio", None) is not None:
+                jugador.dominio.al_usar_afortunado(jugador)
         else:
             self.ultimo_resultado = self.aplicar_resultado(self.sortear(), jugador)
         self.mensaje_alerta = f"¡{self.ultimo_resultado}!"
