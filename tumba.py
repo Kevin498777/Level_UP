@@ -7,6 +7,7 @@ vieja desaparece y la nueva guarda la vida que llevabas.
 """
 import math
 import pygame
+from talismanes import LUNA_EXPLOSION
 
 DURACION_TUMBA = 600.0          # s (10 min de juego, también con la pantalla de muerte abierta)
 GOLPES_TUMBA = 3                # golpes directos para romperla
@@ -89,6 +90,11 @@ class CraterOscuro:
             pygame.draw.circle(capa, (12, 0, 18, round(230 * (1 - avance))), (r, r), r)
             pygame.draw.circle(capa, (190, 20, 50, round(255 * (1 - avance))), (r, r), r, 6)
             pantalla.blit(capa, centro - pygame.Vector2(r, r))
+
+
+class CraterLunar(CraterOscuro):
+    """Explosion del Anillo Sol y Luna al morir de noche (llega a 4 veces su radio)."""
+    RADIO = LUNA_EXPLOSION[0] // 4
 
 
 class Tumba:

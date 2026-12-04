@@ -584,7 +584,7 @@ def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, 
 
     # Colección
     y += alto_hueco + 16
-    objetos = sorted(col.anillos, key=lambda a: (list(TL.PROB_RAREZA).index(TL.ANILLOS[a]["rareza"]), a))
+    objetos = sorted(col.anillos, key=lambda a: (list(TL.NOMBRE_RAREZA).index(TL.ANILLOS[a]["rareza"]), a))
     if col.totems > 0:
         objetos = [TL.TOTEM] + objetos
     _texto(pantalla, f_sub, "Colección", COLOR_TEXTO, (x0, y))
@@ -823,6 +823,9 @@ def _filas_probabilidades(jugador):
                        if G.garantia_dominio_activa(jugador) else "muy raro")
             desc = ("Expansión de dominio: va en [5] y solo puedes tener una. Pueden salir: "
                     + ", ".join(G.dominios_disponibles(jugador)) + ". La puedes rechazar y seguir tirando.")
+        elif cat == G.TRASCENDENTAL:
+            detalle = "rarísimo"
+            desc = f"{TL.ANILLOS[TL.SOL_LUNA]['nombre']}: {TL.texto_efecto(TL.SOL_LUNA, 1)}."
         else:
             detalle = f"fija · tienes {jugador.talismanes.anillos_rotos}"
             desc = f"Un anillo roto, sin efecto: el vendedor te lo compra por {TL.PRECIO_ANILLO_ROTO} monedas."
@@ -962,7 +965,7 @@ def _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, an
         _texto(pantalla, f_sub, "Girando" + puntos, COLOR_TEXTO_SUAVE, r_pre.center, centro=True)
     else:
         res = ruleta["resultado"]
-        brillo = res.get("rareza") in (TL.EPICO, TL.LEGENDARIO)
+        brillo = res.get("rareza") in (TL.EPICO, TL.LEGENDARIO, TL.TRASCENDENTAL)
         pulso = 0.5 + 0.5 * math.sin(tiempo * 6)
         fondo = (40, 34, 18) if brillo else (26, 30, 40)
         pygame.draw.rect(pantalla, fondo, r_pre, border_radius=10)
@@ -970,7 +973,8 @@ def _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, an
         pygame.draw.rect(pantalla, res["color"], r_pre, width=ancho_borde, border_radius=10)
         G.dibujar_icono(pantalla, res, (r_pre.x + 34, r_pre.centery), 18, tiempo)
         titulo = "Anillo roto" if res["categoria"] == G.NADA else ("¡LEGENDARIO!" if res.get("rareza") == TL.LEGENDARIO
-                                                                else ("¡Épico!" if res.get("rareza") == TL.EPICO
+                                                                else ("¡Épico!" if res.get("rareza") == TL.EPICO else
+                                                                      "¡TRASCENDENTAL!" if res.get("rareza") == TL.TRASCENDENTAL
                                                                       else "¡Conseguiste!"))
         _texto(pantalla, f_sub, titulo, res["color"], (r_pre.x + 64, r_pre.y + 8))
         _texto(pantalla, f_txt, res["texto"], COLOR_TEXTO, (r_pre.x + 64, r_pre.y + 31))
@@ -983,10 +987,10 @@ def _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, an
     _tarjeta(pantalla, r_prob, False)
     _texto(pantalla, f_mini, "PROBABILIDADES", COLOR_TEXTO_SUAVE, (r_prob.x + 12, r_prob.y + 8))
     filas = _filas_probabilidades(jugador)
-    paso = max(16, (alto4 - 30) // len(filas))
+    paso = max(15, (alto4 - 30) // len(filas))
     color_cat = {G.HERRAMIENTA: G.COLOR_HERRAMIENTA, G.HABILIDAD: G.COLOR_HABILIDAD, G.ANILLO: TL.COLOR_RAREZA[TL.EPICO],
                  G.TOTEM: TL.COLOR_TOTEM, G.CAMPAMENTO: TL.COLOR_CAMPAMENTO, G.POTENCIADA: G.COLOR_POTENCIADA,
-                 G.DOMINIO: G.COLOR_DOMINIO, G.NADA: TL.COLOR_ROTO}
+                 G.DOMINIO: G.COLOR_DOMINIO, G.TRASCENDENTAL: TL.COLOR_RAREZA[TL.TRASCENDENTAL], G.NADA: TL.COLOR_ROTO}
     for k, (cat, titulo, detalle, desc) in enumerate(filas):
         fy = r_prob.y + 28 + k * paso
         r_fila = pygame.Rect(r_prob.x + 4, fy - 2, r_prob.width - 8, paso)

@@ -25,6 +25,8 @@ RANGO_CAMPAMENTO = 60         # px para dormir en el campamento con [G]
 class CicloDiaNoche:
     def __init__(self, tiempo=0.0):
         self.tiempo = tiempo % (DURACION_DIA + DURACION_NOCHE)   # 0 = empieza el día
+        self.prestado = 0.0             # s que le quedan al cambio de hora (Anillo Sol y Luna)
+        self.tiempo_real = 0.0          # hora a la que se vuelve después
 
     @property
     def duracion_ciclo(self):
@@ -36,9 +38,21 @@ class CicloDiaNoche:
 
     def actualizar(self, dt):
         self.tiempo = (self.tiempo + dt) % self.duracion_ciclo
+        if self.prestado > 0:
+            self.tiempo_real = (self.tiempo_real + dt) % self.duracion_ciclo
+            self.prestado -= dt
+            if self.prestado <= 0:
+                self.tiempo = self.tiempo_real
+
+    def prestar(self, segundos):
+        """Anillo Sol y Luna: de día pasa a ser de noche (o al revés) durante unos segundos."""
+        self.saltar_fase()
+        self.prestado = segundos
 
     def restante(self):
         """Segundos que faltan para que acabe el día o la noche actual."""
+        if self.prestado > 0:
+            return self.prestado
         return (DURACION_DIA if not self.es_noche else self.duracion_ciclo) - self.tiempo
 
     def oscuridad(self):
@@ -51,10 +65,11 @@ class CicloDiaNoche:
 
     def amanecer(self):
         """Dormir: pasa al principio del día."""
-        self.tiempo = 0.0
+        self.tiempo = self.prestado = 0.0
 
     def saltar_fase(self):
-        """(Prueba) Pasa al principio de la otra fase (de día a noche o de noche a día)."""
+        """Pasa al principio de la otra fase (de día a noche o de noche a día)."""
+        self.tiempo_real, self.prestado = self.tiempo, 0.0
         self.tiempo = 0.0 if self.es_noche else DURACION_DIA
 
     def texto(self):

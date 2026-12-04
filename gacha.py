@@ -20,6 +20,7 @@ Probabilidades (regla proporcional, ver probabilidades()):
   en la tirada GARANTIA_DOMINIO. Se puede rechazar (responder_dominio). Salen los de las potenciadas
   que tienes; Vacio infinito no pide nada, pero es 10 veces mas raro: si solo puede salir el, la
   probabilidad baja 10 veces y no hay garantia.
+- Anillo Sol y Luna: PROB_SOL_LUNA por tirada desde el nivel 50, mientras no lo tengas.
 - Garantia: la tirada GARANTIA_LEGENDARIO (90) sin legendario da el anillo legendario. Si sale
   antes (por suerte, en el Gacha o en el orbe del oso), la cuenta vuelve a 0.
 """
@@ -37,6 +38,7 @@ HERRAMIENTA, HABILIDAD, ANILLO, TOTEM, POTENCIADA, NADA = ("herramienta", "habil
                                                            "potenciada", "nada")
 CAMPAMENTO = "campamento"
 DOMINIO = "dominio"
+TRASCENDENTAL = "trascendental"
 ROTO = "roto"                            # id del premio de "Nada" y de las categorias agotadas
 # Peso de cada categoria cuando todavia tiene premios (se reparten lo que no es "Nada" ni agotado)
 PESOS_BASE = {HERRAMIENTA: 22, HABILIDAD: 13, ANILLO: 41, TOTEM: 9, CAMPAMENTO: 6, POTENCIADA: 20}
@@ -46,10 +48,11 @@ NIVEL_POTENCIADAS = 20           # nivel del personaje que desbloquea las habili
 NIVEL_DOMINIOS = 50              # Gacha azul
 PROB_DOMINIO = 0.005
 GARANTIA_DOMINIO = 300
+PROB_SOL_LUNA = 0.0005
 GARANTIA_LEGENDARIO = 90         # tirada en la que el legendario sale seguro (si aun puede subir)
 NOMBRE_CATEGORIA = {HERRAMIENTA: "Herramienta", HABILIDAD: "Habilidad", ANILLO: "Anillo",
                     TOTEM: "Tótem de vida", CAMPAMENTO: "Campamento rápido", POTENCIADA: "Potenciada",
-                    DOMINIO: "Dominio", NADA: "Anillo roto"}
+                    DOMINIO: "Dominio", TRASCENDENTAL: "Sol y Luna", NADA: "Anillo roto"}
 
 COLOR_HERRAMIENTA = (255, 200, 120)
 COLOR_HABILIDAD = (130, 190, 255)
@@ -72,7 +75,7 @@ def anillos_disponibles(jugador):
     """Anillos que todavia pueden subir de nivel o repararse (los que estan al maximo y sin gastar
     salen del sorteo)."""
     col = jugador.talismanes
-    return [a for a in TL.ANILLOS if col.puede_mejorar(a)]
+    return [a for a, d in TL.ANILLOS.items() if d["rareza"] in TL.PROB_RAREZA and col.puede_mejorar(a)]
 
 
 def potenciadas_disponibles(jugador):
@@ -107,6 +110,10 @@ def probabilidad_dominio(jugador):
         return PROB_DOMINIO
     raros = [DOMINIOS[n].PESO for n in dominios_disponibles(jugador)]
     return PROB_DOMINIO * sum(raros) / max(c.PESO for c in DOMINIOS.values())
+
+
+def probabilidad_sol_luna(jugador):
+    return PROB_SOL_LUNA if gacha_azul(jugador) and TL.SOL_LUNA not in jugador.talismanes.anillos else 0.0
 
 
 def responder_dominio(jugador, acepta):
@@ -150,8 +157,10 @@ def probabilidades(jugador):
     cats = categorias_activas(jugador)
     agotadas = [c for c in cats if categoria_agotada(jugador, c)]
     libres = [c for c in cats if c not in agotadas]
-    dominio = probabilidad_dominio(jugador)
-    resto = 1.0 - PROB_NADA - PROB_AGOTADA * len(agotadas) - dominio
+    raros = {DOMINIO: probabilidad_dominio(jugador), TRASCENDENTAL: probabilidad_sol_luna(jugador)}
+    raros = {c: p for c, p in raros.items() if p}
+    posible = 1.0 - PROB_NADA - sum(raros.values())
+    resto = posible - PROB_AGOTADA * len(agotadas)
     prob = {}
     if libres:
         total = sum(PESOS_BASE[c] for c in libres)
@@ -159,9 +168,8 @@ def probabilidades(jugador):
             prob[c] = PROB_AGOTADA if c in agotadas else resto * PESOS_BASE[c] / total
     else:                                  # todo conseguido: lo que no es "Nada" se reparte igual
         for c in cats:
-            prob[c] = (1.0 - PROB_NADA - dominio) / len(cats)
-    if dominio:
-        prob[DOMINIO] = dominio
+            prob[c] = posible / len(cats)
+    prob.update(raros)
     prob[NADA] = PROB_NADA
     return prob
 
@@ -218,7 +226,11 @@ def _dar_anillo(jugador, rng, res, rareza=None):
     disp = anillos_disponibles(jugador)
     if rareza is None:
         rareza = _sortear(rng, probabilidades_rareza(jugador))
-    id_anillo = rng.choice([a for a in disp if TL.ANILLOS[a]["rareza"] == rareza])
+    _entregar_anillo(jugador, rng.choice([a for a in disp if TL.ANILLOS[a]["rareza"] == rareza]), res)
+
+
+def _entregar_anillo(jugador, id_anillo, res):
+    rareza = TL.ANILLOS[id_anillo]["rareza"]
     roto = jugador.talismanes.esta_roto(id_anillo)
     resultado = jugador.talismanes.agregar_anillo(id_anillo)
     nombre = TL.ANILLOS[id_anillo]["nombre"]
@@ -295,6 +307,8 @@ def tirar(jugador, rng=random):
         _dar_roto(jugador, res)
     elif categoria == DOMINIO:
         _ofrecer_dominio(jugador, rng, res)
+    elif categoria == TRASCENDENTAL:
+        _entregar_anillo(jugador, TL.SOL_LUNA, res)
     elif categoria_agotada(jugador, categoria):
         textos = {HERRAMIENTA: "Todas las herramientas conseguidas",
                   HABILIDAD: "Ya tienes todas las habilidades",

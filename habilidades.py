@@ -2251,6 +2251,7 @@ class EntidadInvocada:
     MULT_COMBATE = 30.0
     MERODEO_MIN = 12
     MERODEO_MAX = 45
+    potencia_luna = 1.0         # multiplicador ya aplicado a su vida y daño (Anillo Sol y Luna)
     RETROCESO_ATAQUE = 3        # puntos de empuje que recibe el atacante al golpear (dano por intervalos)
     radio = 8
     masa = 1.0                  # reparto del empuje al separar cuerpos solapados

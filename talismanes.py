@@ -19,15 +19,18 @@ import pygame
 
 # ---------------------------------------------------------------- Rarezas
 COMUN, ESPECIAL, EPICO, LEGENDARIO = "comun", "especial", "epico", "legendario"
-NOMBRE_RAREZA = {COMUN: "Común", ESPECIAL: "Especial", EPICO: "Épico", LEGENDARIO: "Legendario"}
-COLOR_RAREZA = {COMUN: (170, 176, 188), ESPECIAL: (90, 170, 255), EPICO: (190, 110, 255), LEGENDARIO: (255, 190, 60)}
+TRASCENDENTAL = "trascendental"          # solo el Anillo Sol y Luna: ni se vende ni sale con los demás anillos
+NOMBRE_RAREZA = {COMUN: "Común", ESPECIAL: "Especial", EPICO: "Épico", LEGENDARIO: "Legendario", TRASCENDENTAL: "Trascendental"}
+COLOR_RAREZA = {COMUN: (170, 176, 188), ESPECIAL: (90, 170, 255), EPICO: (190, 110, 255), LEGENDARIO: (255, 190, 60),
+                TRASCENDENTAL: (120, 245, 255)}
 # Probabilidad de cada rareza cuando el Gacha da un anillo (fase 3)
 PROB_RAREZA = {COMUN: 0.60, ESPECIAL: 0.30, EPICO: 0.09, LEGENDARIO: 0.01}
 # Máximo de anillos equipados a la vez por rareza (el tótem no cuenta)
-MAX_EQUIPADOS_RAREZA = {COMUN: 4, ESPECIAL: 3, EPICO: 2, LEGENDARIO: 1}
-PLURAL_RAREZA = {COMUN: "comunes", ESPECIAL: "especiales", EPICO: "épicos", LEGENDARIO: "legendarios"}
+MAX_EQUIPADOS_RAREZA = {COMUN: 4, ESPECIAL: 3, EPICO: 2, LEGENDARIO: 1, TRASCENDENTAL: 1}
+PLURAL_RAREZA = {COMUN: "comunes", ESPECIAL: "especiales", EPICO: "épicos", LEGENDARIO: "legendarios",
+                 TRASCENDENTAL: "trascendentales"}
 # Nivel máximo de todos los anillos de cada rareza (02/12/2026)
-NIVEL_MAX_RAREZA = {COMUN: 10, ESPECIAL: 7, EPICO: 5, LEGENDARIO: 3}
+NIVEL_MAX_RAREZA = {COMUN: 10, ESPECIAL: 7, EPICO: 5, LEGENDARIO: 3, TRASCENDENTAL: 1}
 
 # Huecos de equipamiento (anillos y tótem) según el nivel del personaje (02/12/2026):
 # (desde el nivel, huecos)
@@ -146,6 +149,16 @@ INVOCADOR_INMOVILIZACION = (1.0, 5.0)  # s extra de inmovilización
 INVOCADOR_DANO_TELARANA = (0.5, 4.0)   # daño/s extra de la telaraña (solo si ya hace daño: Sombra Araña nv20)
 LADRON_NIVEL_MAX = NIVEL_MAX_RAREZA[ESPECIAL]
 LADRON_MONEDAS = (0.10, 0.40)          # +% a las monedas de la caza y los cofres
+# Anillo Sol y Luna (04/12/2026): de día te protege y de noche te potencia (Personaje.con_sol / con_luna)
+SOL_LUNA = "sol_luna"
+SOL_LUNA_NIVEL = 50                    # nivel del personaje desde el que da su efecto
+SOL_ENERGIA = 9999                     # energía máxima de día
+SOL_LLENAR_CADA = 1.0                  # s entre cada relleno de la energía
+LUNA_BONO = 10.0                       # +1000 % al daño mágico y del arma, y a las invocaciones
+LUNA_RADIO = 400                       # px en los que frena a los enemigos
+LUNA_FRENO = 0.90
+LUNA_EXPLOSION = (600, 9999)           # radio y daño al morir de noche (el anillo se rompe)
+SOL_LUNA_CAMBIO = (60.0, 300.0)        # s que dura el cambio de hora y su recarga
 REGEN_VIDA_POR_NIVEL = 0.3             # legendario: vida por segundo por nivel
 REGEN_VIDA_INTERVALO = 1.0             # se aplica cada segundo
 
@@ -363,6 +376,15 @@ def _txt_ladron(n):
             f"de la caza y los cofres")
 
 
+def _efecto_sol_luna(n): return {"sol_luna": n}
+
+
+def _txt_sol_luna(n):
+    return (f"Desde el nivel {SOL_LUNA_NIVEL}. Día: inmortal, sin recargas y {SOL_ENERGIA} de energía. Noche: "
+            f"+{LUNA_BONO * 100:.0f}% de daño e invocaciones, llegas al instante a donde pulsas, frena a los enemigos y, si "
+            f"mueres, explota, te salva y se rompe. [B] cambia la hora {SOL_LUNA_CAMBIO[0]:.0f} s")
+
+
 def _txt_invocador(n):
     s = stats_invocador(n)
     return (f"Mejora tus invocaciones: lobos +{s['lobos_extra']} (+{s['lobo_vida']} vida, +{s['lobo_dano']} daño, "
@@ -438,6 +460,8 @@ ANILLOS = {
     # Anillo del 03/12/2026
     "ladron":     dict(nombre="Anillo del ladrón", rareza=ESPECIAL, colores=(DORADO,), nivel_max=LADRON_NIVEL_MAX,
                        efecto=_efecto_ladron, texto=_txt_ladron),
+    SOL_LUNA:     dict(nombre="Anillo Sol y Luna", rareza=TRASCENDENTAL, colores=(AMARILLO_BRILLANTE, AZUL_MARINO),
+                       nivel_max=NIVEL_MAX_RAREZA[TRASCENDENTAL], efecto=_efecto_sol_luna, texto=_txt_sol_luna),
 }
 
 
@@ -634,6 +658,13 @@ class ColeccionTalismanes:
     def agregar_roto(self):
         self.anillos_rotos += 1
 
+    def romper_anillo(self, id_anillo):
+        """El anillo se pierde y deja un Anillo roto."""
+        del self.anillos[id_anillo]
+        if id_anillo in self.huecos:
+            self.huecos[self.huecos.index(id_anillo)] = None
+        self.agregar_roto()
+
     def vender_rotos(self, cantidad):
         """Quita hasta 'cantidad' anillos rotos y devuelve cuántos quitó."""
         vendidos = max(0, min(cantidad, self.anillos_rotos))
@@ -770,13 +801,13 @@ def dibujar_anillo(pantalla, centro, radio, id_anillo, tiempo=0.0, gastado=False
         pygame.draw.arc(pantalla, (255, 255, 255), pygame.Rect(cx - radio + 2, cy - radio + 2, radio * 2 - 4, radio * 2 - 4),
                         math.radians(100), math.radians(150), 2)
     rareza = ANILLOS[id_anillo]["rareza"]
-    if gastado and rareza in (EPICO, LEGENDARIO):
+    con_gema = {EPICO: CELESTE, LEGENDARIO: DORADO, TRASCENDENTAL: BLANCO}
+    if gastado and rareza in con_gema:
         pygame.draw.circle(pantalla, (70, 70, 76), (cx, cy - radio), max(3, radio // 4))     # gema apagada
-    elif rareza in (EPICO, LEGENDARIO):
+    elif rareza in con_gema:
         # gema arriba
-        gema = DORADO if rareza == LEGENDARIO else CELESTE
         pulso = 1 + int(abs(math.sin(tiempo * 3)) * 2)
-        pygame.draw.circle(pantalla, gema, (cx, cy - radio), max(3, radio // 4) + pulso // 2)
+        pygame.draw.circle(pantalla, con_gema[rareza], (cx, cy - radio), max(3, radio // 4) + pulso // 2)
         pygame.draw.circle(pantalla, (255, 255, 255), (cx - 1, cy - radio - 1), 1)
 
 

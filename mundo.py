@@ -30,7 +30,7 @@ import titulos as TI
 from fauna import SistemaFauna
 from spawn import Casa, RADIO_JARDIN
 from vendedores import SistemaVendedores, dibujar_tienda, rect_tienda, todos_al_maximo
-from tumba import CraterOscuro, Tumba, guardar_estado, restaurar_estado
+from tumba import CraterLunar, CraterOscuro, Tumba, guardar_estado, restaurar_estado
 from inventario import dibujar_inventario, rect_inventario, nuevo_estado_inventario, manejar_clic_inventario
 import talismanes as TL
 import gacha as GACHA
@@ -1262,6 +1262,7 @@ def combatiente_estado(c, ctx, dt, enemigos, enemigos_sin_tumba):
     c.actualizar_desvanecimiento(dt)
     c.actualizar_talismanes(dt)
     c.actualizar_sobrecarga(dt, enemigos_sin_tumba)    # anillo de sobrecarga
+    c.actualizar_sol_luna(dt, enemigos_sin_tumba)
     # Estados puestos por otros combatientes (quemadura, corrosion, sueno, huida, telarana)
     c.actualizar_estados(dt)
 
@@ -1285,7 +1286,8 @@ def combatiente_estado(c, ctx, dt, enemigos, enemigos_sin_tumba):
     # frenan las cuevas de oso y los arbustos en los que no cabe.
     # Solo los obstaculos cercanos (en un fotograma nadie se mueve ni la mitad de esto): el
     # resultado es el mismo y mover() no recorre todas las rocas del mapa en cada sub-paso
-    zona = pygame.Rect(0, 0, ZONA_OBSTACULOS_MOVER * 2, ZONA_OBSTACULOS_MOVER * 2)
+    lado = 2 * max(ZONA_OBSTACULOS_MOVER, math.ceil(c.velocidad) + 2 * c.radio)
+    zona = pygame.Rect(0, 0, lado, lado)
     zona.center = (round(c.posicion.x), round(c.posicion.y))
     rocas_cerca = ctx.obstaculos.rocas_en(zona)
     if c.inspector or c.en_vacio:               # ShadowGOD y Vacio infinito: lo atraviesan todo
@@ -2247,6 +2249,28 @@ def iniciar_mundo(config):
         jugador.objetivo_apuntado = None
         camara.update(jugador.posicion)
 
+    def cambiar_hora():
+        """[B] o su boton: el Anillo Sol y Luna cambia el dia por la noche un rato."""
+        if not (jugador.con_sol or jugador.con_luna) or jugador.recarga_sol_luna > 0:
+            return
+        duracion, jugador.recarga_sol_luna = TL.SOL_LUNA_CAMBIO
+        ciclo.prestar(duracion)
+
+    def explotar_luna():
+        """Morir de noche con el Anillo Sol y Luna: se rompe, arrasa todo alrededor y te salva."""
+        radio, dano = TL.LUNA_EXPLOSION
+        centro = pygame.Vector2(jugador.posicion)
+        crateres.append(CraterLunar(centro))
+        DO.destruir(ctx, centro, radio, todo=True)
+        zona = pygame.Rect(0, 0, radio * 2, radio * 2)
+        zona.center = (round(centro.x), round(centro.y))
+        for e in (fauna.animales_con_vida(zona) + ctx.combatientes + vendedores.objetivos() + ([maniqui] if maniqui.vivo else [])):
+            if (e.posicion - centro).length() <= radio + e.radio:
+                e.recibir_dano(dano, "magico", e.posicion - centro)
+        jugador.talismanes.romper_anillo(TL.SOL_LUNA)
+        jugador.recalcular_talismanes()
+        salvar_con_totem()
+
     def dar_talisman_prueba():
         """[T] (prueba): un anillo al azar con las probabilidades de rareza del Gacha, o un tótem."""
         col = jugador.talismanes
@@ -2306,6 +2330,7 @@ def iniciar_mundo(config):
         habilidad vuelve su cooldown normal. Tambien quita los bloqueos (castigo del dominio)."""
         n = len(jugador.bloqueos)
         jugador.bloqueos = {}
+        jugador.recarga_sol_luna = 0.0
         for hab in jugador.coleccion_habilidades:
             if getattr(hab, "estado", None) == "COOLDOWN":
                 hab.tiempo_restante_cooldown = 0.0
@@ -2522,6 +2547,9 @@ def iniciar_mundo(config):
                     texto_g, color_g = usar_campamento()
                     textos_flotantes.append([texto_g, color_g, jugador.posicion - pygame.Vector2(0, 48), 0.0])
 
+                elif evento.key == pygame.K_b:
+                    cambiar_hora()
+
                 # [N] (prueba) Pasar al principio del día o de la noche (con El Único, antes al mediodía)
                 elif evento.key == pygame.K_n:
                     if isinstance(jugador.dominio, DO.ElUnico) and ciclo.tiempo < DO.ElUnico.INICIO_MEDIODIA:
@@ -2628,6 +2656,8 @@ def iniciar_mundo(config):
                         indice = int(click_btn.split("_")[-1])
                         if 0 <= indice < len(jugador.habilidades):
                             jugador.habilidades[indice].cambiar_modo(jugador)
+                    elif click_btn == "__hora__":
+                        cambiar_hora()
                     elif click_btn == "__modo_arma__":
                         info_abierta = None
                         cambiar_modo_arma()
@@ -2875,6 +2905,9 @@ def iniciar_mundo(config):
             if jugador.vida <= 0 and jugador.talismanes.usar_totem():
                 salvar_con_totem()
                 aviso_totem = [f"El Tótem de vida te salvó (quedan {jugador.talismanes.totems})", 0.0]
+            elif jugador.vida <= 0 and jugador.con_luna:
+                explotar_luna()
+                aviso_totem = ["El Anillo Sol y Luna te salvó y se rompió", 0.0]
             elif jugador.vida <= 0 and fauna.monstruos.corrupto is not None:
                 # Morir con tu demonio corrupto vivo: destruye la tumba y el progreso se pierde
                 muerto = True
@@ -2942,6 +2975,10 @@ def iniciar_mundo(config):
 
             # Dibujar personaje, auras interiores, herramienta rotada y proyectiles (y los demas
             # combatientes, con el mismo dibujo; solo el jugador tiene paneles, inventario y textos)
+            if jugador.con_luna:
+                pygame.draw.circle(pantalla, (120, 150, 255), jugador.posicion - pygame.Vector2(desplazamiento), TL.LUNA_RADIO, 2)
+            elif jugador.con_sol:
+                pygame.draw.circle(pantalla, (255, 225, 90), jugador.posicion - pygame.Vector2(desplazamiento), jugador.radio + 9, 3)
             jugador.dibujar(pantalla, fuentes["nombre"], desplazamiento)
             for otro in npc_cerca:
                 otro.dibujar(pantalla, fuentes["nombre"], desplazamiento)
@@ -3212,6 +3249,19 @@ def iniciar_mundo(config):
         botones_hab = dibujar_panel_habilidades(pantalla, ancho_pantalla - ancho_panel_der, 0, ancho_panel_der, alto_pantalla, jugador.habilidades, jugador, fuentes, info_abierta)
         if botones_hab:
             botones_stats.update(botones_hab)
+
+        # Anillo Sol y Luna: boton bajo el reloj
+        if (jugador.con_sol or jugador.con_luna) and not muerto:
+            espera = math.ceil(jugador.recarga_sol_luna)
+            texto = f"Sol y Luna · {espera} s" if espera else f"[B] Hacer de {'día' if ciclo.es_noche else 'noche'}"
+            rect_hora = pygame.Rect(0, area_mundo_pantalla.y + 30, 150, 22)
+            rect_hora.centerx = area_mundo_pantalla.centerx
+            color_hora = (110, 118, 135) if espera else TL.COLOR_RAREZA[TL.TRASCENDENTAL]
+            pygame.draw.rect(pantalla, (18, 24, 38), rect_hora, border_radius=8)
+            pygame.draw.rect(pantalla, color_hora, rect_hora, 1, border_radius=8)
+            sup_hora = fuentes["mini"].render(texto, True, color_hora)
+            pantalla.blit(sup_hora, sup_hora.get_rect(center=rect_hora.center))
+            botones_stats["__hora__"] = rect_hora
 
         # Inventario [I]: encima del mundo, que sigue en marcha detrás
         if inventario_abierto and not muerto:

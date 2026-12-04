@@ -18,7 +18,7 @@ El mapa principal (17 700 px) tiene 4 puertas pegadas al borde, aún inactivas (
 | **Semihumano** | Este | Pradera con algunas casas y un **lago gigante** arriba, con una **cascada de aguas negras** que cae desde arriba a la izquierda: son los desechos de la Ciudad Humana (motivo del odio de los semihumanos a los humanos). Abajo solo hay piedras. Hay árboles pero no bosques. |
 
 ## Anillos
-- **Anillo Sol y Luna** — solo el nombre; falta el diseño (usar la *Plantilla de anillo* de `Documentacion/Plantilla_Habilidad`).
+- **Anillo Sol y Luna** — hecho (04/12/2026); ver las decisiones del final.
 
 ---
 
@@ -31,5 +31,10 @@ El mapa principal (17 700 px) tiene 4 puertas pegadas al borde, aún inactivas (
 - **Enano:** la aldea está dentro de una cueva con antorchas; arriba hay un dragón ambiental al que no se puede llegar.
 - **Habitantes:** hablan con [E], no atacan y no se pueden matar. La fauna de cada mapa está en la duda 31 de la hoja de ruta.
 - **Pausa:** el mapa que dejas se pausa, salvo el día y la noche y los 10 minutos de tu tumba. Al morir reapareces en el mapa principal.
-- **Anillo Sol y Luna:** diseño en la hoja de ruta; el cambio de hora dura 60 s y recarga en 300 s; 0.05 %, solo desde el nivel 50.
+- **Anillo Sol y Luna:** diseño en la hoja de ruta; el cambio de hora dura 60 s y recarga en 300 s; 0.05 %, solo desde el nivel 50. **Hecho**; lo que no estaba escrito se decidió así:
+  - Se cambia la hora con **[B]** o el botón bajo el reloj, de día y de noche. Pasados los 60 s vuelve la hora que tocaba.
+  - De día no pierdes vida de ninguna forma; también desaparece el castigo de 199 s del dominio.
+  - "Click instantáneo": de noche llegas al instante al punto donde pulsas (te paran los obstáculos).
+  - Las invocaciones tienen +1000 % de vida y de daño.
+  - Si mueres de noche con un Tótem equipado se gasta antes el Tótem; el anillo se rompe solo si no llevas.
 - **Anillo del ladrón:** hecho (03/12/2026).

@@ -1,5 +1,6 @@
 import pygame
 import math
+import talismanes as TL
 from sprites import ALFA_SPRITE_INVISIBLE
 from herramientas import EspadaLigera, EternalDarkness, HERRAMIENTAS_DISPONIBLES, crear_herramienta
 from talismanes import (ColeccionTalismanes, GestorSombras, BRUJULA_ANGULO, RETIRADA_UMBRAL, huecos_de_nivel,
@@ -9,7 +10,7 @@ from talismanes import (ColeccionTalismanes, GestorSombras, BRUJULA_ANGULO, RETI
                         stats_invocador)
 from habilidades import (combinar_buffs, factor_duplicado, PIXELES_POR_PUNTO_EMPUJE,
                          actualizar_anulacion_escudo_magico, actualizar_ralentizacion, COLOR_VENENO,
-                         aplicar_inmovilizacion, SistemaCombustible, ralentizacion_total, debilidad_activa)
+                         aplicar_inmovilizacion, aplicar_ralentizacion, SistemaCombustible, ralentizacion_total, debilidad_activa)
 
 # Masa del personaje frente a otros cuerpos (conejo 1, lobo 3): apenas lo desplazan sus
 # invocaciones, pero los cuerpos fijos (maniqui) si lo frenan.
@@ -161,6 +162,9 @@ class Personaje:
         self.dominio = None              # expansion de dominio (tecla [5]); solo se tiene una
         self.dominio_ofrecido = None     # nombre del que salio en el Gacha y aun no decides si quieres
         self.tiradas_sin_dominio = 0
+        self.sol_luna = False            # lleva puesto el Anillo Sol y Luna
+        self.recarga_sol_luna = 0.0      # s hasta poder cambiar la hora otra vez
+        self._t_energia_sol = 0.0
         self.hora_dia = 0.0              # s del ciclo de dia y noche (los pone el mundo cada fotograma)
         self._bono_vida_dominio = 0.0    # vida y energia maximas y escudos que da el dominio, ya aplicados
         self._bono_energia_dominio = 0
@@ -355,6 +359,7 @@ class Personaje:
         self.dano_sobrecarga = b.get("sobrecarga", 0.0)
         self.retirada = b.get("retirada")
         self.furia = b.get("furia")
+        self.sol_luna = bool(b.get("sol_luna"))
         self.invocador = stats_invocador(int(b["invocador"])) if b.get("invocador") else None
         if not self.retirada:
             self.t_retirada = 0.0
@@ -409,6 +414,41 @@ class Personaje:
                 self.huecos_habilidades[self.huecos_habilidades.index(None)] = h
         self._sincronizar_habilidades()
 
+    # ---------------------------------------------------------------- Anillo Sol y Luna
+    @property
+    def con_sol(self):
+        """Anillo Sol y Luna de dia: inmortal, sin recargas y con toda la energia."""
+        return self.sol_luna and self.nivel >= TL.SOL_LUNA_NIVEL and not self.es_noche
+
+    @property
+    def con_luna(self):
+        """Anillo Sol y Luna de noche: daño, invocaciones, velocidad y freno a los enemigos."""
+        return self.sol_luna and self.nivel >= TL.SOL_LUNA_NIVEL and self.es_noche
+
+    def actualizar_sol_luna(self, dt, enemigos):
+        self.recarga_sol_luna = max(0.0, self.recarga_sol_luna - dt)
+        potencia = 1.0 + TL.LUNA_BONO if self.con_luna else 1.0
+        for fuente in self.fuentes_criaturas():
+            for cr in getattr(fuente, "criaturas", ()):
+                if cr.potencia_luna != potencia:
+                    escala, cr.potencia_luna = potencia / cr.potencia_luna, potencia
+                    cr.vida, cr.vida_max, cr.dano = (round(v * escala, 2) for v in (cr.vida, cr.vida_max, cr.dano))
+        if self.con_luna:
+            for e in enemigos:
+                if (e.posicion - self.posicion).length() <= TL.LUNA_RADIO + e.radio:
+                    aplicar_ralentizacion(e, TL.LUNA_FRENO)
+        if not self.con_sol:
+            return
+        self.vida = self.vida_max               # inmortal (tampoco pierde vida por el terreno ni los efectos)
+        self.bloqueos = {}
+        for h in self.coleccion_habilidades:
+            if h.estado == "COOLDOWN":
+                h.tiempo_restante_cooldown = 0.0
+        self._t_energia_sol += dt
+        if self._t_energia_sol >= TL.SOL_LLENAR_CADA:
+            self._t_energia_sol = 0.0
+            self.energia = self.energia_max
+
     def factor_dominio(self, clave):
         return self.dominio.factor(clave) if self.dominio is not None else 1.0
 
@@ -423,11 +463,13 @@ class Personaje:
         return self.en_vacio or any(getattr(h, "aisla_terreno", False) and h.estado == "ACTIVA" for h in self.habilidades)
 
     def actualizar_bonos_dominio(self):
-        """Vida, energia y escudos maximos que da el dominio; lo actual cambia en la misma proporcion."""
-        if self.dominio is None:
-            return
+        """Vida, energia y escudos maximos que dan el dominio y el Anillo Sol y Luna; lo actual cambia en
+        la misma proporcion."""
         vida = round((self.vida_max - self._bono_vida_arma - self._bono_vida_dominio) * (self.factor_dominio("vida") - 1.0), 2)
-        energia = round((self.energia_max - self._bono_energia_arma - self._bono_energia_dominio) * (self.factor_dominio("energia") - 1.0))
+        energia_base = self.energia_max - self._bono_energia_arma - self._bono_energia_dominio
+        energia = round(energia_base * (self.factor_dominio("energia") - 1.0))
+        if self.con_sol:
+            energia = max(energia, TL.SOL_ENERGIA - self._bono_energia_arma - energia_base)
         escudos = self.factor_dominio("escudos")
         if vida != self._bono_vida_dominio:
             nueva = round(self.vida_max + vida - self._bono_vida_dominio, 2)
@@ -609,7 +651,8 @@ class Personaje:
     def bono_dano_habilidades(self):
         """+% al dano del arma que dan las habilidades activas (Golpes electricos, Caceria del Zorro) y el dominio."""
         activas = [h for h in self.habilidades_en_efecto() if getattr(h, "bono_dano_arma", 0.0) > 0]
-        return sum(h.bono_dano_arma * factor_duplicado(h, activas) for h in activas) + self.factor_dominio("dano") - 1.0
+        return sum(h.bono_dano_arma * factor_duplicado(h, activas) for h in activas) + self.factor_dominio("dano") - 1.0 \
+            + (TL.LUNA_BONO if self.con_luna else 0.0)
 
     def golpear_con_arma(self, enemigo, dano, tipo_dano, direccion=None):
         """Golpe del arma (hoja o flecha) a un enemigo. Con Fuerza Colosal activa, lo que absorbe
@@ -1222,6 +1265,8 @@ class Personaje:
         self.velocidad = max(0.4, round(self.velocidad_base * (1.0 + modificador), 2))
         if self.en_agua and not self.en_agua_profunda and self.factor_agua != 1.0:
             self.velocidad = round(self.velocidad * self.factor_agua, 2)     # semihumano cocodrilo
+        if self.con_luna:                        # llega al instante a donde pulsa
+            self.velocidad = max(self.velocidad, (self.destino - self.posicion).length())
 
     def caminando_hacia_tumba(self):
         """True si lleva el anillo de brújula, hay tumba y se mueve hacia ella (con BRUJULA_ANGULO
@@ -1239,7 +1284,7 @@ class Personaje:
         activas = [h for h in self.habilidades_en_efecto() if getattr(h, "bono_magico_habilidad", 0.0) > 0]
         arma = self.herramienta
         bono = (self.bono_dano_magico + (self.furia[3] if self.furia_activa else 0.0)
-                + (arma.bono_magico if arma and arma.activa else 0.0)
+                + (arma.bono_magico if arma and arma.activa else 0.0) + (TL.LUNA_BONO if self.con_luna else 0.0)
                 + sum(h.bono_magico_habilidad * factor_duplicado(h, activas) for h in activas))
         factor = (1.0 + bono) * (1.0 - debilidad_activa(self))
         return round(cantidad * factor, 2) if factor != 1.0 else cantidad
@@ -1421,8 +1466,8 @@ class Personaje:
         pasa también a la vida. Por cada punto de daño aplicado se genera 1 punto de
         empuje (retroceso); 'direccion_empuje' va del atacante hacia este personaje.
         """
-        if self.inspector:
-            return 0.0                   # ShadowGOD no recibe dano
+        if self.inspector or self.con_sol:
+            return 0.0                   # ShadowGOD y el Anillo Sol y Luna de dia no reciben dano
         cantidad = max(0.0, float(cantidad))
         if cantidad <= 0:
             return 0.0

@@ -53,7 +53,7 @@ def todos_al_maximo(jugador):
 
 def puede_subir(jugador, id_anillo):
     """True si comprarlo sirve de algo: sube de nivel o repara uno gastado."""
-    return jugador.talismanes.puede_mejorar(id_anillo)
+    return TL.ANILLOS[id_anillo]["rareza"] in PRECIOS and jugador.talismanes.puede_mejorar(id_anillo)
 
 
 def generar_stock(jugador, rng=random):
