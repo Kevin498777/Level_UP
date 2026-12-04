@@ -192,7 +192,8 @@ class HerramientaBase:
         # Caceria del Zorro): +% al daño del arma
         bono = (getattr(jugador, "bono_dano", 0.0) + getattr(jugador, "bono_dano_habilidades", 0.0)
                 + getattr(jugador, "bono_dano_furia", 0.0) + self.bono_furia)
-        return round(jugador.fuerza * self.multiplicador_dano * (1.0 + bono), 2)
+        maldad = getattr(jugador, "maldad", 0.0)          # la del Demonio superior
+        return round(jugador.fuerza * self.multiplicador_dano * (1.0 + bono) * (1.0 - maldad), 2)
 
     def cadencia_efectiva(self, jugador=None):
         """Cadencia real (golpes/seg): la del arma por nivel mas el bonus del personaje (y el de

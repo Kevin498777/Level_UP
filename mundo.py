@@ -1215,6 +1215,7 @@ def combatiente_estado(c, ctx, dt, enemigos, enemigos_sin_tumba):
     c.actualizar_invulnerabilidad(dt)
     c.actualizar_reloj(dt)
     c.actualizar_bloqueos(dt)
+    c.actualizar_maldad(dt)
     c.actualizar_veneno(dt)
     c.actualizar_ralentizacion(dt)
     c.actualizar_desvanecimiento(dt)

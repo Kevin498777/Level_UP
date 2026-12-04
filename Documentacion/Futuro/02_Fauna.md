@@ -140,7 +140,7 @@ Tiene un lobo normal de mascota. Primero atacan los ogros normales; si muere alg
 
 ---
 
-## Fase F — nivel 30 a 35
+## Fase F — nivel 30 a 35 (HECHA el 04/12/2026, valores finales en `../Fauna.md`)
 
 **Demonios de rango bajo** (nv30) — |500 HP|D=50(M)|V=100|XP=100|Di=60|CM=1|E=30|DF=70/DM=70|
 Activa: Palabras Malditas al máximo. Pasiva: regeneración 1 de vida por segundo.

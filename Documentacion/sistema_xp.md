@@ -95,6 +95,10 @@ La tabla está pensada para llegar al nivel 20 en **unas 2 horas** de caza. Simu
 | Tigre blanco | 50 | 100 % | 60 | 60 |
 | Minotauro | 40 | 100 % | 40 | 40 |
 | Espíritu elemental | 50 | 100 % | 40 | 40 |
+| Demonio de rango bajo | 100 | 100 % | 60 | 60 |
+| Golem del infinito | 100 | 100 % | 60 | 60 |
+| Dragón | 150 | 100 % | 100 | 100 |
+| Demonio de rango superior | 200 | 100 % | 150 | 150 |
 | Cabaña goblin | — | 100 % | 1 | 1 |
 | Orbe de curación de la cueva del oso | +2 | — | — | — |
 | Orbe de XP de la cueva del oso | +5 | — | — | — |

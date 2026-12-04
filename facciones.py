@@ -34,7 +34,7 @@ ODIO_DISTANCIA = 400            # px: "a la vista"
 OSOS = ("Oso", "OsoBlanco")                # los enanos y los osos no se atacan
 ANIMALES_HOSTILES = OSOS + ("Lobo", "LoboSolitario", "Cocodrilo", "SlimePequeno", "Slime", "GranSlime", "RanaVenenosa",
                             "Goblin", "GoblinArquero", "GoblinMago", "GoblinGeneral", "Ogro", "OgroGeneral", "LoboMascota",
-                            "TigreBlanco", "ClonTigre", "Minotauro")
+                            "TigreBlanco", "ClonTigre", "Minotauro", "DemonioBajo", "DemonioSuperior", "Dragon", "Golem")
 
 
 def raza_de(p):

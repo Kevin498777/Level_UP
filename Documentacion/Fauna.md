@@ -261,6 +261,8 @@ Cuenta el **nivel más alto que has alcanzado** en la partida: al morir, el mund
 | 10 | Goblin General, oso blanco |
 | 12 | Ogros con sus lobos, tigre blanco, espíritus elementales |
 | 15 | Ogro General, minotauro |
+| 30 | Demonio de rango bajo, dragón, golem del infinito |
+| 35 | Demonio de rango superior |
 
 | Monstruo | Vida | Daño | Vel. | Escudo F / M | Cantidad |
 |---|---|---|---|---|---|
@@ -282,6 +284,10 @@ Cuenta el **nivel más alto que has alcanzado** en la partida: al morir, el mund
 | Espíritu del Viento | 90 | 10 mágico | 100 | 10 / 10 | 1 |
 | Espíritu del Agua | 110 | 12 mágico | 50 | 10 / 30 | 1 |
 | Espíritu de la Tierra | 90 | 12 mágico | 50 | 20 / 20 | 1 |
+| Demonio de rango bajo | 160 | 15 mágico | 100 | 15 / 15 | 1 |
+| Dragón | 130 | 13 mágico | 120 | 15 / 15 | 1 |
+| Golem del infinito | 130 | 18 mágico | 50 | 30 / 30 | 1 |
+| Demonio de rango superior | 190 | 15 mágico | 150 | 20 / 20 | 1 |
 
 - **Slimes:** el Gran Slime se divide en 2 slimes y el slime en 4 pequeños. El Gran Slime salta cada 5 s: onda pequeña de 10 de daño mágico y 15 % de ralentización.
 - **Armadillo:** neutral, solo pelea si le atacas. *Coraza Dual:* bajo el 50 % de vida gana +150 de cada escudo, una vez. *Caparazón de acero:* bajo el 10 % parpadea en azul 3 s y después es invulnerable y se cura 5 por segundo hasta el máximo. **Cortar** o **Desmantelar** se lo quitan para siempre.
@@ -291,8 +297,13 @@ Cuenta el **nivel más alto que has alcanzado** en la partida: al morir, el mund
 - **Ogros (04/12/2026):** en los bosques. Primero atacan los normales y los lobos; el General, cuando muere un ogro o si le golpeas a él. A los 3 min de morir todo el grupo sale otro en otro bosque.
 - **Tigre blanco:** en los bosques; 30 % de desangrar. *Ilusión* (cada 20 s): 2 clones con el 25 % de su vida, daño y empuje durante 10 s, sin XP ni monedas. *Rugido intimidante* (cada 15 s): 1 de daño mágico, 20 % de ralentización y **bloquea tu habilidad [4] 10 s**.
 - **Minotauro:** junto a la Gran Montaña Antigua; 20 % de desangrar. Rugido cada 10 s (10 de daño mágico, 20 % de ralentización). *Taurus* bajo el 50 % de vida: ojos rojos, más rápido y más daño.
-- **Espíritus:** neutrales, con las habilidades al nivel máximo pero al 40 % de daño (`POTENCIA_ESPIRITUS`; el Reforzamiento de Tierra absorbe 30). Fuego (bosque de los elfos): Carga de Fuego, Estrella Ígnea y Paso 0. Viento (bosque de los elfos): Cortar, 3 cuchillas de Desmantelar (sin combustible) y Destello. Agua (un lago, del que no sale): Onda Sonora. Tierra (rocas de los enanos): Reforzamiento Mágico, Onda Sonora y Burst de Fuerza.
+- **Espíritus:** neutrales, con las habilidades al nivel máximo pero al 40 % de daño (`POTENCIA_MAGIAS`; el Reforzamiento de Tierra absorbe 30). Fuego (bosque de los elfos): Carga de Fuego, Estrella Ígnea y Paso 0. Viento (bosque de los elfos): Cortar, 3 cuchillas de Desmantelar (sin combustible) y Destello. Agua (un lago, del que no sale): Onda Sonora. Tierra (rocas de los enanos): Reforzamiento Mágico, Onda Sonora y Burst de Fuerza.
 - Tigres, minotauros y espíritus reaparecen a los 3 min. Nada de nivel 12 o más aparece a menos de 3000 px de la casa. Los NPC no los cazan. Valores rebajados el 04/12/2026 tras medirlos con duelos: un NPC del nivel en que aparecen gana a solas cerca de 1 de cada 5 (al ogro suelto, más de la mitad; al grupo entero, casi nunca).
+- **Demonio de rango bajo (04/12/2026):** en cualquier sitio. Palabras Malditas al máximo con la mitad de efecto (nunca *Muere*), pagando su vida; regenera 1 de vida/s.
+- **Dragón:** junto a la Gran Montaña Antigua. Estrella Ígnea cada 5 s (19.6), Rugido ancestral cada 10 s (−50 % de velocidad, sin daño), Alas cada 12 s (8 de daño y te empujan). Escamas: +15 de cada escudo cada 10 s, hasta 30. *Cataclismo* al morir: círculo rojo de 200 px de radio, 1.5 s de aviso, 50 mágico.
+- **Golem del infinito:** junto a la Gran Montaña Antigua. Puño tectónico cada 10 s (2 s de aviso, 150 px de radio, 35 físico), Fortaleza pétrea (escudos x2, 30 s), Núcleo regenerativo (5 s quieto, escudos x4, 4 de vida/s) y *Juicio terrenal* con menos del 10 % de vida (meteoro: 5 s de aviso, 200 px de radio, 60 físico + 60 mágico). Pasivas: −20 % de daño los primeros 60 s de pelea, −30 % de daño mágico, los estados le duran la mitad y pega hasta un 30 % más al perder vida.
+- **Demonio de rango superior:** en cualquier sitio. Dagas del tirano (daño mágico; una corrosión cada 5 s), Palabras Malditas gratis, *Espectro* 20 s (casi no se le ve, pero se le puede golpear; el primer golpe hace el doble) y *Maldad*: a 300 px o menos pierdes un 1 % de vida máxima, velocidad, daño del arma y escudo mágico cada 2 s, hasta el 30 %; fuera se recupera igual. Con menos del 5 % de vida dentro del radio, mueres (el tótem te salva).
+- Los cuatro reaparecen a los 3 min y sus habilidades no destruyen nada. Un NPC del nivel en que aparecen gana entre el 12 y el 26 % de los duelos.
 - Las rocas paran sus flechas y su fuego, y el **Escudo** los bloquea. No destruyen rocas, árboles ni lagos.
 
 ---

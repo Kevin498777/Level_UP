@@ -67,6 +67,8 @@ REGEN_ESCUDO_POR_SEGUNDO = 1.0
 # Tras recibir un golpe (mordida, zarpazo, embestida, espada) el personaje no puede recibir
 # otro golpe durante este tiempo: una manada no puede encadenar mordidas.
 INVULNERABILIDAD_TRAS_GOLPE = 0.5
+# Maldad del Demonio superior: lo que quita cada MALDAD_INTERVALO s y su tope
+MALDAD_PASO, MALDAD_INTERVALO, MALDAD_MAX = 0.01, 2.0, 0.30
 DISTANCIA_HUIDA = 200           # px del destino que se fija al huir (Palabras Malditas "Huye")
 COLOR_QUEMADURA = (255, 140, 40)
 COLOR_INMOVILIZADO = (170, 185, 210)
@@ -265,6 +267,9 @@ class Personaje:
         self.t_invulnerable = 0.0
         self.reloj = 0.0                 # tiempo de juego acumulado (ver actualizar_reloj)
         self.bloqueos = {}               # tecla de habilidad -> s que no se puede activar
+        self.maldad = 0.0                # Maldad del Demonio superior: parte de vida, velocidad, daño del arma y escudo magico que quita
+        self.en_maldad = False           # esta dentro de su radio (lo pone el demonio en cada fotograma)
+        self._t_maldad = 0.0
 
         # Autoapuntado: enemigo fijado (None si no está activo)
         self.objetivo_apuntado = None
@@ -1070,7 +1075,7 @@ class Personaje:
             modificador -= AUTOAPUNTADO_DEBUFF
 
         # Ralentizacion recibida (ej. Onda Sonora), corrosion o debilidad: la mayor
-        modificador -= ralentizacion_total(self)
+        modificador -= ralentizacion_total(self) + self.maldad
         # Cacería del Zorro (lanzada por él) y anillo de furia final (con 1 de vida)
         zorros = [h for h in self.habilidades_en_efecto() if h.nombre == "Cacería del Zorro" and h.estado == "ACTIVA"]
         modificador += combinar_buffs(zorros, "buff_actual")
@@ -1259,6 +1264,19 @@ class Personaje:
 
     def actualizar_bloqueos(self, dt):
         self.bloqueos = {tecla: t - dt for tecla, t in self.bloqueos.items() if t > dt}
+
+    def actualizar_maldad(self, dt):
+        """Sube MALDAD_PASO cada MALDAD_INTERVALO s dentro del radio del demonio y baja igual fuera."""
+        dentro, self.en_maldad = self.en_maldad, False
+        if not dentro and self.maldad <= 0:
+            self._t_maldad = 0.0
+            return
+        self._t_maldad += dt
+        while self._t_maldad >= MALDAD_INTERVALO:
+            self._t_maldad -= MALDAD_INTERVALO
+            self.maldad = round(min(MALDAD_MAX, max(0.0, self.maldad + (MALDAD_PASO if dentro else -MALDAD_PASO))), 2)
+        self.vida = min(self.vida, round(self.vida_max * (1.0 - self.maldad), 2))
+        self.escudo_magico = min(self.escudo_magico, round(self.escudo_magico_max * (1.0 - self.maldad), 2))
 
     def actualizar_invulnerabilidad(self, dt):
         if self.t_invulnerable > 0:

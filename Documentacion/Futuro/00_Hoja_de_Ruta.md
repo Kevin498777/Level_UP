@@ -91,13 +91,13 @@ M Mapas nuevos: carril aparte (empieza cuando llegue cada maqueta en pixel art)
 - nv15: **Ogro General** (Hacha de batalla de D), **Minotauros** (Rugido feroz, modo Taurus)
 - **Depende de:** C (sistema de aparición) y D (Hacha de batalla).
 
-### Fase F — Fauna alta (nivel 30 → 35) — **SIGUIENTE**
+### Fase F — Fauna alta (nivel 30 → 35) — **HECHA (04/12/2026)**
 - nv30: **Demonios de rango bajo** (Palabras Malditas al máximo), **Dragones**, **Golems del infinito**
 - nv35: **Demonios de rango superior** (Dagas del tirano, Palabras Malditas, Espectro, Corrosión, "Maldad"),
-  **Bestia Mítica** (sin diseñar)
-- **Depende de:** C, D (Dagas del tirano). Dragones y Golems no tienen habilidades todavía.
+  **Bestia Mítica** (descartada por ahora)
+- **Depende de:** C, D (Dagas del tirano).
 
-### Fase G — Armas Legendarias
+### Fase G — Armas Legendarias — **SIGUIENTE**
 - **Darkness** (3 modos según su nivel, furia, **corrupción**, demonio corrupto, evolución a
   **Eternal Darkness Requiem**), **Orbe divino del infinito**, **Juicio divino** (marca dorada y lluvia de flechas).
 - Solo suben de nivel repitiendo en el Gacha (máx. 3).
