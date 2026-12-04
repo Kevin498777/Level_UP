@@ -1,24 +1,28 @@
 # -*- coding: utf-8 -*-
-"""Monstruos que aparecen segun el nivel del mundo (Fase C de Documentacion/Futuro/02_Fauna.md).
+"""Monstruos que aparecen segun el nivel del mundo (Fases C y E de Documentacion/Futuro/02_Fauna.md).
 
-Slimes (se dividen al morir), ranas venenosas, armadillo magico y goblins con sus cabañas. El nivel
+Slimes (se dividen al morir), ranas venenosas, armadillo magico, goblins con sus cabañas, ogros,
+tigres blancos, minotauros y espiritus elementales. El nivel
 del mundo es el mas alto que ha alcanzado el jugador en la partida: al morir no baja. Los lleva
 SistemaFauna (fauna.monstruos), que reparte su XP y sus monedas como las del resto de animales.
 La "defensa" fisica y magica de las fichas es su escudo, con las mismas reglas que el del jugador.
 """
 import math
 import random
+import types
 
 import pygame
 
+import fauna as F
+import habilidades as H
 import herramientas as T
+from diseno_mapa import DISENOS
 from fauna import AnimalCombatible, MARGEN_CULL, PEZ_MIN_RADIO_LAGO, RugidoOnda, golpear_objetivo
-from habilidades import (CargaDeFuego, ProyectilFuego, actualizar_anulacion_escudo_magico, aplicar_quemadura,
-                         aplicar_veneno, factor_dano_infligido)
+from habilidades import (CargaDeFuego, ProyectilFuego, actualizar_anulacion_escudo_magico, anular_escudo_magico,
+                         aplicar_desangrado, aplicar_quemadura, aplicar_veneno, factor_dano_infligido)
 from personaje import REGEN_ESCUDO_POR_SEGUNDO, REGEN_ESCUDO_RETRASO, repartir_dano
 from talismanes import marcar_agresor
 
-REAPARICION = 60.0              # s entre dos apariciones de una especie suelta
 VEL_PASEO = 0.6                 # fraccion de su velocidad cuando pasea
 COLOR_VIDA = (120, 200, 90)
 
@@ -44,6 +48,11 @@ class Monstruo(AnimalCombatible):
     PASEO = 90.0                # px que se aleja de su casa paseando
     MAXIMO = 0                  # cuantos hay como mucho (especies sueltas)
     REAPARECEN = 1              # cuantos vuelven cada REAPARICION s
+    REAPARICION = 60.0
+    ZONA = None                 # donde aparece (SistemaMonstruos._punto_de_zona); None: en cualquier sitio
+    DESANGRADO = 0.0            # probabilidad de desangrar con cada golpe
+    en_agua = False
+    invisible = False           # nadie lo ve ni puede tocarlo
 
     def __init__(self, x, y):
         self.posicion = pygame.Vector2(x, y)
@@ -143,7 +152,21 @@ class Monstruo(AnimalCombatible):
             self._golpear(objetivo)
 
     def _golpear(self, objetivo):
-        return golpear_objetivo(self, objetivo, self.DANO, self.EMPUJE, self.TIPO_DANO)
+        entra = golpear_objetivo(self, objetivo, self.DANO, self.EMPUJE, self.TIPO_DANO)
+        if entra and random.random() < self.DESANGRADO and hasattr(objetivo, "desangrado"):
+            aplicar_desangrado(objetivo)
+        return entra
+
+    def _lanzar_esfera(self, sistema, fuego, segundos):
+        """Esfera de la Carga de Fuego 'fuego' cargada 'segundos' (explota si es Estrella Ignea)."""
+        estrella = fuego.potenciada_activa
+        radio = fuego.RADIO_CARGA[segundos]
+        salida = self.posicion + self.dir_mira * (self.radio + radio + 2)
+        quemadura = fuego.QUEMADURA_ESTRELLA if estrella else fuego.QUEMADURA_CARGA
+        sistema.disparar(self, ProyectilFuego(salida.x, salida.y, self.dir_mira.x, self.dir_mira.y, fuego.VELOCIDAD,
+                                              round(fuego.dano_base * fuego.MULT_CARGA[segundos], 1), radio,
+                                              fuego.QUEMADURA_DANO, quemadura[segundos],
+                                              al_impactar=fuego.programar_explosion if estrella else None))
 
     def _deambular(self, dt):
         self._espera -= dt
@@ -154,6 +177,9 @@ class Monstruo(AnimalCombatible):
             self._ir_hacia(self.destino, dt, self.VEL * VEL_PASEO)
 
     # ---- Dibujo
+    def dibujar_efectos(self, pantalla, desplazamiento):
+        """Lo que dejo en el mundo: se ve aunque el este invisible."""
+
     def dibujar(self, pantalla, desplazamiento):
         px, py = round(self.posicion.x - desplazamiento[0]), round(self.posicion.y - desplazamiento[1])
         self._dibujar_cuerpo(pantalla, px, py, desplazamiento)
@@ -346,21 +372,17 @@ class Armadillo(Monstruo):
 
 
 # -----------------------------
-# GOBLINS Y CABAÑAS
+# MONSTRUOS ARMADOS (goblins y ogros)
 # -----------------------------
-class Goblin(Monstruo):
-    """Goblin normal. El arma es solo su dibujo: el daño es el de su ficha."""
-    NIVEL, VIDA, DANO, VEL, EMPUJE, RADIO, ESCUDO = 5, 40, 10, 60.0, 10, 11, 5
-    XP, MONEDAS = 6.0, (1.0, 7, 7)
-    DETECCION, PIERDE, TERRITORIO = 250.0, 700.0, 1000.0
-    ALCANCE, PASEO = 14, 160.0
+class MonstruoArmado(Monstruo):
+    """Vive en un grupo (CabanaGoblin o GrupoOgros). El arma es solo su dibujo: el daño es el de su ficha."""
     ARMA = "Espada Ligera"
     COLOR = (110, 160, 70)
 
-    def __init__(self, x, y, cabana):
+    def __init__(self, x, y, grupo):
         super().__init__(x, y)
-        self.casa = pygame.Vector2(cabana.posicion)
-        self.cabana = cabana
+        self.casa = pygame.Vector2(grupo.posicion)
+        self.grupo = grupo
         self.arma = T.crear_herramienta(self.ARMA)
         self.arma.activa = True
 
@@ -371,7 +393,7 @@ class Goblin(Monstruo):
 
     def alertar(self):
         """Si atacan a uno se alerta todo su grupo."""
-        self.cabana.alertar()
+        self.grupo.alertar()
 
     def actualizar(self, dt, jugador, amenazas, sistema):
         super().actualizar(dt, jugador, amenazas, sistema)
@@ -395,6 +417,16 @@ class Goblin(Monstruo):
             ojo = centro + self.dir_mira * 5 + lado * s * 4
             pygame.draw.circle(pantalla, (235, 60, 45) if self.estado == "ataca" else (245, 230, 120), ojo, 2)
         self.arma.dibujar(pantalla, self, desplazamiento)
+
+
+# -----------------------------
+# GOBLINS Y CABAÑAS
+# -----------------------------
+class Goblin(MonstruoArmado):
+    NIVEL, VIDA, DANO, VEL, EMPUJE, RADIO, ESCUDO = 5, 40, 10, 60.0, 10, 11, 5
+    XP, MONEDAS = 6.0, (1.0, 7, 7)
+    DETECCION, PIERDE, TERRITORIO = 250.0, 700.0, 1000.0
+    ALCANCE, PASEO = 14, 160.0
 
 
 class GoblinArquero(Goblin):
@@ -473,11 +505,7 @@ class GoblinMago(Goblin):
         for _ in range(max(minimo, min(maximo, jugador.nivel - self.NIVELES_MENOS)) - 1):
             fuego.subir_nivel()
         segundos = int(self._carga)
-        radio = fuego.RADIO_CARGA[segundos]
-        salida = self.posicion + self.dir_mira * (self.radio + radio + 2)
-        sistema.disparar(self, ProyectilFuego(salida.x, salida.y, self.dir_mira.x, self.dir_mira.y, fuego.VELOCIDAD,
-                                              round(fuego.dano_base * fuego.MULT_CARGA[segundos], 1), radio,
-                                              fuego.QUEMADURA_DANO, fuego.QUEMADURA_CARGA[segundos]))
+        self._lanzar_esfera(sistema, fuego, segundos)
         self._cd_fuego = fuego.RECARGA_BASE + fuego.RECARGA_POR_SEGUNDO * segundos
         self._t_carga = 0.0
         self._carga = random.uniform(*self.CARGA)
@@ -585,9 +613,495 @@ class CabanaGoblin(AnimalCombatible):
 
 
 # -----------------------------
+# OGROS
+# -----------------------------
+class Ogro(MonstruoArmado):
+    """Va en grupo (GrupoOgros), cada uno con su lobo."""
+    NIVEL, VIDA, DANO, VEL, EMPUJE, RADIO, MASA, ESCUDO = 12, 70, 12, 50.0, 15, 18, 60.0, 10
+    XP, MONEDAS = 20.0, (1.0, 20, 20)
+    DETECCION, PIERDE, TERRITORIO = 280.0, 800.0, 1200.0
+    ALCANCE, PASEO, GOLPE_CD = 26, 120.0, 2.0
+    ARMA = "Mandoble"
+    COLOR = (150, 140, 95)
+
+    def _dibujar_cuerpo(self, pantalla, px, py, desplazamiento):
+        super()._dibujar_cuerpo(pantalla, px, py, desplazamiento)
+        lado = pygame.Vector2(-self.dir_mira.y, self.dir_mira.x)
+        for s in (-1, 1):                                                       # colmillos
+            base = pygame.Vector2(px, py) + self.dir_mira * (self.radio - 5) + lado * s * 5
+            pygame.draw.polygon(pantalla, (240, 235, 215), [base - lado * 2, base + lado * 2, base + self.dir_mira * 8])
+
+
+class OgroGeneral(Ogro):
+    """Deja pelear a los ogros normales: ataca cuando muere uno o cuando le golpean a el."""
+    NIVEL, VIDA, DANO, VEL, EMPUJE, RADIO, MASA, ESCUDO = 15, 130, 16, 60.0, 20, 22, 80.0, 20
+    XP, MONEDAS = 30.0, (1.0, 30, 30)
+    ALCANCE = 30
+    ARMA = "Hacha de batalla"
+    COLOR = (125, 95, 75)
+
+    def __init__(self, x, y, grupo):
+        super().__init__(x, y, grupo)
+        self.provocado = False
+
+    def recibir_dano(self, cantidad, tipo_dano="fisico", direccion_empuje=None):
+        self.provocado = True
+        return super().recibir_dano(cantidad, tipo_dano, direccion_empuje)
+
+    def _buscar_objetivo(self, amenazas):
+        objetivo = super()._buscar_objetivo(amenazas)
+        if objetivo is None:
+            self.provocado = False
+        elif not self.provocado and all(o.vivo for o in self.grupo.miembros if type(o) is Ogro):
+            return None
+        return objetivo
+
+    def _pelear(self, dt, objetivo, jugador, sistema):
+        super()._pelear(dt, objetivo, jugador, sistema)
+        if self._mirar(objetivo.posicion) <= self.radio + getattr(objetivo, "radio", 10) + self.ALCANCE:
+            self.arma.atacar(self)              # el hacha sigue girando entre golpe y golpe
+
+
+class LoboMascota(Monstruo):
+    """Lobo normal que acompaña a un ogro."""
+    NIVEL, VIDA, DANO, EMPUJE, RADIO, MASA = 12, F.LOBO_VIDA, F.LOBO_DANO, 0, F.LOBO_RADIO, F.LOBO_MASA
+    XP, MONEDAS = F.XP_LOBO, F.MONEDAS_LOBO
+    DETECCION, PIERDE = F.LOBO_DETECCION, 800.0
+    GOLPE_CD, DESANGRADO, PASEO = F.LOBO_MORDIDA_CD, F.LOBO_DESANGRADO, 70.0
+    es_alfa = False
+    dibujar = F.Lobo.dibujar
+
+    def __init__(self, dueno):
+        p = dueno.posicion + pygame.Vector2(dueno.radio + 20, 0).rotate(random.uniform(0, 360))
+        super().__init__(p.x, p.y)
+        self.dueno = dueno
+        self.color = random.choice(F.LOBO_COLOR)
+
+    def alertar(self):
+        self.dueno.alertar()
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        self.VEL = F.LOBO_VEL * F.factor_lobo()
+        if self.dueno.vivo:
+            self.casa.update(self.dueno.posicion)
+        super().actualizar(dt, jugador, amenazas, sistema)
+
+
+class GrupoOgros:
+    """Tres ogros y sus lobos. Desde el nivel 15 el tercero es el General."""
+    OGROS = 3
+    REAPARICION = 180.0         # s desde que muere el ultimo hasta que sale otro grupo en otro bosque
+
+    def __init__(self, posicion):
+        self.posicion = pygame.Vector2(posicion)
+        self.miembros = []
+        self.t_vacio = 0.0
+
+    def alertar(self):
+        for m in self.miembros:
+            m.alertado = True
+
+    def poblar(self, nivel):
+        ogros = []
+        for i in range(self.OGROS):
+            clase = OgroGeneral if i == self.OGROS - 1 and nivel >= OgroGeneral.NIVEL else Ogro
+            p = self.posicion + pygame.Vector2(45, 0).rotate(360 * i / self.OGROS)
+            ogros.append(clase(p.x, p.y, self))
+        self.miembros = ogros + [LoboMascota(o) for o in ogros]
+        return self.miembros
+
+
+# -----------------------------
+# TIGRE BLANCO
+# -----------------------------
+class RugidoIntimidante(F.RugidoOnda):
+    """Ademas del daño y la ralentizacion, bloquea una habilidad de quien lo recibe."""
+    HUECO, BLOQUEO = "4", 10.0          # tecla de la habilidad y segundos
+
+    def actualizar(self, dt, jugador):
+        antes = self._golpeo
+        super().actualizar(dt, jugador)
+        if self._golpeo and not antes:
+            jugador.bloquear_habilidad(self.HUECO, self.BLOQUEO)
+
+
+class TigreBlanco(Monstruo):
+    """Ilusion: crea CLONES clones suyos que atacan con el. Rugido intimidante cada RUGIDO_CD s."""
+    NIVEL, VIDA, DANO, TIPO_DANO, VEL, EMPUJE, RADIO, MASA = 12, 120, 14, "magico", 120.0, 20, 18, 50.0
+    XP, MONEDAS = 50.0, (1.0, 60, 60)
+    MAXIMO, REAPARICION, ZONA = 3, 180.0, "bosque"
+    DETECCION, PIERDE, PASEO, DESANGRADO = 300.0, 800.0, 200.0, 0.30
+    CLONES, ILUSION_CD = 2, 20.0
+    RUGIDO_CD, RUGIDO_DANO, RUGIDO_RALENT, RUGIDO_DURACION = 15.0, 1, 0.20, 2.0
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+        self._cd_ilusion = 2.0
+        self._cd_rugido = self.RUGIDO_CD / 2
+
+    def _pelear(self, dt, objetivo, jugador, sistema):
+        self._cd_ilusion -= dt
+        self._cd_rugido -= dt
+        if self._cd_ilusion <= 0:
+            self._cd_ilusion = self.ILUSION_CD
+            sistema.vivos += [ClonTigre(self, 360 * i / self.CLONES + 90) for i in range(self.CLONES)]
+        if self._cd_rugido <= 0 and self._mirar(objetivo.posicion) <= F.OSO_RUGIDO_RADIO:
+            self._cd_rugido = self.RUGIDO_CD
+            sistema.lanzar_onda(RugidoIntimidante(self.posicion, ralent=self.RUGIDO_RALENT, dur=self.RUGIDO_DURACION,
+                                                  dano=self.RUGIDO_DANO, color=(225, 235, 255)))
+        super()._pelear(dt, objetivo, jugador, sistema)
+
+    def _dibujar_cuerpo(self, pantalla, px, py, desplazamiento):
+        r = self.radio
+        s = 1 if self.dir_mira.x >= 0 else -1
+        blanco, raya = (238, 240, 244), (70, 74, 84)
+        for dx in (-r + 3, -r + 9, r - 9, r - 3):
+            pygame.draw.line(pantalla, blanco, (px + dx, py + 4), (px + dx, py + r), 4)
+        pygame.draw.line(pantalla, blanco, (px - s * r, py), (px - s * (r + 13), py - 9), 4)               # cola
+        pygame.draw.ellipse(pantalla, blanco, (px - r - 3, py - r // 2 - 3, r * 2 + 6, r + 6))
+        for dx in (-r // 2 - 2, -2, r // 2 - 2):
+            pygame.draw.line(pantalla, raya, (px + dx, py - r // 2 - 1), (px + dx + 3, py + 3), 2)
+        cabeza = (px + s * (r + 2), py - 6)
+        for dx in (-6, 6):
+            pygame.draw.circle(pantalla, blanco, (cabeza[0] + dx, cabeza[1] - 7), 3)
+        pygame.draw.circle(pantalla, blanco, cabeza, 9)
+        pygame.draw.line(pantalla, raya, (cabeza[0], cabeza[1] - 8), (cabeza[0], cabeza[1] - 4), 2)
+        for dx in (-3, 3):
+            pygame.draw.circle(pantalla, (70, 160, 255), (cabeza[0] + dx, cabeza[1] - 1), 1)
+
+
+class ClonTigre(Monstruo):
+    """Clon de la Ilusion: PARTE de la vida, el daño y el empuje del tigre. No da XP ni monedas y
+    desaparece a los DURACION s o cuando muere el tigre."""
+    PARTE, DURACION = 0.25, 10.0
+    NIVEL, VIDA, DANO, EMPUJE = 12, TigreBlanco.VIDA * PARTE, TigreBlanco.DANO * PARTE, TigreBlanco.EMPUJE * PARTE
+    TIPO_DANO, VEL, RADIO, MASA = TigreBlanco.TIPO_DANO, TigreBlanco.VEL, TigreBlanco.RADIO, TigreBlanco.MASA
+    DETECCION, PIERDE = TigreBlanco.DETECCION, TigreBlanco.PIERDE
+    _dibujar_cuerpo = TigreBlanco._dibujar_cuerpo
+
+    def __init__(self, tigre, angulo):
+        p = tigre.posicion + pygame.Vector2(tigre.radio * 2 + 6, 0).rotate(angulo)
+        super().__init__(p.x, p.y)
+        self.tigre = tigre
+        self.restante = self.DURACION
+        self.alertado = True
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        self.restante -= dt
+        if self.restante <= 0 or not self.tigre.vivo:
+            self.vivo = False
+            return
+        super().actualizar(dt, jugador, amenazas, sistema)
+
+
+# -----------------------------
+# MINOTAURO
+# -----------------------------
+class Minotauro(Monstruo):
+    """Ruge cada RUGIDO_CD s. Modo Taurus (por debajo de la mitad de vida): ojos rojos, embiste mas
+    rapido y pega mas fuerte."""
+    NIVEL, VIDA, DANO, TIPO_DANO, VEL, EMPUJE, RADIO, MASA = 15, 120, 14, "magico", 80.0, 20, 20, 70.0
+    ESCUDO = ESCUDO_MAGICO = 10
+    XP, MONEDAS = 40.0, (1.0, 40, 40)
+    MAXIMO, REAPARICION, ZONA = 5, 180.0, "montaña"
+    DETECCION, PIERDE, PASEO, DESANGRADO, ALCANCE = 280.0, 800.0, 150.0, 0.20, 8
+    RUGIDO_CD, RUGIDO_DANO, RUGIDO_RALENT = 10.0, 10, 0.20
+    TAURUS_VIDA, TAURUS_DANO, TAURUS_VEL = 0.5, 18, 100.0
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+        self.taurus = False
+        self._cd_rugido = self.RUGIDO_CD / 2
+
+    def _pelear(self, dt, objetivo, jugador, sistema):
+        if not self.taurus and self.vida < self.vida_max * self.TAURUS_VIDA:
+            self.taurus = True
+            self.DANO, self.VEL = self.TAURUS_DANO, self.TAURUS_VEL
+        self._cd_rugido -= dt
+        if self._cd_rugido <= 0 and self._mirar(objetivo.posicion) <= F.OSO_RUGIDO_RADIO:
+            self._cd_rugido = self.RUGIDO_CD
+            sistema.lanzar_onda(F.RugidoOnda(self.posicion, ralent=self.RUGIDO_RALENT, dano=self.RUGIDO_DANO,
+                                             color=(200, 120, 80)))
+        super()._pelear(dt, objetivo, jugador, sistema)
+
+    def _dibujar_cuerpo(self, pantalla, px, py, desplazamiento):
+        r = self.radio
+        centro, frente = pygame.Vector2(px, py), self.dir_mira
+        lado = pygame.Vector2(-frente.y, frente.x)
+        pygame.draw.circle(pantalla, (112, 72, 48), centro, r)
+        pygame.draw.circle(pantalla, (70, 44, 30), centro, r, 2)
+        cabeza = centro + frente * (r - 4)
+        for s in (-1, 1):
+            cuerno = [cabeza + lado * s * 7, cabeza + lado * s * 17 + frente * 2, cabeza + lado * s * 16 + frente * 12]
+            pygame.draw.lines(pantalla, (235, 225, 200), False, cuerno, 4)
+        pygame.draw.circle(pantalla, (134, 90, 60), cabeza, 10)
+        pygame.draw.circle(pantalla, (190, 150, 120), cabeza + frente * 7, 5)
+        for s in (-1, 1):
+            pygame.draw.circle(pantalla, (255, 40, 30) if self.taurus else (20, 16, 14), cabeza + lado * s * 5 + frente * 2,
+                               3 if self.taurus else 2)
+
+
+# -----------------------------
+# ESPIRITUS ELEMENTALES
+# -----------------------------
+POTENCIA_ESPIRITUS = 0.4        # parte del daño de cada habilidad: entera mataba de un golpe en el nivel 12
+
+
+def _al_maximo(clase, potenciada=False):
+    """Habilidad de un personaje en su nivel maximo, con su daño reducido a POTENCIA_ESPIRITUS."""
+    hab = clase()
+    while hab.subir_nivel():
+        pass
+    if potenciada:
+        hab.desbloquear_potenciada()
+        while hab.subir_nivel():
+            pass
+    for campo in ("dano", "dano_base"):
+        if hasattr(hab, campo):
+            setattr(hab, campo, getattr(hab, campo) * POTENCIA_ESPIRITUS)
+    if hasattr(hab, "danos_ondas"):
+        hab.danos_ondas = [d * POTENCIA_ESPIRITUS for d in hab.danos_ondas]
+    return hab
+
+
+class CuchillaEnemiga(H.CuchillaCortante):
+    """Cuchilla de Cortar o Desmantelar de un enemigo: no destruye nada y las rocas la paran."""
+    anula_escudo = True
+    radio = H.CuchillaCortante.LARGO / 2
+
+    def actualizar(self, dt, limites_mundo):
+        min_x, min_y, max_x, max_y = limites_mundo
+        self.posicion += self.direccion * self.velocidad
+        self.recorrido += self.velocidad
+        self._actualizar_hitbox()
+        self.activo = ((self.alcance is None or self.recorrido < self.alcance)
+                       and min_x < self.posicion.x < max_x and min_y < self.posicion.y < max_y)
+
+
+class Espiritu(Monstruo):
+    """Neutral. En combate lanza sus MAGIAS {metodo: (recarga, segundos que se para a prepararla)},
+    la primera que tenga lista, y mientras tanto golpea."""
+    NIVEL, VIDA, DANO, TIPO_DANO, VEL, EMPUJE, RADIO, MASA = 12, 90, 12, "magico", 50.0, 20, 15, 30.0
+    XP, MONEDAS = 50.0, (1.0, 40, 40)
+    HOSTIL = False
+    MAXIMO, REAPARICION = 1, 180.0
+    MAGIAS = {}
+    COLOR = (255, 255, 255)
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+        self._recargas = {m: cada / 3 for m, (cada, _) in self.MAGIAS.items()}
+        self._preparando = None         # [metodo, segundos que faltan]
+        self.ondas = []                 # sus Ondas Sonoras
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        for m in self._recargas:
+            self._recargas[m] -= dt
+        for onda in self.ondas:
+            onda.actualizar(dt, amenazas)
+        self.ondas = [o for o in self.ondas if o.activa]
+        super().actualizar(dt, jugador, amenazas, sistema)
+
+    def _pelear(self, dt, objetivo, jugador, sistema):
+        if self._preparando is None:
+            lista = next((m for m, t in self._recargas.items() if t <= 0), None)
+            if lista is None:
+                super()._pelear(dt, objetivo, jugador, sistema)
+                return
+            self._recargas[lista], preparar = self.MAGIAS[lista]
+            self._preparando = [lista, preparar]
+        self._mirar(objetivo.posicion)
+        self._preparando[1] -= dt
+        if self._preparando[1] <= 0:
+            magia, self._preparando = self._preparando[0], None
+            getattr(self, magia)(sistema)
+
+    def _deambular(self, dt):
+        self._preparando = None
+        super()._deambular(dt)
+
+    def _durar(self, magia, segundos):
+        """La recarga de una magia con duracion empieza cuando se acaba."""
+        self._recargas[magia] += segundos
+        return segundos
+
+    def onda_sonora(self, sistema):
+        self.ondas.append(H.EmisionSonora(_al_maximo(H.OndaSonora), self.posicion, self.en_agua))
+
+    def dibujar_efectos(self, pantalla, desplazamiento):
+        for onda in self.ondas:
+            for anillo in onda.anillos:
+                anillo.dibujar(pantalla, desplazamiento)
+
+    def _dibujar_cuerpo(self, pantalla, px, py, desplazamiento):
+        r, t = self.radio, pygame.time.get_ticks() / 1000
+        oscuro = tuple(c * 3 // 5 for c in self.COLOR)
+        claro = tuple((c + 510) // 3 for c in self.COLOR)
+        py += round(math.sin(t * 2.5) * 2)
+        for i in range(4):                                                      # particulas que lo rodean
+            p = pygame.Vector2(r + 6, 0).rotate(t * 80 + i * 90)
+            pygame.draw.circle(pantalla, self.COLOR, (px + p.x, py + p.y * 0.6), 3)
+        pygame.draw.polygon(pantalla, oscuro, [(px - r + 2, py + 2), (px + r - 2, py + 2), (px, py + r + 9)])
+        pygame.draw.circle(pantalla, oscuro, (px, py), r)
+        pygame.draw.circle(pantalla, self.COLOR, (px, py - 1), r - 2)
+        pygame.draw.circle(pantalla, claro, (px, py - 3), r // 2)
+        for dx in (-4, 4):
+            pygame.draw.circle(pantalla, (25, 25, 35), (px + dx + round(self.dir_mira.x * 3), py - 2), 2)
+        if self._preparando is not None:
+            pygame.draw.circle(pantalla, claro, (px, py), r + 4 + round(self._preparando[1] * 12), 2)
+
+
+class EspirituFuego(Espiritu):
+    """Carga de Fuego, Estrella Ignea (la suya no destruye nada) y Paso 0."""
+    ESCUDO = ESCUDO_MAGICO = 15
+    ZONA = "bosque elfico"
+    CARGA, CARGA_ESTRELLA = 2, 4        # segundos de carga de cada esfera
+    MAGIAS = {"estrella_ignea": (30.0, CARGA_ESTRELLA), "carga_de_fuego": (10.0, CARGA), "paso_0": (15.0, 0.0)}
+    COLOR = (255, 125, 45)
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+        self.estrella = _al_maximo(H.CargaDeFuego, potenciada=True)
+        self.lanzador = types.SimpleNamespace(proyectiles=[], combustible=H.SistemaCombustible())   # de sus explosiones
+        self._t_invisible = 0.0
+
+    @property
+    def invisible(self):
+        return self._t_invisible > 0
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        self._t_invisible -= dt
+        self.estrella.actualizar_explosiones(dt, self.lanzador, amenazas, [], [], [], [])
+        super().actualizar(dt, jugador, amenazas, sistema)
+
+    def _golpear(self, objetivo):
+        self._t_invisible = 0.0         # atacar cancela Paso 0
+        return super()._golpear(objetivo)
+
+    def carga_de_fuego(self, sistema):
+        self._t_invisible = 0.0
+        self._lanzar_esfera(sistema, _al_maximo(H.CargaDeFuego), self.CARGA)
+
+    def estrella_ignea(self, sistema):
+        self._t_invisible = 0.0
+        self._lanzar_esfera(sistema, self.estrella, self.CARGA_ESTRELLA)
+
+    def paso_0(self, sistema):
+        self._t_invisible = self._durar("paso_0", _al_maximo(H.Paso0).duracion_activa)
+
+    def dibujar_efectos(self, pantalla, desplazamiento):
+        self.estrella.dibujar_suelo(pantalla, desplazamiento)
+        self.estrella.dibujar_explosiones(pantalla, desplazamiento)
+
+
+class EspirituViento(Espiritu):
+    """Cortar, tres cuchillas de Desmantelar hacia delante y Destello."""
+    DANO, VEL = 10, 100.0
+    ESCUDO = ESCUDO_MAGICO = 10
+    ZONA = "bosque elfico"
+    MAGIAS = {"desmantelar": (30.0, 0.8), "cortar": (10.0, 0.5), "destello": (15.0, 0.0)}
+    ABANICO = (-18, 0, 18)              # grados de las tres cuchillas
+    COLOR = (170, 235, 205)
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+        self._t_destello = 0.0
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        if self._t_destello > 0:
+            self._t_destello -= dt
+            if self._t_destello <= 0:
+                self.VEL = type(self).VEL
+        super().actualizar(dt, jugador, amenazas, sistema)
+
+    def _lanzar_cuchillas(self, sistema, hab, giros, alcance=None):
+        for giro in giros:
+            d = self.dir_mira.rotate(giro)
+            sistema.disparar(self, CuchillaEnemiga(self.posicion.x, self.posicion.y, d.x, d.y, hab.velocidad_cuchilla,
+                                                   hab.dano, False, self.radio, alcance=alcance, roja=alcance is not None))
+
+    def cortar(self, sistema):
+        self._lanzar_cuchillas(sistema, _al_maximo(H.Cortar), (0,))
+
+    def desmantelar(self, sistema):
+        self._lanzar_cuchillas(sistema, _al_maximo(H.Cortar, potenciada=True), self.ABANICO, H.Cortar.DESMANTELAR_ALCANCE)
+
+    def destello(self, sistema):
+        hab = _al_maximo(H.Destello)
+        self._t_destello = self._durar("destello", hab.duracion_activa)
+        self.VEL = type(self).VEL * (1 + hab.porcentaje_buff)
+
+
+class EspirituAgua(Espiritu):
+    """Onda Sonora. No sale de su lago."""
+    VIDA, ESCUDO, ESCUDO_MAGICO = 110, 10, 30
+    MAGIAS = {"onda_sonora": (10.0, 0.5)}
+    COLOR = (75, 150, 240)
+    en_agua = True
+
+    def __init__(self, x, y, lago=None):
+        super().__init__(x, y)
+        self.lago = lago
+
+    def _ir_hacia(self, punto, dt, vel):
+        antes = pygame.Vector2(self.posicion)
+        super()._ir_hacia(punto, dt, vel)
+        if self.lago is not None and self.lago.contiene(antes) and not self.lago.contiene(self.posicion):
+            self.posicion.update(antes)
+
+
+class EspirituTierra(Espiritu):
+    """Reforzamiento Magico, Onda Sonora y Burst de Fuerza."""
+    ESCUDO = ESCUDO_MAGICO = 20
+    CAMPO = 30.0                        # daño que absorbe su Reforzamiento Magico
+    ZONA = "rocas enanas"
+    MAGIAS = {"burst_de_fuerza": (30.0, 0.0), "onda_sonora": (15.0, 0.5), "reforzamiento": (10.0, 0.0)}
+    COLOR = (165, 125, 80)
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+        self.campo = 0.0                # daño que aun absorbe el Reforzamiento Magico
+        self._t_campo = 0.0
+        self._t_burst = 0.0
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        self._t_campo -= dt
+        if self._t_campo <= 0:
+            self.campo = 0.0
+        if self._t_burst > 0:
+            self._t_burst -= dt
+            if self._t_burst <= 0:
+                self.DANO = type(self).DANO
+        super().actualizar(dt, jugador, amenazas, sistema)
+
+    def recibir_dano(self, cantidad, tipo_dano="fisico", direccion_empuje=None):
+        absorbido = min(self.campo, max(0.0, float(cantidad)))
+        self.campo -= absorbido
+        return round(absorbido + super().recibir_dano(cantidad - absorbido, tipo_dano, direccion_empuje), 2)
+
+    def reforzamiento(self, sistema):
+        hab = _al_maximo(H.ReforzamientoMagico)
+        self.campo, self._t_campo = self.CAMPO, self._durar("reforzamiento", hab.duracion_activa)
+
+    def burst_de_fuerza(self, sistema):
+        hab = _al_maximo(H.BurstDeFuerza)
+        self._t_burst = self._durar("burst_de_fuerza", hab.duracion_activa)
+        self.DANO = round(type(self).DANO * (1 + hab.porcentaje_buff), 2)
+
+    def _dibujar_cuerpo(self, pantalla, px, py, desplazamiento):
+        super()._dibujar_cuerpo(pantalla, px, py, desplazamiento)
+        if self.campo > 0:
+            pygame.draw.circle(pantalla, H.ReforzamientoMagico.COLOR_CAMPO, (px, py), self.radio + 9, 2)
+
+
+# -----------------------------
 # SISTEMA
 # -----------------------------
-ESPECIES = (SlimePequeno, Slime, GranSlime, RanaVenenosa, Armadillo)      # las que andan sueltas
+ESPECIES = (SlimePequeno, Slime, GranSlime, RanaVenenosa, Armadillo, TigreBlanco, Minotauro, EspirituFuego,
+            EspirituViento, EspirituAgua, EspirituTierra)      # las que andan sueltas
+GRUPOS_OGROS = 4
+DISTANCIA_CASA = 3000.0         # desde el nivel 12 ninguna especie aparece mas cerca de la casa
+CERCA_MONTANA = 1500            # px hasta la Gran Montaña Antigua
 CABANAS = 5
 CABANA_DISTANCIA = 1500.0       # px entre dos cabañas (si se puede)
 ARMADILLO_EN_MONTANA = 0.75     # el resto aparece en cualquier sitio
@@ -600,6 +1114,7 @@ class SistemaMonstruos:
         self.nivel = 0
         self.vivos = []                 # todos los monstruos (los muertos salen al contar su XP)
         self.cabanas = []
+        self.ogros = []                 # grupos de ogros
         self.proyectiles = []           # (quien lo lanzo, proyectil)
         self._t_reaparicion = {c: 0.0 for c in ESPECIES}
 
@@ -620,6 +1135,50 @@ class SistemaMonstruos:
                                            for o in [cabana] + cabana.goblins):
                     self.vivos = [m for m in self.vivos if m not in cabana.goblins]
                     self.vivos += cabana.poblar(nivel)
+        if antes < Ogro.NIVEL <= nivel:
+            for _ in range(GRUPOS_OGROS):
+                self._nuevo_grupo_ogros(evitar)
+        elif antes < OgroGeneral.NIVEL <= nivel:
+            for grupo in self.ogros:            # el tercer ogro evoluciona a General
+                if any(m.vivo for m in grupo.miembros) and not any(evitar is not None and evitar.collidepoint(m.posicion)
+                                                                   for m in grupo.miembros):
+                    self.vivos = [m for m in self.vivos if m not in grupo.miembros]
+                    self.vivos += grupo.poblar(nivel)
+
+    def _punto_de_zona(self, zona, evitar=None, radio=25):
+        """Hueco libre de una zona, fuera de 'evitar' y lejos de la casa. None si no lo encuentra."""
+        limite, diseno = self.fauna.limite, DISENOS["principal"]
+        if zona == "bosque elfico":
+            rects = [diseno.rect_absoluto(limite, r) for r in diseno.BOSQUE_SUR]
+        elif zona == "montaña":
+            m = diseno.rect_absoluto(limite, diseno.MONTANA_OESTE)
+            rects = [pygame.Rect(m.right, m.top, CERCA_MONTANA, m.height)]
+        elif zona == "rocas enanas":
+            enanos = next(z for z in diseno.zonas if z["nombre"] == "Enanos")
+            centro = diseno.absoluto(limite, enanos["u"], enanos["v"])
+            rects = [r.rect.inflate(160, 160) for r in self.fauna.rocas
+                     if getattr(r, "gigante", False) and (centro - r.rect.center).length() <= enanos["radio"]]
+        for _ in range(200):
+            if zona == "bosque":
+                p = self.fauna._centro_manada(evitar)
+            elif rects:
+                r = random.choice(rects)
+                p = pygame.Vector2(random.uniform(r.left, r.right), random.uniform(r.top, r.bottom))
+            else:
+                break
+            if ((evitar is None or not evitar.collidepoint(p)) and self._libre(p, radio)
+                    and (p - self.fauna.centro_mundo).length() >= DISTANCIA_CASA):
+                return p
+        return None
+
+    def _nuevo_grupo_ogros(self, evitar=None, viejo=None):
+        p = self._punto_de_zona("bosque", evitar, 60)
+        if p is None:
+            return
+        if viejo is not None:
+            self.ogros.remove(viejo)
+        self.ogros.append(GrupoOgros(p))
+        self.vivos += self.ogros[-1].poblar(self.nivel)
 
     def _libre(self, p, radio):
         zona = pygame.Rect(round(p.x - radio), round(p.y - radio), radio * 2, radio * 2)
@@ -630,6 +1189,11 @@ class SistemaMonstruos:
         """Uno nuevo de una especie suelta. Devuelve False si no hay sitio (ranas sin lago)."""
         if clase is RanaVenenosa:
             nuevo = self._nueva_rana(evitar)
+        elif clase is EspirituAgua:
+            nuevo = self._nuevo_espiritu_agua(evitar)
+        elif clase.ZONA is not None:
+            p = self._punto_de_zona(clase.ZONA, evitar)
+            nuevo = None if p is None else clase(p.x, p.y)
         else:
             if clase is Armadillo and random.random() < ARMADILLO_EN_MONTANA:
                 p = self._punto_montana(evitar)
@@ -649,6 +1213,16 @@ class SistemaMonstruos:
         lago = random.choice(lagos)
         p = lago.centro + pygame.Vector2(lago.radio * 0.95, 0).rotate(random.uniform(0, 360))
         return None if evitar is not None and evitar.collidepoint(p) else RanaVenenosa(p.x, p.y, lago)
+
+    def _nuevo_espiritu_agua(self, evitar):
+        """En un lago sin zona profunda, para poder llegar hasta el."""
+        lagos = [c for c in self.fauna.charcos if c.radio >= PEZ_MIN_RADIO_LAGO and not getattr(c, "es_lago_profundo", False)
+                 and (c.centro - self.fauna.centro_mundo).length() >= DISTANCIA_CASA
+                 and (evitar is None or not evitar.collidepoint(c.centro))]
+        if not lagos:
+            return None
+        lago = random.choice(lagos)
+        return EspirituAgua(lago.centro.x, lago.centro.y, lago)
 
     def _punto_montana(self, evitar):
         """Junto a una roca gigante, en un hueco libre."""
@@ -679,7 +1253,7 @@ class SistemaMonstruos:
                 continue
             nombre = clase.__name__
             self._t_reaparicion[clase] += dt * self.fauna._ritmo(nombre)
-            if self._t_reaparicion[clase] < REAPARICION:
+            if self._t_reaparicion[clase] < clase.REAPARICION:
                 continue
             self._t_reaparicion[clase] = 0.0
             hay = sum(type(m) is clase for m in self.vivos)
@@ -699,6 +1273,11 @@ class SistemaMonstruos:
                 self._nueva_cabana(zona, cabana)
             elif not zona.collidepoint(cabana.posicion):
                 self.vivos += cabana.poblar(self.nivel)
+        for grupo in list(self.ogros):
+            if not any(m.vivo for m in grupo.miembros):
+                grupo.t_vacio += dt
+                if grupo.t_vacio >= grupo.REAPARICION:
+                    self._nuevo_grupo_ogros(zona, grupo)
 
     # ---- Cada fotograma
     def recoger_muertes(self):
@@ -721,7 +1300,7 @@ class SistemaMonstruos:
     def actualizar(self, dt, jugador, zona, hostiles):
         # no pelean con los demas animales (los zorros hambrientos van en 'hostiles')
         objetivos = [o for o in hostiles if not isinstance(o, AnimalCombatible)]
-        for m in self.vivos:
+        for m in list(self.vivos):              # el tigre añade sus clones
             if zona.collidepoint(m.posicion):
                 m.actualizar(dt, jugador, objetivos, self)
         self._actualizar_proyectiles(dt, objetivos)
@@ -741,14 +1320,19 @@ class SistemaMonstruos:
             if getattr(p, "clavada", False) or not p.activo:
                 continue
             if any(r.rect.colliderect(p.hitbox) or r.rect.clipline(previa, p.posicion) for r in self.fauna._rocas_mundo):
-                p.activo = False
+                self._parar(p)
                 continue
             for o in objetivos:
                 if (o.posicion - p.posicion).length() <= getattr(o, "radio", 10) + p.radio:
-                    p.activo = False
+                    self._parar(p)
                     self._impactar(autor, p, o)
                     break
         self.proyectiles = [(a, p) for a, p in self.proyectiles if p.activo]
+
+    def _parar(self, p):
+        if hasattr(p, "impactar"):
+            p.impactar()                        # la Estrella Ignea explota
+        p.activo = False
 
     def _impactar(self, autor, p, objetivo):
         """Daño del proyectil y sus efectos (veneno de la flecha, quemadura del fuego). El Escudo
@@ -760,7 +1344,9 @@ class SistemaMonstruos:
         bloquear = getattr(objetivo, "bloquear_con_escudo", None)
         if bloquear is not None and bloquear(dano, p.posicion):
             return
-        objetivo.recibir_dano(dano, p.tipo_dano)
+        aplicado = objetivo.recibir_dano(dano, p.tipo_dano)
+        if aplicado and getattr(p, "anula_escudo", False):
+            anular_escudo_magico(objetivo)
         if hasattr(objetivo, "aplicar_empuje"):
             objetivo.aplicar_empuje(p.direccion, autor.EMPUJE)
         if hasattr(objetivo, "marcar_golpe"):
@@ -772,7 +1358,7 @@ class SistemaMonstruos:
 
     # ---- Consultas y dibujo
     def cerca(self, zona):
-        return [m for m in self.vivos if m.vivo and zona.collidepoint(m.posicion)]
+        return [m for m in self.vivos if m.vivo and not m.invisible and zona.collidepoint(m.posicion)]
 
     def cabanas_cerca(self, vista):
         zona = vista.inflate(MARGEN_CULL * 2, MARGEN_CULL * 2)
@@ -783,7 +1369,11 @@ class SistemaMonstruos:
             m.alertado = False
 
     def dibujar(self, pantalla, vista, desplazamiento):
-        for o in self.cabanas_cerca(vista) + self.cerca(vista.inflate(MARGEN_CULL * 2, MARGEN_CULL * 2)):
+        zona = vista.inflate(MARGEN_CULL * 2, MARGEN_CULL * 2)
+        for m in self.vivos:
+            if zona.collidepoint(m.posicion):
+                m.dibujar_efectos(pantalla, desplazamiento)
+        for o in self.cabanas_cerca(vista) + self.cerca(zona):
             o.dibujar(pantalla, desplazamiento)
         for _, p in self.proyectiles:
             p.dibujar(pantalla, desplazamiento)

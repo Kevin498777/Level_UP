@@ -118,7 +118,7 @@ Golpe brutal: golpe al suelo que genera una onda sonora de 40 de daño mágico y
 
 ---
 
-## Fase E — nivel 12 a 15
+## Fase E — nivel 12 a 15 (HECHA el 04/12/2026, valores finales en `../Fauna.md`)
 
 **Ogros** (nv12) — usan Mandoble. |120 HP|D=25(F)|V=50|XP=20|Di=20|CM=4 grupos|E=15|DF=30|
 Tienen un lobo normal de mascota; atacan el lobo y el ogro. Grupos de 2 ogros y un Ogro General.

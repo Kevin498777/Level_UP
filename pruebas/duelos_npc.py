@@ -51,8 +51,8 @@ def con_cabana(clase):
 
 
 # Monstruos (Fase C): estan en fauna.monstruos.vivos
-MONSTRUOS = {c.__name__: con_cabana(c) if issubclass(c, M.Goblin) else c
-             for c in M.ESPECIES + (M.Goblin, M.GoblinArquero, M.GoblinMago, M.GoblinGeneral)}
+MONSTRUOS = {c.__name__: con_cabana(c) if issubclass(c, M.MonstruoArmado) else c
+             for c in M.ESPECIES + (M.Goblin, M.GoblinArquero, M.GoblinMago, M.GoblinGeneral, M.Ogro)}
 NIVELES = (1, 3, 5, 8, 12, 16)
 DT = 1 / 60
 TIEMPO_MAX = 90.0

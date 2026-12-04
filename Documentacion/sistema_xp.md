@@ -89,6 +89,12 @@ La tabla está pensada para llegar al nivel 20 en **unas 2 horas** de caza. Simu
 | Goblin mágico | 10 | 100 % | 10 | 10 |
 | Goblin General | 15 | 100 % | 15 | 15 |
 | Oso blanco | 25 | 100 % | 20 | 20 |
+| Ogro | 20 | 100 % | 20 | 20 |
+| Lobo de un ogro | 5 | 100 % | 5 | 10 |
+| Ogro General | 30 | 100 % | 30 | 30 |
+| Tigre blanco | 50 | 100 % | 60 | 60 |
+| Minotauro | 40 | 100 % | 40 | 40 |
+| Espíritu elemental | 50 | 100 % | 40 | 40 |
 | Cabaña goblin | — | 100 % | 1 | 1 |
 | Orbe de curación de la cueva del oso | +2 | — | — | — |
 | Orbe de XP de la cueva del oso | +5 | — | — | — |

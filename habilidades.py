@@ -2026,6 +2026,13 @@ def dibujar_panel_habilidades(pantalla, x, y, ancho, alto, habilidades, jugador,
             if ancho_l > 0:
                 pygame.draw.rect(pantalla, (255, 150, 50), (tarjeta_x + pad, bar_y, ancho_l, 7), border_radius=3)
 
+        elif hab.estado == "LISTA" and hab.tecla_str in jugador.bloqueos:
+            segundos = jugador.bloqueos[hab.tecla_str]
+            pantalla.blit(fuente_mini.render("BLOQUEADA", True, (255, 110, 110)), (tarjeta_x + pad, y_estado))
+            txt_tiempo = fuente_contador.render(f"{segundos:.1f}s", True, (255, 170, 170))
+            pantalla.blit(txt_tiempo, (tarjeta_x + tarjeta_w - txt_tiempo.get_width() - pad, y_cont))
+            pygame.draw.rect(pantalla, (90, 35, 35), (tarjeta_x + pad, bar_y, bw, 7), border_radius=3)
+
         elif hab.estado == "LISTA":
             txt_est = fuente_mini.render("LISTA (Disponible)", True, (120, 255, 160))
             pantalla.blit(txt_est, (tarjeta_x + pad, y_estado))

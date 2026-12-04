@@ -85,13 +85,13 @@ M Mapas nuevos: carril aparte (empieza cuando llegue cada maqueta en pixel art)
   **Dagas del tirano** (sistema de **furia**) y **Orbe mágico** (multiplicador mágico + energía).
 - **Depende de:** A y B (multiplicador mágico).
 
-### Fase E — Fauna media (nivel 12 → 15) — **SIGUIENTE**
+### Fase E — Fauna media (nivel 12 → 15) — **HECHA (04/12/2026)**
 - nv12: **Ogros** (Mandoble, lobo de mascota, grupos), **Tigre blanco** (Ilusión con clones, bloquea tu habilidad [4]),
-  **Espíritus elementales** (sin diseñar: entran solo cuando estén diseñados)
+  **Espíritus elementales**
 - nv15: **Ogro General** (Hacha de batalla de D), **Minotauros** (Rugido feroz, modo Taurus)
 - **Depende de:** C (sistema de aparición) y D (Hacha de batalla).
 
-### Fase F — Fauna alta (nivel 30 → 35)
+### Fase F — Fauna alta (nivel 30 → 35) — **SIGUIENTE**
 - nv30: **Demonios de rango bajo** (Palabras Malditas al máximo), **Dragones**, **Golems del infinito**
 - nv35: **Demonios de rango superior** (Dagas del tirano, Palabras Malditas, Espectro, Corrosión, "Maldad"),
   **Bestia Mítica** (sin diseñar)

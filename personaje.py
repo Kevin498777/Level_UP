@@ -264,6 +264,7 @@ class Personaje:
         # Segundos restantes de invulnerabilidad a golpes (tras recibir uno)
         self.t_invulnerable = 0.0
         self.reloj = 0.0                 # tiempo de juego acumulado (ver actualizar_reloj)
+        self.bloqueos = {}               # tecla de habilidad -> s que no se puede activar
 
         # Autoapuntado: enemigo fijado (None si no está activo)
         self.objetivo_apuntado = None
@@ -784,7 +785,7 @@ class Personaje:
 
     def pulsar_habilidad(self, hab):
         """Pulsar la tecla de una habilidad: cargar, modo combate de la invocacion o activarla."""
-        if self.controlado:
+        if self.controlado or (hab.estado == "LISTA" and hab.tecla_str in self.bloqueos):
             return
         if getattr(hab, "cargable", False):
             hab.iniciar_carga(self)
@@ -1251,6 +1252,13 @@ class Personaje:
     def actualizar_reloj(self, dt):
         """Tiempo de juego del personaje (esperas por enemigo, p. ej. el aturdimiento electrico)."""
         self.reloj += dt
+
+    def bloquear_habilidad(self, tecla, segundos):
+        """Rugido intimidante: la habilidad de esa tecla no se puede activar (lo ya activo sigue)."""
+        self.bloqueos[tecla] = max(segundos, self.bloqueos.get(tecla, 0.0))
+
+    def actualizar_bloqueos(self, dt):
+        self.bloqueos = {tecla: t - dt for tecla, t in self.bloqueos.items() if t > dt}
 
     def actualizar_invulnerabilidad(self, dt):
         if self.t_invulnerable > 0:

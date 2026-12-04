@@ -259,6 +259,8 @@ Cuenta el **nivel más alto que has alcanzado** en la partida: al morir, el mund
 | 5 | Lobos y alfa, cocodrilo, slime, Gran Slime, rana venenosa, armadillo mágico, goblin y goblin arquero |
 | 7 | Lobo solitario, goblin mágico |
 | 10 | Goblin General, oso blanco |
+| 12 | Ogros con sus lobos, tigre blanco, espíritus elementales |
+| 15 | Ogro General, minotauro |
 
 | Monstruo | Vida | Daño | Vel. | Escudo F / M | Cantidad |
 |---|---|---|---|---|---|
@@ -272,12 +274,25 @@ Cuenta el **nivel más alto que has alcanzado** en la partida: al morir, el mund
 | Goblin mágico | 30 | Carga de Fuego | 50 | 0 / 15 | 30 % de las cabañas |
 | Goblin General | 100 | 20 físico | 70 | 25 / 0 | 50 % de las cabañas |
 | Oso blanco | 200 | 30 físico | 100 / 130 | — | 1 |
+| Ogro | 70 | 12 físico | 50 | 10 / 0 | 4 grupos de 3, cada ogro con un lobo |
+| Ogro General | 130 | 16 físico | 60 | 20 / 0 | 1 por grupo |
+| Tigre blanco | 120 | 14 mágico | 120 | — | 3 |
+| Minotauro | 120 | 14 mágico (Taurus: 18) | 80 (Taurus: 100) | 10 / 10 | 5 |
+| Espíritu del Fuego | 90 | 12 mágico | 50 | 15 / 15 | 1 |
+| Espíritu del Viento | 90 | 10 mágico | 100 | 10 / 10 | 1 |
+| Espíritu del Agua | 110 | 12 mágico | 50 | 10 / 30 | 1 |
+| Espíritu de la Tierra | 90 | 12 mágico | 50 | 20 / 20 | 1 |
 
 - **Slimes:** el Gran Slime se divide en 2 slimes y el slime en 4 pequeños. El Gran Slime salta cada 5 s: onda pequeña de 10 de daño mágico y 15 % de ralentización.
 - **Armadillo:** neutral, solo pelea si le atacas. *Coraza Dual:* bajo el 50 % de vida gana +150 de cada escudo, una vez. *Caparazón de acero:* bajo el 10 % parpadea en azul 3 s y después es invulnerable y se cura 5 por segundo hasta el máximo. **Cortar** o **Desmantelar** se lo quitan para siempre.
 - **Goblins:** 5 cabañas, hasta 6 goblins en cada una; si atacas a uno se alerta todo el grupo. El arquero tarda 3 s en disparar. El mágico carga su fuego de 3 a 5 s y el nivel de la habilidad es el tuyo menos 2 (entre 5 y 20). *Golpe brutal* del General (cada 10 s): onda de 40 de daño mágico y 20 % de ralentización.
 - **Cabañas:** 100 de vida; solo las rompen tus golpes directos y dan 1 moneda. Si matas a todo el grupo vuelve a los 3 min; si la destruyes, a los 3 min hay otra en otro bosque.
 - **Oso blanco:** sustituye a un oso al azar en su cueva. Rugido cada 10 s (35 de daño mágico, 20 % de ralentización) y se cura 1 de vida cada 2 s mientras pelea.
+- **Ogros (04/12/2026):** en los bosques. Primero atacan los normales y los lobos; el General, cuando muere un ogro o si le golpeas a él. A los 3 min de morir todo el grupo sale otro en otro bosque.
+- **Tigre blanco:** en los bosques; 30 % de desangrar. *Ilusión* (cada 20 s): 2 clones con el 25 % de su vida, daño y empuje durante 10 s, sin XP ni monedas. *Rugido intimidante* (cada 15 s): 1 de daño mágico, 20 % de ralentización y **bloquea tu habilidad [4] 10 s**.
+- **Minotauro:** junto a la Gran Montaña Antigua; 20 % de desangrar. Rugido cada 10 s (10 de daño mágico, 20 % de ralentización). *Taurus* bajo el 50 % de vida: ojos rojos, más rápido y más daño.
+- **Espíritus:** neutrales, con las habilidades al nivel máximo pero al 40 % de daño (`POTENCIA_ESPIRITUS`; el Reforzamiento de Tierra absorbe 30). Fuego (bosque de los elfos): Carga de Fuego, Estrella Ígnea y Paso 0. Viento (bosque de los elfos): Cortar, 3 cuchillas de Desmantelar (sin combustible) y Destello. Agua (un lago, del que no sale): Onda Sonora. Tierra (rocas de los enanos): Reforzamiento Mágico, Onda Sonora y Burst de Fuerza.
+- Tigres, minotauros y espíritus reaparecen a los 3 min. Nada de nivel 12 o más aparece a menos de 3000 px de la casa. Los NPC no los cazan. Valores rebajados el 04/12/2026 tras medirlos con duelos: un NPC del nivel en que aparecen gana a solas cerca de 1 de cada 5 (al ogro suelto, más de la mitad; al grupo entero, casi nunca).
 - Las rocas paran sus flechas y su fuego, y el **Escudo** los bloquea. No destruyen rocas, árboles ni lagos.
 
 ---
