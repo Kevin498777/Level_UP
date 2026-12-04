@@ -1,6 +1,7 @@
 import pygame
 import math
-from herramientas import EspadaLigera, HERRAMIENTAS_DISPONIBLES, crear_herramienta
+from sprites import ALFA_SPRITE_INVISIBLE
+from herramientas import EspadaLigera, EternalDarkness, HERRAMIENTAS_DISPONIBLES, crear_herramienta
 from talismanes import (ColeccionTalismanes, GestorSombras, BRUJULA_ANGULO, RETIRADA_UMBRAL, huecos_de_nivel,
                         RETIRADA_VELOCIDAD, ACUATICA_DEBUFF_PROFUNDA, CONCENTRACION_DEBUFF_AGUA,
                         CONCENTRACION_DEBUFF_PROFUNDA, SOBRECARGA_RADIO, SOBRECARGA_EMPUJE,
@@ -111,6 +112,7 @@ def repartir_dano(cantidad, tipo_dano, escudo_disp):
 # CLASE PERSONAJE
 # -----------------------------
 class Personaje:
+    sprite = None               # SpritePersonaje (pixel art); None = circulo con ojos
     vida_minima_veneno = 1      # el veneno nunca mata a un personaje: lo deja a 1 de vida (EfectoVeneno)
 
     def __init__(self, nombre, x, y, tamano, velocidad, vida, fuerza, energia, escudo, color, habilidades=None, herramienta=None, escudo_magico=0):
@@ -206,6 +208,7 @@ class Personaje:
         self.coleccion_habilidades = list(self.habilidades)
         # Efectos temporales de habilidades no equipadas (ej. los que otorga Golpe de Suerte)
         self.efectos_extra = []
+        self.efectos_arma = ()           # habilidades que da el arma en la mano (Darkness)
         self.herramienta = herramienta if herramienta is not None else EspadaLigera()
         self.coleccion_herramientas = [self.herramienta]   # herramientas conseguidas (1 equipada)
         # Empieza con los escudos llenos incluyendo el bonus de la herramienta Escudo
@@ -359,8 +362,8 @@ class Personaje:
         self._bonos_talismanes = b
 
     def actualizar_bonos_arma(self):
-        """Vida y energía máximas que da el arma en la mano (furia de las Dagas del tirano y Orbe
-        mágico). Al perderlas, la vida y la energía se recortan al máximo nuevo."""
+        """Vida y energía máximas (furia y orbes) y habilidades (Darkness) que da el arma en la mano. Al
+        perderlas, la vida y la energía se recortan al máximo nuevo."""
         arma = self.herramienta
         en_mano = arma is not None and arma.activa
         vida = round((self.vida_max - self._bono_vida_arma) * arma.bono_furia, 2) if en_mano else 0.0
@@ -373,6 +376,14 @@ class Personaje:
             self.vida_max = round(self.vida_max + vida - self._bono_vida_arma, 2)
             self._bono_vida_arma = vida
             self.vida = min(self.vida, self.vida_max)
+        nuevos = arma.efectos if en_mano else ()
+        if nuevos is not self.efectos_arma:
+            viejos, self.efectos_arma = self.efectos_arma, nuevos
+            for efecto in nuevos:
+                efecto.ejecutar_activacion(self)
+            for efecto in viejos:
+                efecto.estado = "LISTA"
+                efecto.restaurar_efecto(self)
 
     def actualizar_talismanes(self, dt):
         """Anillo de regeneración vital: gasta 1 de durabilidad por segundo mientras la energía no
@@ -522,7 +533,11 @@ class Personaje:
         self.habilidades[:] = [h for h in self.huecos_habilidades if h is not None]
 
     def tiene_herramienta(self, nombre):
-        return any(h.nombre == nombre for h in self.coleccion_herramientas)
+        return self.buscar_herramienta(nombre) is not None
+
+    def buscar_herramienta(self, nombre):
+        """La de tu coleccion con ese nombre, o en la que evoluciono. None si no la tienes."""
+        return next((h for h in self.coleccion_herramientas if nombre in (h.nombre, h.evolucion_de)), None)
 
     def tiene_habilidad(self, nombre):
         return any(h.nombre == nombre for h in self.coleccion_habilidades)
@@ -556,6 +571,8 @@ class Personaje:
         self._aturdir_electrico(enemigo)
         if bono > 0 and not getattr(enemigo, "vivo", True):
             espectro.ejecutar()
+        if self.herramienta:
+            self.herramienta.al_golpear(self)
         return aplicado
 
     def al_lanzar_magia(self):
@@ -702,8 +719,8 @@ class Personaje:
         return list(self.habilidades) + [self.sombras_anillo]
 
     def habilidades_en_efecto(self):
-        """Habilidades equipadas más los efectos temporales activos (ej. de Golpe de Suerte)."""
-        return self.habilidades + self.efectos_extra
+        """Habilidades equipadas, efectos temporales activos (ej. de Golpe de Suerte) y los del arma."""
+        return self.habilidades + self.efectos_extra + list(self.efectos_arma)
 
     @property
     def invisible(self):
@@ -889,6 +906,44 @@ class Personaje:
         """True si la regeneracion de energia ya llego a su maximo (REGEN_ENERGIA_TOPE)."""
         return self.bono_regen_energia >= REGEN_ENERGIA_TOPE - 1e-9
 
+    def _recalcular_fuerza(self):
+        """Fuerza actual tras cambiar la base: con un Burst activo, la base con su aumento."""
+        burst = next((h for h in self.habilidades_en_efecto() if h.nombre == "Burst de Fuerza" and h.estado == "ACTIVA"), None)
+        if burst is not None:
+            burst.restaurar_efecto(self)
+        else:
+            self.fuerza = self.fuerza_base
+
+    # ---------------------------------------------------------------- Corrupcion (Darkness)
+    def arma_corrupta(self):
+        """El arma de tu coleccion que llego al maximo de corrupcion, o None."""
+        return next((h for h in self.coleccion_herramientas
+                     if getattr(h, "corrupcion", 0.0) >= getattr(h, "CORRUPCION_MAX", 1.0)), None)
+
+    def estadisticas_base(self):
+        """Estadisticas propias, sin lo que suman los anillos y el arma."""
+        anillos = self._bonos_talismanes
+        return {"vida_max": round(self.vida_max - anillos.get("vida_max", 0) - self._bono_vida_arma, 2),
+                "energia_max": self.energia_max - anillos.get("energia_max", 0) - self._bono_energia_arma,
+                "cadencia": round(self.cadencia - anillos.get("cadencia", 0), 2),
+                "escudo_max_base": self.escudo_max_base, "escudo_magico_max_base": self.escudo_magico_max_base,
+                "fuerza_base": self.fuerza_base, "velocidad_base": self.velocidad_base,
+                "bono_regen_energia": self.bono_regen_energia}
+
+    def vencer_corrupcion(self, estadisticas):
+        """Vencio a su demonio: suma 'estadisticas' a las suyas y Darkness evoluciona."""
+        for nombre, valor in estadisticas.items():
+            setattr(self, nombre, round(getattr(self, nombre) + valor, 4))
+        self.recalcular_talismanes()
+        self._recalcular_fuerza()
+        self.vida, self.energia = self.vida_max, self.energia_max
+        vieja = self.arma_corrupta()
+        nueva = EternalDarkness()
+        self.coleccion_herramientas[self.coleccion_herramientas.index(vieja)] = nueva
+        if self.herramienta is vieja:
+            nueva.activa = vieja.activa
+            self.herramienta = nueva
+
     def subir_stat(self, nombre):
         """Gasta 1 punto de mejora en la estadística indicada (incrementos fijos)."""
         if self.puntos_mejora <= 0:
@@ -900,9 +955,7 @@ class Personaje:
                 self.recalcular_talismanes()       # el sacrificio vuelve a ser el 50 % del total
         elif nombre == "fuerza":
             self.fuerza_base = round(self.fuerza_base + 0.2, 2)
-            # Si no hay un Burst activo, reflejar el cambio en la fuerza actual
-            if not any(h.nombre == "Burst de Fuerza" and h.estado == "ACTIVA" for h in self.habilidades_en_efecto()):
-                self.fuerza = self.fuerza_base
+            self._recalcular_fuerza()
         elif nombre == "velocidad":
             self.velocidad_base = round(self.velocidad_base + 0.1, 2)
         elif nombre == "cadencia":
@@ -933,7 +986,7 @@ class Personaje:
     def mejorar_herramienta(self):
         """Gasta los puntos del arma equipada (segun su rareza) para subirla un nivel o repararla."""
         arma = self.herramienta
-        if arma is None or self.puntos_mejora < arma.costo_mejora or not arma.subir_nivel():
+        if arma is None or self.puntos_mejora < arma.costo_mejora or not arma.mejorar():
             return False
         self.puntos_mejora -= arma.costo_mejora
         return True
@@ -1434,8 +1487,11 @@ class Personaje:
         if self.furia_activa:
             self._dibujar_brillo_furia(pantalla, pos_x, pos_y)
 
-        # Círculo base del personaje
-        pygame.draw.circle(pantalla, self.color, (pos_x, pos_y), self.radio)
+        # Círculo base del personaje (con sprite, su sombra en el suelo)
+        if self.sprite is None:
+            pygame.draw.circle(pantalla, self.color, (pos_x, pos_y), self.radio)
+        else:
+            self.sprite.dibujar_sombra(pantalla, pos_x, pos_y)
 
         # Círculos de habilidad cambiados al INTERIOR del círculo (para no alterar la percepción del hitbox)
         destello_activo = any(h.nombre == "Destello" and h.estado == "ACTIVA" for h in en_efecto)
@@ -1457,7 +1513,8 @@ class Personaje:
             pygame.draw.circle(pantalla, (240, 140, 40), (pos_x, pos_y), max(4, self.radio - 5), 1)
 
         # Borde exterior blanco exacto (delimitador físico del radio / hitbox)
-        pygame.draw.circle(pantalla, (255, 255, 255), (pos_x, pos_y), self.radio, 2)
+        if self.sprite is None:
+            pygame.draw.circle(pantalla, (255, 255, 255), (pos_x, pos_y), self.radio, 2)
 
         # Envenenado: anillo verde exterior (como en los enemigos)
         if self.veneno is not None:
@@ -1469,7 +1526,10 @@ class Personaje:
             pygame.draw.circle(pantalla, COLOR_INMOVILIZADO, (pos_x, pos_y), self.radio + 8, 1)
 
         # Ojos: dos puntos negros que siempre miran hacia donde se dirige el personaje
-        self._dibujar_ojos(pantalla, pos_x, pos_y, (10, 10, 14))
+        if self.sprite is None:
+            self._dibujar_ojos(pantalla, pos_x, pos_y, (10, 10, 14))
+        else:
+            self.sprite.dibujar(pantalla, self, pos_x, pos_y)
 
         # Dibujar herramienta rotada sincronizada con el personaje
         if self.herramienta:
@@ -1514,7 +1574,10 @@ class Personaje:
             pygame.draw.circle(pantalla, color, (round(ojo_x), round(ojo_y)), radio_ojo)
 
     def _dibujar_invisible(self, pantalla, pos_x, pos_y):
-        """Silueta casi transparente: relleno muy tenue, contorno suave y ojos."""
+        """Silueta casi transparente: relleno muy tenue, contorno suave y ojos (o el sprite tenue)."""
+        if self.sprite is not None:
+            self.sprite.dibujar(pantalla, self, pos_x, pos_y, ALFA_SPRITE_INVISIBLE)
+            return
         r = self.radio
         capa = pygame.Surface((r * 2 + 4, r * 2 + 4), pygame.SRCALPHA)
         centro = (r + 2, r + 2)

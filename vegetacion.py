@@ -214,7 +214,7 @@ ARBOL_COPA_BASE = 34           # radio de la copa a escala 1 (solo visual)
 ARBOL_TRONCO_BASE = 7          # radio del tronco (solido) a escala 1
 ARBOL_ESPACIADO = 110          # separacion objetivo entre arboles de un bosque
 
-COLOR_SOMBRA_ARBOL = (20, 23, 29)
+COLOR_SOMBRA_ARBOL = (84, 148, 62)     # hierba en sombra
 COLOR_TRONCO = (92, 66, 44)
 COLOR_TRONCO_BORDE = (60, 42, 28)
 COLOR_RAMA_SECA = (74, 56, 40)

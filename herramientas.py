@@ -1,15 +1,17 @@
 import pygame
 import math
+import habilidades as H
 from talismanes import COMUN, ESPECIAL, EPICO, LEGENDARIO
 
 # -----------------------------
 # CALIDAD DE LAS ARMAS (mismas rarezas que los anillos)
 # -----------------------------
 NIVEL_MAX_ARMA = {COMUN: 10, ESPECIAL: 10, EPICO: 5, LEGENDARIO: 3}
-COSTO_NIVEL_ARMA = {COMUN: 1, ESPECIAL: 2, EPICO: 3}    # puntos de mejora por nivel (o por reparar)
+COSTO_NIVEL_ARMA = {COMUN: 1, ESPECIAL: 2, EPICO: 3, LEGENDARIO: 4}    # puntos por nivel (o por reparar)
 COLOR_BORDE_ARMA = (18, 22, 28)
 COLOR_MADERA = (125, 88, 52)
 COLOR_MIRA_ROJA = (255, 60, 60)
+COLOR_DIVINO = (255, 215, 90)
 
 # -----------------------------
 # CLASE BASE DE HERRAMIENTAS
@@ -29,13 +31,20 @@ class HerramientaBase:
     Durabilidad: cada golpe que hace daño gasta 1 punto. Al llegar a 0 la herramienta
     se ROMPE: pierde todos sus niveles (vuelve a nivel 1) y queda inutilizable hasta
     que se sube de nivel, momento en el que recupera toda su durabilidad.
+
+    Las legendarias solo suben de nivel repitiendose en el Gacha: los puntos solo las reparan, y al
+    romperse conservan su nivel.
     """
 
     rareza = COMUN
+    DURACION_VENTANA_GOLPE = 0.18    # s del golpe/animacion; la hitbox esta activa todo ese tiempo
     # Extras del portador con el arma en la mano
     bono_magico = 0.0            # daño magico (Baculo y Orbe magico)
     bono_energia = 0             # energia maxima (Orbe magico)
-    bono_furia = 0.0             # vida maxima, velocidad y daño del arma (Dagas del tirano en furia)
+    bono_furia = 0.0             # vida maxima, velocidad y daño del arma (armas con furia activa)
+    efectos = ()                 # habilidades que da sin coste ni limite de tiempo (Darkness)
+    MODOS = ()                   # modos de uso, si tiene varios (Darkness)
+    evolucion_de = None          # arma del Gacha de la que viene
 
     def __init__(self, nombre, tecla, tecla_str, dano, debuff, durabilidad, cadencia,
                  inclinacion, factor_largo, factor_ancho=1.0, puntos_empuje=2):
@@ -66,7 +75,6 @@ class HerramientaBase:
         self.tiempo_desde_golpe = 999.0             # Tiempo desde el ultimo golpe (recarga)
         self.golpeando = False                      # True durante la ventana activa del golpe
         self.tiempo_ventana_golpe = 0.0             # Cuenta atras de la ventana activa
-        self.DURACION_VENTANA_GOLPE = 0.18          # Dura el golpe/animacion; la hitbox esta activa todo ese tiempo
         self.angulo_swing = 0.0                     # Grados de barrido del arco durante el golpe (0 = reposo)
         self.SWING_INICIO = 70.0                    # Angulo inicial del arco (grados)
         self.SWING_FIN = -40.0                      # Angulo final del arco (grados)
@@ -122,6 +130,21 @@ class HerramientaBase:
         self._aplicar_nivel(reparar=True)
         return False
 
+    @property
+    def mejorable(self):
+        """True si se le pueden gastar puntos de mejora."""
+        return self.roto or (self.nivel < self.nivel_max and self.rareza != LEGENDARIO)
+
+    def mejorar(self):
+        """Con puntos de mejora: sube un nivel o la repara (a una legendaria solo la repara)."""
+        if self.rareza != LEGENDARIO:
+            return self.subir_nivel()
+        if not self.roto:
+            return False
+        self.roto = False
+        self._aplicar_nivel(reparar=True)
+        return True
+
     def desgastar(self, cantidad=1):
         """Gasta durabilidad (llamar una vez por cada golpe que hace daño). Rompe al llegar a 0."""
         if self.roto:
@@ -132,14 +155,18 @@ class HerramientaBase:
             self._romper()
 
     def _romper(self):
-        """La herramienta se rompe: pierde todos los niveles y queda inutilizable hasta repararla."""
+        """La herramienta se rompe: pierde los niveles (salvo las legendarias) y queda inutilizable."""
         self.roto = True
-        self.nivel = 1
+        if self.rareza != LEGENDARIO:
+            self.nivel = 1
         self.activa = False
         self.hitbox = None
 
     def nivel_maximo(self):
         return self.nivel >= self.nivel_max and not self.roto
+
+    def al_golpear(self, jugador):
+        """El portador acaba de golpear a alguien con el arma."""
 
     def barra_estado(self):
         """Fila extra del panel: (texto, color, parte llena de la barra, color de la barra) o None."""
@@ -598,6 +625,7 @@ class Flecha:
     VELOCIDAD = 12.0        # px por frame (como los demas proyectiles)
     LARGO = 16              # largo dibujado de la flecha
     TIEMPO_CLAVADA = 3.0    # segundos que queda en el suelo al final del alcance
+    COLOR, COLOR_RESPLANDOR = (120, 230, 255), (40, 120, 170)
     radio = 3
 
     def __init__(self, x, y, direccion, dano, alcance, puntos_empuje, arco):
@@ -642,8 +670,8 @@ class Flecha:
         if self.clavada:
             col_cuerpo, col_punta = (90, 140, 160), (120, 175, 195)
         else:
-            col_cuerpo, col_punta = (120, 230, 255), (235, 255, 255)
-            pygame.draw.line(pantalla, (40, 120, 170), cola, punta, 4)    # resplandor de energia
+            col_cuerpo, col_punta = self.COLOR, (235, 255, 255)
+            pygame.draw.line(pantalla, self.COLOR_RESPLANDOR, cola, punta, 4)    # resplandor de energia
         pygame.draw.line(pantalla, col_cuerpo, cola, punta, 2)
         pygame.draw.polygon(pantalla, col_punta, [punta, base_punta + lateral * 3, base_punta - lateral * 3])
         pygame.draw.line(pantalla, col_cuerpo, cola, cola - self.direccion * 3 + lateral * 3, 1)   # plumas
@@ -780,6 +808,10 @@ class Arco(HerramientaBase):
         salida = jugador.posicion + frente * (jugador.radio + 4)
         dano = round(self.calcular_dano(jugador) * porcentaje, 2)
         return Flecha(salida.x, salida.y, frente, dano, alcance, self.puntos_empuje, self)
+
+    def flecha_acierta(self, flecha, objetivo):
+        """Una flecha suya hizo daño a 'objetivo'."""
+        self.desgastar(1)
 
     def comprar_flechas(self, jugador):
         """Compra un lote de 10 flechas con energia. Las que no caben en el carcaj se pierden.
@@ -1138,9 +1170,9 @@ class Ballesta(Arco):
     COSTO_LOTE_FLECHAS = (10, 30)       # energia por llenar el carcaj
     RECARGA_DISPARO = 0.4
 
-    def __init__(self):
-        super().__init__("Ballesta", puntos_empuje=20, dano=(4.0, 8.0), debuff=(0.10, -0.20),
-                         durabilidad=(300, 500))
+    def __init__(self, nombre="Ballesta", puntos_empuje=20, dano=(4.0, 8.0), debuff=(0.10, -0.20),
+                 durabilidad=(300, 500)):
+        super().__init__(nombre, puntos_empuje, dano, debuff, durabilidad)
 
     @property
     def flechas_por_lote(self):
@@ -1180,41 +1212,43 @@ class Ballesta(Arco):
 
 
 # -----------------------------
-# HERRAMIENTA: DAGAS DEL TIRANO (furia)
+# ARMAS CON FURIA
 # -----------------------------
-class DagasTirano(DagasSimples):
-    """Dagas con furia: sube FURIA_POR_SEGUNDO mientras atacas (aciertes o no) y baja igual si paras.
-    Al llegar a FURIA_MAX, durante FURIA_DURACION s: +10 % de vida maxima, velocidad y daño del arma.
-    Despues espera FURIA_RECARGA s sin cargarse."""
-    rareza = EPICO
+class ConFuria:
+    """Furia: sube FURIA_POR_SEGUNDO mientras atacas (aciertes o no) y baja FURIA_BAJADA si paras. Al
+    llegar a FURIA_MAX, durante FURIA_DURACION s: +FURIA_BONO de vida maxima, velocidad y daño del
+    arma, mas la cadencia y la cura de cada una. Despues espera FURIA_RECARGA s sin cargarse."""
     FURIA_MAX = 100.0
-    FURIA_POR_SEGUNDO = 1.0
+    FURIA_POR_SEGUNDO = FURIA_BAJADA = 1.0
     FURIA_BONO = 0.10
+    FURIA_CADENCIA = 0.0
+    FURIA_CURA = 0.0            # vida por segundo
     FURIA_DURACION = 10.0
     FURIA_RECARGA = 20.0
     MARGEN_ATAQUE = 0.5         # s desde el ultimo golpe en los que sigue contando como atacar
-
-    def __init__(self):
-        super().__init__("Dagas del tirano", puntos_empuje=10, dano=(3.0, 6.0), debuff=(0.10, -0.30),
-                         durabilidad=(300, 600), cadencia=(3.0, 5.0))
-        self.furia = 0.0
-        self.t_furia = 0.0              # s que le quedan a la furia activa
-        self.recarga_furia = 0.0
-        self.color_empunadura = (120, 30, 40)
+    tiene_furia = True          # puede cargarla (Darkness: solo en uno de sus modos)
+    furia = 0.0
+    t_furia = 0.0               # s que le quedan a la furia activa
+    recarga_furia = 0.0
 
     @property
     def bono_furia(self):
         return self.FURIA_BONO if self.t_furia > 0 else 0.0
 
+    def cadencia_efectiva(self, jugador=None):
+        return super().cadencia_efectiva(jugador) + (self.FURIA_CADENCIA if self.t_furia > 0 else 0.0)
+
     def actualizar(self, dt, jugador=None):
         super().actualizar(dt, jugador)
         if self.t_furia > 0:
-            self.t_furia = max(0.0, self.t_furia - dt)
-            if self.t_furia == 0:
-                self.recarga_furia = self.FURIA_RECARGA
+            self.t_furia -= dt
+            if self.activa and self.FURIA_CURA and jugador.vida > 0:
+                jugador.curar(self.FURIA_CURA * dt)
+            if self.t_furia <= 0:
+                self._terminar_furia()
         elif self.recarga_furia > 0:
             self.recarga_furia = max(0.0, self.recarga_furia - dt)
-        elif self.activa and self.tiempo_desde_golpe <= self.MARGEN_ATAQUE:
+        elif self.tiene_furia and self.activa and self.tiempo_desde_golpe <= self.MARGEN_ATAQUE:
             self.furia += self.FURIA_POR_SEGUNDO * dt
             if self.furia >= self.FURIA_MAX:
                 self.furia = 0.0
@@ -1224,7 +1258,11 @@ class DagasTirano(DagasSimples):
                     jugador.actualizar_bonos_arma()
                     jugador.curar(jugador.vida_max - antes)         # la vida extra llega llena
         else:
-            self.furia = max(0.0, self.furia - self.FURIA_POR_SEGUNDO * dt)
+            self.furia = max(0.0, self.furia - self.FURIA_BAJADA * dt)
+
+    def _terminar_furia(self):
+        self.t_furia = 0.0
+        self.recarga_furia = self.FURIA_RECARGA
 
     def barra_estado(self):
         rojo = (255, 80, 70)
@@ -1235,9 +1273,147 @@ class DagasTirano(DagasSimples):
                     1.0 - self.recarga_furia / self.FURIA_RECARGA, (110, 80, 85))
         return f"Furia {self.furia:.0f}/{self.FURIA_MAX:.0f}", (235, 150, 140), self.furia / self.FURIA_MAX, rojo
 
+
+class DagasTirano(ConFuria, DagasSimples):
+    rareza = EPICO
+
+    def __init__(self):
+        super().__init__("Dagas del tirano", puntos_empuje=10, dano=(3.0, 6.0), debuff=(0.10, -0.30),
+                         durabilidad=(300, 600), cadencia=(3.0, 5.0))
+        self.color_empunadura = (120, 30, 40)
+
     def _colores_actuales(self):
         hoja, empunadura, filo = super()._colores_actuales()
         return ((225, 45, 45), empunadura, (255, 170, 150)) if self.t_furia > 0 else (hoja, empunadura, filo)
+
+
+# -----------------------------
+# HERRAMIENTA: DARKNESS (tres modos y corrupcion)
+# -----------------------------
+class Darkness(ConFuria, HerramientaBase):
+    """Mandoble legendario con MODOS que se desbloquean con su nivel ([Q] los cambia). Mientras esta en
+    la mano da los 'efectos' del modo: Espectro (golpear a alguien lo quita ESPERA_ESPECTRO s) o Fuerza
+    Colosal. El ultimo modo carga furia, y la furia activa la corrompe: al llegar a CORRUPCION_MAX el
+    portador se divide (SistemaMonstruos.actualizar_corrupcion). La corrupcion no baja nunca."""
+    rareza = LEGENDARIO
+    FURIA_POR_SEGUNDO, FURIA_BONO, FURIA_CADENCIA, FURIA_CURA = 5.0, 0.20, 0.5, 10.0
+    FURIA_DURACION, FURIA_RECARGA = 15.0, 10.0
+    CORRUPCION_POR_SEGUNDO, CORRUPCION_MAX = 0.1, 100.0
+    ESPERA_ESPECTRO = 2.0
+    NOMBRE = "Darkness"
+    DURABILIDAD = (498, 999)
+    MODOS = (
+        {"nombre": "Darkness Neutral", "nivel": 1, "dano": (20, 50), "debuff": (0.30, 0.0), "cadencia": (0.8, 1.0),
+         "empuje": 40, "efectos": (H.Paso0,), "furia": False, "color": (58, 60, 74)},
+        {"nombre": "Shadow Darkness", "nivel": 2, "dano": (60, 150), "debuff": (0.80, 0.40), "cadencia": (0.4, 0.9),
+         "empuje": 49, "efectos": (H.BurstDeFuerza,), "furia": False, "color": (74, 34, 112)},
+        {"nombre": "Darkness of the Crimson Shadow", "nivel": 3, "dano": (10, 40), "debuff": (0.0, -0.40),
+         "cadencia": (3.0, 5.0), "empuje": 10, "efectos": (), "furia": True, "color": (150, 22, 40)},
+    )
+
+    def __init__(self):
+        self._efectos = [[self._permanente(clase) for clase in m["efectos"]] for m in self.MODOS]
+        self.modo = 0
+        self.corrupcion = 0.0
+        m = self.MODOS[0]
+        super().__init__(
+            nombre=self.NOMBRE,
+            puntos_empuje=m["empuje"],
+            tecla=pygame.K_1,
+            tecla_str="1",
+            dano=m["dano"], debuff=m["debuff"], durabilidad=self.DURABILIDAD, cadencia=m["cadencia"],
+            inclinacion=20.0,
+            factor_largo=2.64,
+            factor_ancho=1.45,
+        )
+        self.color_empunadura = (120, 20, 40)
+
+    def _permanente(self, clase):
+        """Habilidad potenciada al maximo que no se acaba."""
+        hab = H.al_maximo(clase, potenciada=True)
+        hab.otorgada = True
+        hab.duracion_activa = math.inf
+        hab.duracion_cooldown = self.ESPERA_ESPECTRO
+        return hab
+
+    @property
+    def efectos(self):
+        return self._efectos[self.modo]
+
+    @property
+    def tiene_furia(self):
+        return self.MODOS[self.modo]["furia"]
+
+    def cambiar_modo(self):
+        """Pasa al siguiente modo desbloqueado. Salir del de la furia la termina."""
+        siguiente = (self.modo + 1) % len(self.MODOS)
+        if self.nivel < self.MODOS[siguiente]["nivel"]:
+            siguiente = 0
+        if siguiente == self.modo:
+            return False
+        if self.t_furia > 0:
+            self._terminar_furia()
+        self.modo = siguiente
+        m = self.MODOS[siguiente]
+        self.rango_dano, self.rango_debuff, self.rango_cadencia = m["dano"], m["debuff"], m["cadencia"]
+        self.puntos_empuje = m["empuje"]
+        self._aplicar_nivel()
+        return True
+
+    def atacar(self, jugador=None):
+        # con mucha cadencia el barrido se acorta para acabar antes del golpe siguiente
+        self.DURACION_VENTANA_GOLPE = min(HerramientaBase.DURACION_VENTANA_GOLPE, self.recarga_efectiva(jugador))
+        return super().atacar(jugador)
+
+    def al_golpear(self, jugador):
+        for efecto in self.efectos:
+            if getattr(efecto, "da_invisibilidad", False) and efecto.estado == "ACTIVA":
+                efecto.terminar_activo(jugador)
+
+    def actualizar(self, dt, jugador=None):
+        super().actualizar(dt, jugador)
+        if not self.activa:
+            return
+        for efecto in self.efectos:
+            efecto.actualizar(dt, jugador)
+            if efecto.estado == "LISTA":
+                efecto.ejecutar_activacion(jugador)
+        if self.t_furia > 0:
+            self.corrupcion = min(self.CORRUPCION_MAX, self.corrupcion + self.CORRUPCION_POR_SEGUNDO * dt)
+
+    def barra_estado(self):
+        if self.tiene_furia:
+            texto, color, lleno, color_barra = super().barra_estado()
+        else:
+            efecto = self.efectos[0]
+            activo = efecto.estado == "ACTIVA"
+            texto = efecto.nombre_mostrado + ("" if activo or not self.activa else f" en {efecto.tiempo_restante_cooldown:.1f}s")
+            color, lleno, color_barra = (190, 150, 235), float(activo), (130, 80, 190)
+        if self.corrupcion > 0:
+            texto += f" · Corrupción {self.corrupcion:.1f}%"
+        return texto, color, lleno, color_barra
+
+    def _colores_actuales(self):
+        if self.t_furia > 0:
+            return (235, 30, 45), self.color_empunadura, (255, 190, 170)
+        color = self.MODOS[self.modo]["color"]
+        return color, self.color_empunadura, tuple(min(255, c + 90) for c in color)
+
+
+class EternalDarkness(Darkness):
+    """Evolucion de Darkness al vencer al demonio corrupto: todos sus efectos a la vez y sin corrupcion."""
+    NOMBRE, evolucion_de = "Eternal Darkness Requiem", "Darkness"
+    FURIA_POR_SEGUNDO, FURIA_BAJADA, FURIA_BONO, FURIA_CADENCIA, FURIA_CURA = 10.0, 0.0, 0.99, 9.0, 99.0
+    FURIA_DURACION = 30.0
+    CORRUPCION_POR_SEGUNDO = 0.0
+    DURABILIDAD = (9498, 9498)
+    MODOS = ({"nombre": "Eternal Darkness Requiem", "nivel": 1, "dano": (299, 299), "debuff": (-0.49, -0.49),
+              "cadencia": (4.0, 4.0), "empuje": 9, "efectos": (H.Paso0, H.BurstDeFuerza), "furia": True,
+              "color": (30, 16, 44)},)
+
+    def __init__(self):
+        super().__init__()
+        self.nivel = self.nivel_max         # ya no sube
 
 
 # -----------------------------
@@ -1250,8 +1426,8 @@ class OrbeMagico(Baculo):
     bono_energia = 20
     REGEN_ENERGIA = 2           # energia por segundo
 
-    def __init__(self):
-        super().__init__("Orbe mágico", debuff=(0.15, 0.0), durabilidad=(70, 150))
+    def __init__(self, nombre="Orbe mágico", debuff=(0.15, 0.0), durabilidad=(70, 150)):
+        super().__init__(nombre, debuff, durabilidad)
         self.color_hoja = (70, 150, 255)
         self._t_regen = 0.0
 
@@ -1279,6 +1455,73 @@ class OrbeMagico(Baculo):
 
 
 # -----------------------------
+# HERRAMIENTA: ORBE DIVINO DEL INFINITO
+# -----------------------------
+class OrbeDivino(OrbeMagico):
+    rareza = LEGENDARIO
+    BONO_MAGICO = (2.0, 5.0)
+    bono_energia = 100
+    REGEN_ENERGIA = 5
+
+    def __init__(self):
+        super().__init__("Orbe divino del infinito", debuff=(0.0, -0.20), durabilidad=(100, 200))
+        self.color_hoja = COLOR_DIVINO
+
+
+# -----------------------------
+# HERRAMIENTA: JUICIO DIVINO
+# -----------------------------
+class FlechaDivina(Flecha):
+    """Las que caen sobre un marcado por el Juicio divino: ni desgastan el arco ni marcan."""
+    VELOCIDAD = 20.0
+    COLOR, COLOR_RESPLANDOR = COLOR_DIVINO, (170, 120, 20)
+
+
+class JuicioDivino(Ballesta):
+    """Dispara como la Ballesta, sin gastar flechas. Cada objetivo herido queda marcado: a los
+    MARCA_CARGA s, durante MARCA_DURACION s, le llegan flechas desde los cuatro puntos cardinales."""
+    rareza = LEGENDARIO
+    COLOR_MIRA = COLOR_DIVINO
+    flechas_infinitas = True
+    MARCA_CARGA, MARCA_DURACION, MARCA_INTERVALO = 10.0, 20.0, 0.3
+    LLUVIA_DANO, LLUVIA_DISTANCIA, LLUVIA_ALCANCE = 50.0, 150, 300
+
+    def __init__(self):
+        super().__init__("Juicio divino", puntos_empuje=0, dano=(10.0, 30.0), debuff=(0.0, -0.30), durabilidad=(500, 999))
+        self.marcas = []                # [objetivo, segundos hasta las proximas flechas, segundos de lluvia]
+        self.color_hoja = (225, 190, 90)
+
+    def flecha_acierta(self, flecha, objetivo):
+        if isinstance(flecha, FlechaDivina):
+            return
+        super().flecha_acierta(flecha, objetivo)
+        if not any(m[0] is objetivo for m in self.marcas):
+            self.marcas.append([objetivo, self.MARCA_CARGA, self.MARCA_DURACION])
+
+    def actualizar(self, dt, jugador=None):
+        super().actualizar(dt, jugador)
+        for m in self.marcas:
+            m[1] -= dt
+            while m[1] <= 0 < m[2]:
+                m[1] += self.MARCA_INTERVALO
+                m[2] -= self.MARCA_INTERVALO
+                for lado in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+                    salida = m[0].posicion + pygame.Vector2(lado) * self.LLUVIA_DISTANCIA
+                    jugador.proyectiles.append(FlechaDivina(salida.x, salida.y, -pygame.Vector2(lado), self.LLUVIA_DANO,
+                                                            self.LLUVIA_ALCANCE, self.puntos_empuje, self))
+        self.marcas = [m for m in self.marcas if m[2] > 0 and getattr(m[0], "vivo", True)]
+
+    def dibujar(self, pantalla, jugador, desplazamiento=(0, 0)):
+        super().dibujar(pantalla, jugador, desplazamiento)
+        for objetivo, _, _ in self.marcas:
+            centro = objetivo.posicion - pygame.Vector2(desplazamiento)
+            r = objetivo.radio + 9
+            pygame.draw.circle(pantalla, COLOR_DIVINO, centro, r, 2)
+            for lado in (pygame.Vector2(1, 0).rotate(90 * i) for i in range(4)):
+                pygame.draw.line(pantalla, COLOR_DIVINO, centro + lado * (r - 6), centro + lado * (r + 6), 2)
+
+
+# -----------------------------
 # CATÁLOGO DE HERRAMIENTAS DISPONIBLES
 # -----------------------------
 HERRAMIENTAS_DISPONIBLES = {
@@ -1296,6 +1539,9 @@ HERRAMIENTAS_DISPONIBLES = {
     "Ballesta": Ballesta,
     "Dagas del tirano": DagasTirano,
     "Orbe mágico": OrbeMagico,
+    "Darkness": Darkness,
+    "Orbe divino del infinito": OrbeDivino,
+    "Juicio divino": JuicioDivino,
 }
 # Las que se pueden elegir al crear el personaje (las demas solo salen en el Gacha)
 HERRAMIENTAS_INICIALES = [n for n, cls in HERRAMIENTAS_DISPONIBLES.items() if cls.rareza == COMUN]

@@ -26,6 +26,8 @@ def nuevo(nivel=1):
     return j
 def todas_herr(j):
     for n in j.herramientas_faltantes(): j.agregar_herramienta(n)
+    for h in j.coleccion_herramientas:                  # las legendarias al maximo: si no, siguen saliendo
+        while h.rareza == TL.LEGENDARIO and h.subir_nivel(): pass
 def todas_hab(j):
     for n in j.habilidades_faltantes(): j.agregar_habilidad(n)
 def anillos_max(j):

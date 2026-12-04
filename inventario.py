@@ -370,7 +370,7 @@ def dibujar_inventario(pantalla, area, jugador, fuentes, tiempo, estado=None):
     if arma:
         _texto(pantalla, f_sub, arma.nombre, (255, 255, 255), (r_arma.x + 14, r_arma.y + 24))
         der = r_arma.right - 14
-        if jugador.puntos_mejora >= arma.costo_mejora and (arma.roto or arma.nivel < arma.nivel_max):
+        if jugador.puntos_mejora >= arma.costo_mejora and arma.mejorable:
             _boton_mas(pantalla, f_txt, der - 18, r_arma.y + 8, botones, "__arma__")
             der -= 26
         if arma.roto:
@@ -399,7 +399,10 @@ def dibujar_inventario(pantalla, area, jugador, fuentes, tiempo, estado=None):
         if h:
             coste = f"{arma.costo_mejora} punto" + ("s" if arma.costo_mejora > 1 else "")
             descripcion = (f"{arma.nombre} ({TL.NOMBRE_RAREZA[arma.rareza]}): herramienta elegida. Sácala o guárdala con [1] y golpea con [Espacio]. "
-                           f"Mejorarla cuesta {coste} por nivel (o la repara si está rota). Nivel máximo {arma.nivel_max}.")
+                           + (f"Solo sube de nivel si vuelve a salir en el Gacha; repararla cuesta {coste}. "
+                              if arma.rareza == TL.LEGENDARIO else
+                              f"Mejorarla cuesta {coste} por nivel (o la repara si está rota). ")
+                           + f"Nivel máximo {arma.nivel_max}.")
     else:
         _texto(pantalla, f_sub, "Sin herramienta", COLOR_TEXTO_SUAVE, (r_arma.x + 14, r_arma.y + 28))
 
@@ -666,7 +669,7 @@ def _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, a
         rareza = TL.NOMBRE_RAREZA[clase.rareza]
         r = pygame.Rect(x0, yh, ancho_izq, alto_h)
         hover = r.collidepoint(raton)
-        herr = next((h for h in jugador.coleccion_herramientas if h.nombre == nombre), None)
+        herr = jugador.buscar_herramienta(nombre)
         equipada = herr is not None and herr is jugador.herramienta
         if herr is None:
             pygame.draw.rect(pantalla, (22, 25, 33), r, border_radius=8)
@@ -677,6 +680,7 @@ def _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, a
                 descripcion = f"{nombre} ({rareza}): aún no la tienes. Se consigue en el Gacha (a nivel 1)."
         else:
             _tarjeta(pantalla, r, hover, borde=(255, 215, 0) if equipada else None)
+            nombre = herr.nombre
             _texto(pantalla, f_txt, nombre, (255, 255, 255), (r.x + 12, r.centery - f_txt.get_height() // 2))
             estado = "ROTA" if herr.roto else f"Nv {herr.nivel}/{herr.nivel_max}"
             alto_b = min(20, r.height - 4)
@@ -773,10 +777,10 @@ def _filas_probabilidades(jugador):
         titulo = f"{G.NOMBRE_CATEGORIA[cat]}  {_pct(p)}"
         agotada = cat != G.NADA and G.categoria_agotada(jugador, cat)
         if cat == G.HERRAMIENTA:
-            n = len(jugador.herramientas_faltantes())
-            detalle = f"te faltan {n}" if n else f"tienes todas: {dev}"
+            n = len(G.armas_disponibles(jugador))
+            detalle = f"quedan {n}" if n else f"tienes todas: {dev}"
             rz = G.probabilidades_rareza_arma(jugador)
-            desc = "Una herramienta que no tengas, a nivel 1."
+            desc = "Una herramienta que no tengas, a nivel 1, o un nivel más de una legendaria."
             if n:
                 desc += " Rareza: " + " · ".join(f"{TL.NOMBRE_RAREZA.get(r, 'Anillo roto')} {_pct(q)}" for r, q in rz.items()) + "."
         elif cat == G.HABILIDAD:

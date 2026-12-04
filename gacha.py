@@ -71,6 +71,12 @@ def potenciadas_disponibles(jugador):
             if h.tiene_potenciada and h.nombre not in jugador.habilidades_potenciadas]
 
 
+def armas_disponibles(jugador):
+    """Las armas que te faltan y las legendarias que tienes y pueden subir de nivel o repararse."""
+    tuyas = ((n, jugador.buscar_herramienta(n)) for n, c in HERRAMIENTAS_DISPONIBLES.items() if c.rareza == TL.LEGENDARIO)
+    return jugador.herramientas_faltantes() + [n for n, h in tuyas if h and (h.roto or h.nivel < h.nivel_max)]
+
+
 def categorias_activas(jugador):
     """Categorias que existen para este jugador. Desde NIVEL_POTENCIADAS aparece la potenciada;
     si ademas ya tiene todas las habilidades normales, la potenciada ocupa su sitio."""
@@ -85,7 +91,7 @@ def categorias_activas(jugador):
 
 def categoria_agotada(jugador, cat):
     if cat == HERRAMIENTA:
-        return not jugador.herramientas_faltantes()
+        return not armas_disponibles(jugador)
     if cat == HABILIDAD:
         return not jugador.habilidades_faltantes()
     if cat == ANILLO:
@@ -127,9 +133,9 @@ def probabilidades_rareza(jugador):
 
 
 def probabilidades_rareza_arma(jugador):
-    """Probabilidad de cada rareza dentro de "Herramienta", entre las armas que te faltan. La
+    """Probabilidad de cada rareza dentro de "Herramienta", entre las armas disponibles. La
     legendaria es fija; lo que no se puede repartir entre las demas es NADA (Anillo roto)."""
-    rarezas = {HERRAMIENTAS_DISPONIBLES[n].rareza for n in jugador.herramientas_faltantes()}
+    rarezas = {HERRAMIENTAS_DISPONIBLES[n].rareza for n in armas_disponibles(jugador)}
     prob = {r: p for r, p in TL.PROB_RAREZA.items() if r in rarezas}
     legendaria = prob.pop(TL.LEGENDARIO, 0.0)
     total = sum(prob.values())
@@ -232,7 +238,7 @@ def tirar(jugador, rng=random):
     if categoria == NADA:
         _dar_roto(jugador, res)
     elif categoria_agotada(jugador, categoria):
-        textos = {HERRAMIENTA: "Ya tienes todas las herramientas",
+        textos = {HERRAMIENTA: "Todas las herramientas conseguidas",
                   HABILIDAD: "Ya tienes todas las habilidades",
                   ANILLO: "Todos los anillos al máximo",
                   TOTEM: f"Tótem de vida (ya tienes {TL.TOTEM_MAX})",
@@ -244,11 +250,15 @@ def tirar(jugador, rng=random):
         if rareza == NADA:
             _dar_roto(jugador, res)
         else:
-            nombre = rng.choice([n for n in jugador.herramientas_faltantes()
+            nombre = rng.choice([n for n in armas_disponibles(jugador)
                                  if HERRAMIENTAS_DISPONIBLES[n].rareza == rareza])
-            jugador.agregar_herramienta(nombre)
-            res.update(id=nombre, rareza=rareza, color=TL.COLOR_RAREZA[rareza],
-                       texto=f"Herramienta nueva: {nombre} ({TL.NOMBRE_RAREZA[rareza]})")
+            texto = f"Herramienta nueva: {nombre} ({TL.NOMBRE_RAREZA[rareza]})"
+            if jugador.agregar_herramienta(nombre) is None:         # legendaria repetida
+                arma = jugador.buscar_herramienta(nombre)
+                texto = f"{arma.nombre} se repara" if arma.roto else arma.nombre
+                if arma.subir_nivel():
+                    texto += f" · Nv {arma.nivel}"
+            res.update(id=nombre, rareza=rareza, color=TL.COLOR_RAREZA[rareza], texto=texto)
     elif categoria == HABILIDAD:
         nombre = rng.choice(jugador.habilidades_faltantes())
         jugador.agregar_habilidad(nombre)

@@ -19,7 +19,6 @@ DISTANCIA_MANIQUI = 120         # px al sur de la pared sur
 POSTES_VALLA = 72               # postes de la valla decorativa del jardin
 ALFA_TECHO_DENTRO = 50          # el techo se vuelve casi transparente con el jugador dentro
 
-COLOR_JARDIN = (44, 70, 46)
 COLOR_JARDIN_BORDE = (60, 92, 58)
 COLOR_VALLA = (140, 104, 64)
 COLOR_CAMINO = (120, 108, 88)
@@ -74,13 +73,12 @@ class Casa:
 
     # ---- Dibujo
     def dibujar_suelo(self, pantalla, vista, desplazamiento):
-        """Jardin (cesped, camino y valla) y suelo de tablas del salon (bajo todo lo demas)."""
+        """Jardin (camino y valla, sobre el suelo del campo) y suelo de tablas del salon (bajo todo lo demas)."""
         if not vista.colliderect(pygame.Rect(self.centro.x - RADIO_JARDIN, self.centro.y - RADIO_JARDIN,
                                              RADIO_JARDIN * 2, RADIO_JARDIN * 2)):
             return
         ox, oy = desplazamiento
         cx, cy = math.floor(self.centro.x - ox + 0.5), math.floor(self.centro.y - oy + 0.5)   # como vegetacion.a_pixel
-        pygame.draw.circle(pantalla, COLOR_JARDIN, (cx, cy), RADIO_JARDIN)
         pygame.draw.circle(pantalla, COLOR_JARDIN_BORDE, (cx, cy), RADIO_JARDIN, 3)
         # Camino de piedras de la puerta al borde sur del jardin
         y = self.rect.bottom + 10

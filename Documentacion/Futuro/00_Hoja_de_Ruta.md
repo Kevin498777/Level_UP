@@ -97,13 +97,13 @@ M Mapas nuevos: carril aparte (empieza cuando llegue cada maqueta en pixel art)
   **Bestia Mítica** (descartada por ahora)
 - **Depende de:** C, D (Dagas del tirano).
 
-### Fase G — Armas Legendarias — **SIGUIENTE**
+### Fase G — Armas Legendarias — **HECHA (04/12/2026)**
 - **Darkness** (3 modos según su nivel, furia, **corrupción**, demonio corrupto, evolución a
   **Eternal Darkness Requiem**), **Orbe divino del infinito**, **Juicio divino** (marca dorada y lluvia de flechas).
 - Solo suben de nivel repitiendo en el Gacha (máx. 3).
 - **Depende de:** D (furia, Orbe), F (IA de demonio para el demonio corrupto), Tumba (ya existe).
 
-### Fase H — Nivel 50, hueco [5] y Dominios
+### Fase H — Nivel 50, hueco [5] y Dominios — **SIGUIENTE**
 - Subir `NIVEL_MAXIMO` 40 → 50 (`dominio.py` dice "Proyecto futuro nv 50") y crear el **4.º hueco de habilidad [5]**
   (todos los dominios bloquean [2][3][4][5] durante 199 s al terminar).
 - Mecánica común de dominio: misma tecla activa/desactiva, área, con o sin barrera, castigo de 199 s.

@@ -91,21 +91,78 @@ El largo depende del tamaño del personaje: `largo = max(24, radio × 1.35) × f
 
 ## 5. Terreno y vegetación
 
-Estos objetos tienen **tamaño variable**, así que no se puede dibujar un único sprite exacto. Opciones recomendadas:
+> Medidas a escala **×1** (la del personaje de 40 × 40), sacadas del código y de `mapas/principal.json` el 04/12/2026.
+> Ya está en el juego el **campo** (`assets/sprites/suelo/`), que por ahora cubre todo el mapa. El resto aún no está conectado: los tamaños fijos de árboles, rocas y arbustos son la propuesta para dibujarlos sin deformar píxeles.
 
-| Objeto | Tamaño en juego | Recomendación | Lienzo ×1 |
+### 5.1 Suelos (texturas repetibles, sin costuras, sin transparencia)
+
+| Suelo | Lienzo | Parte del mapa | Color base sugerido | Aspecto |
+|---|---|---|---|---|
+| Campo (suelo normal) | **64 × 64** | ~66 % | `#7D9A55` | Hierba corta con algo de tierra |
+| Bosque | **64 × 64** | ~18 % | `#5F7F4A` | Hierba oscura, hojas y raíces |
+| Pradera | **64 × 64** | ~13 % | `#93BF5A` | Hierba viva y lisa (las flores van aparte) |
+| Pastizal | **64 × 64** | ~2 % | `#C9B458` | Hierba seca y dorada |
+| Montaña | **64 × 64** | Gran Montaña Antigua (A4-A7) | `#9A9488` | Tierra gris y piedrecitas |
+| Camino | **64 × 64** | Jardín de la casa | `#B79B6C` | Tierra pisada |
+| Piso de la casa | **64 × 64** | Casa del inicio | `#A87B50` | Tablas de madera |
+
+- Color base no más oscuro que el del bosque: el personaje es casi negro y se perdería.
+- Las uniones entre suelos las hará el código: no hay que dibujar bordes ni esquinas.
+- Opcional: 1 o 2 variantes de cada suelo para que no se note la repetición.
+
+### 5.2 Lagos (la forma la recorta el código)
+
+| Objeto | Lienzo | Color base sugerido | Notas |
 |---|---|---|---|
-| Suelo | todo el mapa (radio 5000) | **Textura repetible** (tile sin costuras) | **64 × 64** (o 32 × 32) |
-| Agua normal | nubes de radio 100–500 | Textura repetible recortada a la forma de la nube; el borde por código | **32 × 32** |
-| Agua profunda (centro de lagos > 300) | 35 % interior | Otra textura repetible más oscura | **32 × 32** |
-| Roca pequeña | cuadrado de 22–45 | 2–3 variantes; el juego las escala al lado real | **32 × 32** |
-| Roca grande | cuadrado de 70–130 | 2–3 variantes | **96 × 96** |
-| Roca gigante | cuadrado de 150–300 | 1–2 variantes | **224 × 224** |
-| Arbusto (3 tipos se ven iguales) | nube de Ø 50–150 | 3–4 tamaños base; el juego usa el más cercano | **64, 96, 128 y 160** (cuadrados) |
-| Brote de frutal | Ø 20 | Sprite propio | **24 × 24** |
-| Orbe de fruta | Ø 8 | Sprite propio | **8 × 8** |
+| Agua normal | **64 × 64** | `#3E8ED6` | Repetible. Opcional: 2-4 fotogramas |
+| Agua profunda | **64 × 64** | `#2A5FA0` | Repetible. Es peligrosa: debe distinguirse bien |
+| Orilla | **64 × 64** | `#D9C48A` | Repetible, arena o barro |
+| Nenúfar | **20 × 20** | | Con y sin flor |
+| Juncos | **16 × 20** | | |
 
-> **Rocas y arbustos:** escalar pixel art a un tamaño no entero (ej. 96 → 113) deforma los píxeles. Si quieres píxel perfecto, la alternativa es cambiar la generación del mundo para que solo use los tamaños dibujados (ej. rocas de 32, 64, 96, 128, 192 y 256). Es un cambio pequeño de código, pero cambia el mapa: decídelo antes.
+### 5.3 Árboles (dos capas con el mismo lienzo: tronco y copa)
+
+La copa va encima del personaje y se vuelve transparente al pasar debajo; por eso va en un PNG aparte. Vista frontal como el personaje, con la base del tronco abajo y en el centro.
+
+| Árbol | Pequeño | Grande | Capas |
+|---|---|---|---|
+| Frondoso | **80 × 112** | **112 × 144** | Tronco + copa |
+| Pino | **80 × 112** | **112 × 144** | Tronco + copa |
+| Seco | **80 × 112** | **112 × 144** | Una sola |
+
+Ancho del tronco: 16 px el pequeño y 24 px el grande (es la parte que choca).
+
+### 5.4 Rocas (la colisión es cuadrada: llenar casi todo el lienzo)
+
+| Roca | Lienzo | Notas |
+|---|---|---|
+| Pequeñas | **24 × 24**, **32 × 32**, **40 × 40** | |
+| Grandes | **80 × 80**, **112 × 112** | |
+| Gigantes y cuevas (150-300) | textura **64 × 64** | Repetible; el contorno lo hace el código |
+| Piedras de montaña (40-494) | textura **64 × 64** | Gris azulada: son indestructibles |
+| Entrada de cueva | **24 × 24** | Hueco oscuro |
+
+### 5.5 Arbustos, hierba y flores
+
+| Objeto | Lienzo | Notas |
+|---|---|---|
+| Arbusto | **64 × 64**, **96 × 96**, **144 × 144** | Los 3 tipos se ven iguales a propósito: un dibujo por tamaño |
+| Brote de frutal | **24 × 24** | |
+| Orbe de fruta | **8 × 8** | |
+| Hierba normal | **24 × 24** | 2-3 variantes |
+| Hierba alta (pastizal) | **32 × 48** | 2-3 variantes |
+| Flor | **12 × 16** | Hasta 5 colores |
+
+### 5.6 Objetos del mapa
+
+| Objeto | Lienzo |
+|---|---|
+| Madriguera | **40 × 40** |
+| Cofre | **20 × 20** |
+| Cabaña goblin | **60 × 60** |
+| Tumba | **32 × 36** |
+| Puerta norte / sur | **180 × 70** |
+| Puerta este / oeste | **70 × 180** |
 
 ---
 

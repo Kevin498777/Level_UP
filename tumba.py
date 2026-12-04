@@ -61,6 +61,30 @@ def restaurar_estado(jugador, estado):
     jugador.t_invulnerable = 0.0
 
 
+class CraterOscuro:
+    """Lo que queda de la tumba si te mata tu demonio corrupto: una explosion y un crater rojo."""
+    RADIO, EXPLOSION = 60, 1.2          # px y segundos
+
+    def __init__(self, posicion):
+        self.posicion = pygame.Vector2(posicion)
+        self.t = 0.0
+
+    def actualizar(self, dt):
+        self.t = min(self.EXPLOSION, self.t + dt)
+
+    def dibujar(self, pantalla, desplazamiento):
+        centro = self.posicion - pygame.Vector2(desplazamiento)
+        for parte, color in ((1.0, (70, 8, 14)), (0.8, (135, 18, 24)), (0.5, (60, 4, 10))):
+            pygame.draw.circle(pantalla, color, centro, round(self.RADIO * parte))
+        if self.t < self.EXPLOSION:
+            avance = self.t / self.EXPLOSION
+            r = round(self.RADIO * (1 + 3 * avance))
+            capa = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
+            pygame.draw.circle(capa, (12, 0, 18, round(230 * (1 - avance))), (r, r), r)
+            pygame.draw.circle(capa, (190, 20, 50, round(255 * (1 - avance))), (r, r), r, 6)
+            pantalla.blit(capa, centro - pygame.Vector2(r, r))
+
+
 class Tumba:
     """Lápida sólida que se rompe con GOLPES_TUMBA golpes directos. Entra en la lista de
     enemigos de los ataques directos; los daños por segundo escriben 'vida' y no le afectan."""

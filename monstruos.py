@@ -852,13 +852,7 @@ POTENCIA_MAGIAS = 0.4           # parte del daño de cada habilidad: entera mata
 
 def _al_maximo(clase, potenciada=False):
     """Habilidad de un personaje en su nivel maximo, con su daño reducido a POTENCIA_MAGIAS."""
-    hab = clase()
-    while hab.subir_nivel():
-        pass
-    if potenciada:
-        hab.desbloquear_potenciada()
-        while hab.subir_nivel():
-            pass
+    hab = H.al_maximo(clase, potenciada)
     for campo in ("dano", "dano_base"):
         if hasattr(hab, campo):
             setattr(hab, campo, getattr(hab, campo) * POTENCIA_MAGIAS)
@@ -1263,6 +1257,7 @@ class DemonioSuperior(DemonioBajo):
         self._t_espectro = 0.0
         self._emboscado = True          # ya dio el primer golpe de este Espectro
         self._cd_corrosion = 0.0
+        self.dano_normal = self.DANO
 
     @property
     def apuntable(self):
@@ -1290,7 +1285,7 @@ class DemonioSuperior(DemonioBajo):
     def _golpear(self, objetivo):
         self.arma.atacar(self)
         emboscada = self._t_espectro > 0 and not self._emboscado
-        self.DANO = type(self).DANO * (2 if emboscada else 1)       # Emboscada: +100 %
+        self.DANO = self.dano_normal * (2 if emboscada else 1)       # Emboscada: +100 %
         entra = super()._golpear(objetivo)
         if entra:
             self._emboscado = True
@@ -1321,6 +1316,40 @@ class DemonioSuperior(DemonioBajo):
     def _dibujar_cuerpo(self, pantalla, px, py, desplazamiento):
         super()._dibujar_cuerpo(pantalla, px, py, desplazamiento)
         self.arma.dibujar(pantalla, self, desplazamiento)
+
+
+class DemonioCorrupto(DemonioSuperior):
+    """La mitad del jugador que se llevo la corrupcion de Darkness: FACTOR veces sus estadisticas. Lo
+    persigue siempre, aunque sea invisible. Ver SistemaMonstruos.actualizar_corrupcion."""
+    FACTOR = 2
+    GOLPE_CD = 1.4
+    TOPE_GOLPE = 0.06               # parte de su vida que le quita un golpe como mucho (Darkness lo mataba de dos)
+    PIERDE = 900.0                  # px a los que vuelve a aparecer junto al jugador
+    SALIDA = 120                    # px del jugador a los que aparece
+    COLOR = (110, 10, 25)
+
+    def __init__(self, jugador):
+        self.jugador = jugador
+        self.mitad = jugador.estadisticas_base()
+        valor = {nombre: v * self.FACTOR for nombre, v in self.mitad.items()}
+        self.VIDA, self.DANO, self.VEL = valor["vida_max"], valor["fuerza_base"], valor["velocidad_base"] * 60
+        self.ESCUDO, self.ESCUDO_MAGICO = valor["escudo_max_base"], valor["escudo_magico_max_base"]
+        super().__init__(*jugador.posicion)
+        self.arma = T.crear_herramienta("Darkness")
+        self.arma.activa = True
+        self.acercarse()
+
+    def acercarse(self):
+        self.posicion = self.jugador.posicion + pygame.Vector2(self.SALIDA, 0).rotate(random.uniform(0, 360))
+
+    def _buscar_objetivo(self, amenazas):
+        return self.jugador
+
+    def _fuera_del_jardin(self):
+        """La casa no protege de el."""
+
+    def recibir_dano(self, cantidad, tipo_dano="fisico", direccion_empuje=None):
+        return super().recibir_dano(min(cantidad, self.vida_max * self.TOPE_GOLPE), tipo_dano, direccion_empuje)
 
 
 # -----------------------------
@@ -1534,6 +1563,7 @@ class SistemaMonstruos:
         self.ogros = []                 # grupos de ogros
         self.proyectiles = []           # (quien lo lanzo, proyectil)
         self.impactos = []              # golpes en area anunciados
+        self.corrupto = None            # DemonioCorrupto del jugador
         self._t_reaparicion = {c: 0.0 for c in ESPECIES}
 
     # ---- Aparicion
@@ -1729,6 +1759,29 @@ class SistemaMonstruos:
         self.impactos = [i for i in self.impactos if i.activo]
         self._actualizar_proyectiles(dt, objetivos)
         self._reaparecer(dt, zona)
+
+    def actualizar_corrupcion(self, jugador):
+        """Con Darkness corrompida del todo, el jugador se divide y pelea con su otra mitad. Devuelve lo
+        que acaba de pasar ("divide", "vence") o None."""
+        demonio = self.corrupto
+        if jugador.arma_corrupta() is None:
+            self.quitar_corrupto()              # ya no la lleva (recupero otra tumba)
+        elif demonio is None:
+            self.corrupto = DemonioCorrupto(jugador)
+            self.vivos.append(self.corrupto)
+            return "divide"
+        elif not demonio.vivo:
+            self.corrupto = None
+            jugador.vencer_corrupcion(demonio.mitad)
+            return "vence"
+        elif (demonio.posicion - jugador.posicion).length() > demonio.PIERDE:
+            demonio.acercarse()
+        return None
+
+    def quitar_corrupto(self):
+        if self.corrupto is not None:
+            self.vivos = [m for m in self.vivos if m is not self.corrupto]
+            self.corrupto = None
 
     def lanzar_onda(self, onda):
         self.fauna.rugidos.append(onda)

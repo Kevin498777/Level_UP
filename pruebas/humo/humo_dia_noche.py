@@ -38,8 +38,8 @@ def tecla(k):
 
 
 def color_medio(pantalla, area):
-    zona = pygame.transform.smoothscale(pantalla.subsurface(area.clip(pantalla.get_rect())), (1, 1))
-    return sum(zona.get_at((0, 0))[:3])
+    # average_color: smoothscale a 1 x 1 se desborda con un suelo claro
+    return sum(pygame.transform.average_color(pantalla, area.clip(pantalla.get_rect()))[:3])
 
 
 def get(*a, **k):

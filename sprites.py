@@ -1,0 +1,129 @@
+"""Pixel art del juego (`assets/sprites/`): el suelo del campo y el personaje del jugador.
+
+Si falta una imagen, el juego sigue con el dibujo por codigo de siempre. Para cambiar un dibujo basta
+con reemplazar su PNG (mismo nombre y medidas, ver Documentacion/Medidas_PixelArt.md)."""
+import os
+import pygame
+
+CARPETA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "sprites")
+
+# --- Suelo: mosaico de bloques. Cada casilla elige su bloque por su posicion (siempre el mismo)
+LADO_BLOQUE = 64
+BLOQUE_BASE = "campo_pasto"
+PROB_BLOQUES = (("campo_tierra_pequena", 0.040), ("campo_tierra_grande", 0.025), ("campo_tierra_x", 0.010))
+
+# --- Personaje: hojas de 40 x 40 px por dibujo
+LADO_PERSONAJE = 40
+DIRECCIONES = 8                              # orden de la hoja: S, SE, E, NE, N, NO, O, SO
+ZONA_INDICADOR = pygame.Rect(33, 21, 7, 7)   # marca de direccion de la hoja de dibujo: no se ve en el juego
+SEGUNDOS_POR_CUADRO = 0.06                   # animacion de caminar
+ALFA_SPRITE_INVISIBLE = 70
+COLOR_SOMBRA = (20, 40, 20, 80)
+SOMBRA = pygame.Rect(-15, 13, 30, 10)        # elipse a los pies, respecto al centro del personaje
+
+_suelo = None                                # {nombre: superficie}; vacio si faltan imagenes
+
+
+def _leer(*partes):
+    """Imagen de assets/sprites, o None si falta o no se puede leer."""
+    try:
+        return pygame.image.load(os.path.join(CARPETA, *partes))
+    except (OSError, pygame.error):
+        return None
+
+
+def _bloques_suelo():
+    global _suelo
+    if _suelo is None:
+        nombres = [BLOQUE_BASE] + [n for n, _ in PROB_BLOQUES]
+        bloques = {n: _leer("suelo", n + ".png") for n in nombres}
+        _suelo = {} if None in bloques.values() else {n: _opaca(b) for n, b in bloques.items()}
+    return _suelo
+
+
+def _opaca(imagen):
+    """Copia sin transparencia: se pega mas rapido y no necesita una ventana abierta."""
+    copia = pygame.Surface(imagen.get_size(), 0, 24)
+    copia.blit(imagen, (0, 0))
+    return copia
+
+
+def bloque_de(i, j):
+    """Nombre del bloque de suelo de la casilla (i, j)."""
+    h = (i * 73856093 ^ j * 19349663) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 0x5BD1E995) & 0xFFFFFFFF
+    azar = (h ^ (h >> 15)) / 0x100000000
+    for nombre, prob in PROB_BLOQUES:
+        if azar < prob:
+            return nombre
+        azar -= prob
+    return BLOQUE_BASE
+
+
+def dibujar_campo(pantalla, visible, desplazamiento):
+    """Cubre 'visible' (rect del mundo) con el mosaico. False si faltan las imagenes."""
+    bloques = _bloques_suelo()
+    if not bloques:
+        return False
+    ox, oy = desplazamiento
+    recorte = pantalla.get_clip()
+    pantalla.set_clip(visible.move(-ox, -oy).clip(recorte))
+    for i in range(visible.left // LADO_BLOQUE, (visible.right - 1) // LADO_BLOQUE + 1):
+        for j in range(visible.top // LADO_BLOQUE, (visible.bottom - 1) // LADO_BLOQUE + 1):
+            pantalla.blit(bloques[bloque_de(i, j)], (i * LADO_BLOQUE - ox, j * LADO_BLOQUE - oy))
+    pantalla.set_clip(recorte)
+    return True
+
+
+class SpritePersonaje:
+    """Dibujos de un personaje: una pose por direccion y, si la hay, la animacion de caminar."""
+
+    def __init__(self, direcciones, caminar):
+        self.poses = _cortar(direcciones)[:DIRECCIONES]
+        self.caminar = caminar               # {indice de direccion: [cuadros]}
+        self.sombra = pygame.Surface(SOMBRA.size, pygame.SRCALPHA)
+        pygame.draw.ellipse(self.sombra, COLOR_SOMBRA, self.sombra.get_rect())
+
+    def cuadro(self, personaje):
+        """Dibujo que toca segun hacia donde mira y si camina."""
+        k = round((180.0 - personaje.angulo) / 45.0) % DIRECCIONES
+        cuadros = self.caminar.get(k)
+        if cuadros and personaje.esta_en_movimiento():
+            return cuadros[int(personaje.reloj / SEGUNDOS_POR_CUADRO) % len(cuadros)]
+        return self.poses[k]
+
+    def dibujar_sombra(self, pantalla, x, y):
+        pantalla.blit(self.sombra, (x + SOMBRA.x, y + SOMBRA.y))
+
+    def dibujar(self, pantalla, personaje, x, y, alfa=255):
+        cuadro = self.cuadro(personaje)
+        if alfa < 255:
+            cuadro = cuadro.copy()
+            cuadro.set_alpha(alfa)
+        pantalla.blit(cuadro, (x - LADO_PERSONAJE // 2, y - LADO_PERSONAJE // 2))
+
+    def dibujar_tinte(self, pantalla, personaje, x, y, color):
+        """Silueta de un color con transparencia (parpadeo al perder vida)."""
+        silueta = pygame.mask.from_surface(self.cuadro(personaje)).to_surface(setcolor=color, unsetcolor=(0, 0, 0, 0))
+        pantalla.blit(silueta, (x - LADO_PERSONAJE // 2, y - LADO_PERSONAJE // 2))
+
+
+def _cortar(hoja):
+    """Dibujos de una hoja, por filas, sin la marca de direccion."""
+    cuadros = []
+    for y in range(0, hoja.get_height(), LADO_PERSONAJE):
+        for x in range(0, hoja.get_width(), LADO_PERSONAJE):
+            cuadro = pygame.Surface((LADO_PERSONAJE, LADO_PERSONAJE), pygame.SRCALPHA)
+            cuadro.blit(hoja, (0, 0), (x, y, LADO_PERSONAJE, LADO_PERSONAJE))
+            cuadro.fill((0, 0, 0, 0), ZONA_INDICADOR)
+            cuadros.append(cuadro)
+    return cuadros
+
+
+def cargar_guerrero():
+    """Sprite del jugador, o None si falta la hoja de direcciones (se dibuja el circulo de siempre)."""
+    direcciones = _leer("personaje", "guerrero_direcciones.png")
+    if direcciones is None:
+        return None
+    sur = _leer("personaje", "guerrero_caminar_sur.png")
+    return SpritePersonaje(direcciones, {0: _cortar(sur)} if sur is not None else {})

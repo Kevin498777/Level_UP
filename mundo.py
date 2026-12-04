@@ -14,6 +14,7 @@ from habilidades import (dibujar_panel_habilidades, dibujar_badge_ayuda, dibujar
 from herramientas import EspadaLigera, EspadaLarga
 from vegetacion import SistemaVegetacion, OSCURECIMIENTO, RejillaEspacial, CELDA_REJILLA
 from espacial import RejillaObstaculos, FondoPorTrozos
+import sprites
 from navegacion import RejillaPaso, ColaRutas
 from humanos import PoblacionHumanos, recompensa_por_humano, ASESINO_POR_HUMANO
 from cerebro import regenerar_fuera_de_pelea
@@ -29,7 +30,7 @@ import titulos as TI
 from fauna import SistemaFauna
 from spawn import Casa, RADIO_JARDIN
 from vendedores import SistemaVendedores, dibujar_tienda, rect_tienda, todos_al_maximo
-from tumba import Tumba, guardar_estado, restaurar_estado
+from tumba import CraterOscuro, Tumba, guardar_estado, restaurar_estado
 from inventario import dibujar_inventario, rect_inventario, nuevo_estado_inventario, manejar_clic_inventario
 import talismanes as TL
 import gacha as GACHA
@@ -422,15 +423,29 @@ def generar_terreno(semilla=SEMILLA_MUNDO, diseno=None):
     return charcos, vegetacion, rocas
 
 
+def pegar_texto(pantalla, texto, pos):
+    """Texto de la interfaz sobre el mundo, con fondo oscuro para leerse sobre el suelo claro."""
+    fondo_texto = pygame.Surface((texto.get_width() + 10, texto.get_height() + 4), pygame.SRCALPHA)
+    pygame.draw.rect(fondo_texto, (18, 22, 28, 190), fondo_texto.get_rect(), border_radius=4)
+    fondo_texto.set_alpha(texto.get_alpha())
+    pantalla.blit(fondo_texto, (pos[0] - 5, pos[1] - 2))
+    pantalla.blit(texto, pos)
+
+
 def dibujar_suelo(pantalla, vista, desplazamiento):
     """
-    Dibuja solo la parte visible del suelo: zona exterior, cuadrado del mapa, cuadrícula
-    recortada al cuadrado, borde y marca del centro.
+    Dibuja solo la parte visible del suelo: el mosaico del campo (sprites) con el borde del mapa.
+    Si faltan sus imágenes: color liso, cuadrícula recortada al cuadrado y marca del centro.
     """
     ox, oy = desplazamiento
     mapa = LIMITE.rect
     visible = mapa.clip(vista)
+    if visible != vista:            # los trozos del fondo reutilizan su lienzo: limpiar lo de fuera
+        pantalla.fill(COLOR_FUERA_MAPA, vista.move(-ox, -oy))
     if visible.width <= 0 or visible.height <= 0:
+        return
+    if sprites.dibujar_campo(pantalla, visible, desplazamiento):
+        pygame.draw.rect(pantalla, COLOR_BORDE_MAPA, mapa.move(-ox, -oy), 3)
         return
     pygame.draw.rect(pantalla, COLOR_SUELO, visible.move(-ox, -oy))
 
@@ -518,7 +533,8 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
     es_arco = arma is not None and hasattr(arma, "comprar_flechas")
     barra = arma.barra_estado() if arma else None      # carga, giro o furia
     arma_h = 110 if barra else 84
-    if es_arco and not arma.flechas_infinitas:         # fila para comprar flechas
+    con_modos = arma is not None and len(arma.MODOS) > 1
+    if con_modos or (es_arco and not arma.flechas_infinitas):      # fila del modo o de comprar flechas
         arma_h = 136
     pygame.draw.rect(pantalla, (28, 33, 44), (x + 12, arma_y, ancho - 24, arma_h), border_radius=6)
     if arma and arma.roto:
@@ -530,7 +546,8 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
     pygame.draw.rect(pantalla, color_borde_arma, (x + 12, arma_y, ancho - 24, arma_h), width=1, border_radius=6)
 
     nombre_arma = arma.nombre if arma else "Sin arma"
-    txt_arma_nom = fuente_sub.render(f"🗡 [1] {nombre_arma}", True, (255, 255, 255))
+    fuente_arma = fuente_sub if len(nombre_arma) < LARGO_NOMBRE_ARMA else fuente_mini
+    txt_arma_nom = fuente_arma.render(f"🗡 [1] {nombre_arma}", True, (255, 255, 255))
     pantalla.blit(txt_arma_nom, (x + 20, arma_y + 6))
 
     if arma:
@@ -544,7 +561,7 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
         pantalla.blit(txt_nv, (nv_x, arma_y + 8))
 
         # Botón [+] del arma (gasta un punto de mejora compartido; repara o sube de nivel)
-        if jugador.puntos_mejora >= arma.costo_mejora and (arma.roto or arma.nivel < arma.nivel_max):
+        if jugador.puntos_mejora >= arma.costo_mejora and arma.mejorable:
             bsize = 16
             rect_btn_arma = pygame.Rect(nv_x - bsize - 8, arma_y + 6, bsize, bsize)
             pygame.draw.rect(pantalla, (34, 78, 44), rect_btn_arma, border_radius=4)
@@ -607,6 +624,14 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
             if lleno > 0:
                 pygame.draw.rect(pantalla, color_barra, (x + 20, arma_y + 97, int(bw * lleno), 6), border_radius=3)
 
+        if con_modos:
+            rect_modo = pygame.Rect(x + 20, arma_y + 108, bw, 20)
+            pygame.draw.rect(pantalla, (48, 30, 62), rect_modo, border_radius=5)
+            pygame.draw.rect(pantalla, (170, 110, 220), rect_modo, width=1, border_radius=5)
+            txt_modo = fuente_mini.render(f"[Q] Modo: {arma.MODOS[arma.modo]['nombre']}", True, (225, 200, 245))
+            pantalla.blit(txt_modo, txt_modo.get_rect(center=rect_modo.center))
+            botones["__modo_arma__"] = rect_modo
+
         if es_arco and not arma.flechas_infinitas:
             # Boton de compra de flechas (lote de 10). Gris si el carcaj esta lleno o falta energia
             puede_comprar = arma.flechas < arma.capacidad_carcaj and jugador.energia >= arma.costo_flechas
@@ -631,7 +656,7 @@ def dibujar_panel_estadisticas(pantalla, x, y, ancho, alto, jugador, fuentes, mo
         cad_txt = f"+{jugador.cadencia:.2f}/s"
     stats = [
         ("Tamaño (Nivel)", f"{jugador.tamano}", (200, 220, 255), None),
-        ("Vida", f"{jugador.vida} / {jugador.vida_max}", (255, 95, 95), "vida"),
+        ("Vida", f"{jugador.vida:g} / {jugador.vida_max:g}", (255, 95, 95), "vida"),
         ("Daño", f"{jugador.fuerza:.2f}", (255, 120, 60) if jugador.fuerza > jugador.fuerza_base else (220, 220, 220), "fuerza"),
         ("Velocidad", f"{jugador.velocidad:.2f}{str_pct}", (90, 220, 255) if pct_vel > 0 else ((255, 100, 70) if pct_vel < 0 else (220, 220, 220)), "velocidad"),
         ("Cadencia", cad_txt, (255, 200, 120) if jugador.cadencia > 0 else (220, 220, 220), "cadencia"),
@@ -804,7 +829,12 @@ DURACION_AVISO_TOTEM = 3.5         # s que se ve "El Tótem de vida te salvó"
 COLOR_TOTEM_AVISO = (120, 240, 150)
 # Teclas para probar: solo le funcionan al personaje de pruebas (shadow498)
 TECLAS_PRUEBA = (pygame.K_h, pygame.K_j, pygame.K_k, pygame.K_l, pygame.K_n, pygame.K_p, pygame.K_t, pygame.K_y,
-                 pygame.K_0, pygame.K_f)
+                 pygame.K_0, pygame.K_f, pygame.K_u)
+CORRUPCION_PRUEBA = 25.0           # [U] (prueba): corrupcion que gana Darkness
+LARGO_NOMBRE_ARMA = 20             # desde aqui el nombre del arma va en letra pequeña en el panel
+COLOR_CORRUPCION = (225, 60, 95)
+TEXTO_CORRUPCION = {"divide": "La corrupción te divide: vence a tu demonio",
+                    "vence": "Darkness evoluciona: Eternal Darkness Requiem"}
 MONEDAS_PRUEBA = 100               # [K] (prueba): monedas para probar el Gacha
 PROB_DEBUG_TOTEM = 0.2             # [T] (prueba): probabilidad de dar un tótem en vez de un anillo
 PUNTOS_PRUEBA_SHADOW = 999         # shadow498: puntos de mejora extra para editar las stats con el panel ([L] o botones +)
@@ -851,6 +881,10 @@ def dibujar_parpadeos(pantalla, entidades, desplazamiento):
             continue                                   # fase apagada
         radio = max(4, int(getattr(e, "radio", 12)))
         alfa = int(PARPADEO_ALFA * t / PARPADEO_DURACION)
+        if getattr(e, "sprite", None) is not None:
+            e.sprite.dibujar_tinte(pantalla, e, round(e.posicion.x - desplazamiento[0]),
+                                   round(e.posicion.y - desplazamiento[1]), (*PARPADEO_COLOR, alfa))
+            continue
         clave = (radio, alfa // 10)
         sup = _cache_parpadeo.get(clave)
         if sup is None:
@@ -1140,7 +1174,7 @@ def combatiente_habilidades(c, ctx, dt, enemigos):
                     aplicado = c.golpear_con_arma(enemigo, p.dano, p.tipo_dano)
                     enemigo.aplicar_empuje(p.direccion, p.puntos_empuje)
                     if aplicado > 0:
-                        p.arco.desgastar(1)
+                        p.arco.flecha_acierta(p, enemigo)
                 elif hasattr(enemigo, "recibir_dano"):
                     tipo_p = getattr(p, "tipo_dano", "magico")
                     enemigo.recibir_dano(c.potenciar_magico(p.dano) if tipo_p == "magico" else p.dano, tipo_p,
@@ -2076,6 +2110,8 @@ def iniciar_mundo(config):
         herramienta=config.get("herramienta", EspadaLigera())
     )
 
+    jugador.sprite = sprites.cargar_guerrero()     # se conserva al reaparecer
+
     def aplicar_extras_pruebas(j):
         """Opciones del personaje de pruebas (shadow498), elegidas en la creación:
         - 'puntos_extra': un gran lote de puntos de mejora para subir las stats a gusto con el
@@ -2087,7 +2123,9 @@ def iniciar_mundo(config):
             j.puntos_mejora += PUNTOS_PRUEBA_SHADOW
         if config.get("dar_todo"):
             for n in j.herramientas_faltantes():
-                j.agregar_herramienta(n)
+                arma = j.agregar_herramienta(n)
+                while arma.rareza == TL.LEGENDARIO and arma.subir_nivel():      # no suben con puntos
+                    pass
             for n in j.habilidades_faltantes():
                 j.agregar_habilidad(n)
             for id_anillo, datos in TL.ANILLOS.items():
@@ -2119,6 +2157,7 @@ def iniciar_mundo(config):
     ejecutando = True
     muerto = False            # Vida a 0: el mundo se congela y sale la pantalla de muerte
     tumba = None              # Tumba de la ultima muerte sin totem (guarda el progreso 10 min)
+    crateres = []             # tumbas destruidas por el demonio corrupto
     inventario_abierto = False  # [I]: inventario superpuesto (NO pausa el mundo)
     tienda_abierta = None       # [E] junto a un vendedor: su tienda (NO pausa el mundo)
     mensaje_tienda = None
@@ -2243,6 +2282,14 @@ def iniciar_mundo(config):
                 texto, color = f"Habilidad nueva: {nombre}", (170, 205, 255)
         textos_flotantes.append([texto, color, jugador.posicion - pygame.Vector2(0, 48), 0.0])
 
+    def cambiar_modo_arma():
+        """[Q] o el boton "Modo": siguiente modo desbloqueado del arma (Darkness)."""
+        arma = jugador.herramienta
+        if arma is None or len(arma.MODOS) < 2:
+            return
+        texto = arma.MODOS[arma.modo]["nombre"] if arma.cambiar_modo() else "Sus otros modos se desbloquean con su nivel"
+        textos_flotantes.append([texto, COLOR_CORRUPCION, jugador.posicion - pygame.Vector2(0, 48), 0.0])
+
     def limpiar_cooldowns():
         """[0] (shadow498): pone a 0 el cooldown de todas las habilidades que esten en recarga,
         dejandolas listas al instante. Es de un solo uso por pulsacion: al reutilizar la
@@ -2341,6 +2388,8 @@ def iniciar_mundo(config):
                 if not muerto:
                     textos_flotantes.append(["La tumba desapareció", (200, 200, 210),
                                              jugador.posicion - pygame.Vector2(0, 48), 0.0])
+        for crater in crateres:
+            crater.actualizar(dt)
         # Titulo Hereje: se quita pasada 1 hora de juego
         if TI.actualizar_hereje(jugador, dt):
             textos_flotantes.append(["Ya no eres Hereje", COLOR_HEREJE, jugador.posicion - pygame.Vector2(0, 70), 0.0])
@@ -2466,6 +2515,16 @@ def iniciar_mundo(config):
                 elif evento.key == pygame.K_f:
                     regenerar_stats()
 
+                # [U] (prueba) Corromper el arma
+                elif evento.key == pygame.K_u:
+                    arma = jugador.herramienta
+                    if getattr(arma, "CORRUPCION_POR_SEGUNDO", 0) > 0:
+                        arma.corrupcion = min(arma.CORRUPCION_MAX, arma.corrupcion + CORRUPCION_PRUEBA)
+
+                # [Q] Cambiar el modo del arma
+                elif evento.key == pygame.K_q:
+                    cambiar_modo_arma()
+
                 # ShadowGOD: [+] / [-] acercan y alejan la vista, [V] muestra las capas del mapa
                 elif jugador.inspector and evento.key in TECLAS_ACERCAR:
                     cambiar_zoom(-1)
@@ -2539,6 +2598,9 @@ def iniciar_mundo(config):
                         indice = int(click_btn.split("_")[-1])
                         if 0 <= indice < len(jugador.habilidades):
                             jugador.habilidades[indice].cambiar_modo(jugador)
+                    elif click_btn == "__modo_arma__":
+                        info_abierta = None
+                        cambiar_modo_arma()
                     elif click_btn == "__zoom_mas__":
                         cambiar_zoom(-1)
                     elif click_btn == "__zoom_menos__":
@@ -2775,9 +2837,23 @@ def iniciar_mundo(config):
                 del estado_inv["historial"][8:]
             if fauna.nivel:                         # 0: fauna sin aparicion por nivel (pruebas)
                 fauna.subir_nivel(jugador.nivel, vista.inflate(FAUNA.MARGEN_CULL * 2, FAUNA.MARGEN_CULL * 2))
+            if jugador.vida > 0:
+                suceso = fauna.monstruos.actualizar_corrupcion(jugador)
+                if suceso:
+                    textos_flotantes.append([TEXTO_CORRUPCION[suceso], COLOR_CORRUPCION,
+                                             jugador.posicion - pygame.Vector2(0, 64), 0.0])
             if jugador.vida <= 0 and jugador.talismanes.usar_totem():
                 salvar_con_totem()
                 aviso_totem = [f"El Tótem de vida te salvó (quedan {jugador.talismanes.totems})", 0.0]
+            elif jugador.vida <= 0 and fauna.monstruos.corrupto is not None:
+                # Morir con tu demonio corrupto vivo: destruye la tumba y el progreso se pierde
+                muerto = True
+                tumba = None
+                crateres.append(CraterOscuro(jugador.posicion))
+                fauna.monstruos.quitar_corrupto()
+                if TI.es_hereje(jugador):
+                    TI.quitar_hereje(jugador)
+                inventario_abierto = False
             elif jugador.vida <= 0:
                 muerto = True
                 # Sin totem: el progreso queda en una tumba donde caiste (sustituye a la anterior)
@@ -2825,6 +2901,8 @@ def iniciar_mundo(config):
                     if hasattr(hab, "dibujar_suelo"):
                         hab.dibujar_suelo(pantalla, desplazamiento)
                 c.combustible.dibujar_suelo(pantalla, desplazamiento)
+            for crater in crateres:
+                crater.dibujar(pantalla, desplazamiento)
             if tumba is not None and tumba.vivo:
                 tumba.dibujar(pantalla, desplazamiento, fuentes["mini"])
             if campamento is not None:
@@ -2945,7 +3023,7 @@ def iniciar_mundo(config):
 
         # Reloj del dia y la noche (arriba, en el centro del mundo)
         sup_ciclo = fuentes["sub"].render(ciclo.texto(), True, (170, 190, 255) if ciclo.es_noche else (255, 225, 140))
-        pantalla.blit(sup_ciclo, (area_mundo_pantalla.centerx - sup_ciclo.get_width() // 2, area_mundo_pantalla.y + 8))
+        pegar_texto(pantalla, sup_ciclo, (area_mundo_pantalla.centerx - sup_ciclo.get_width() // 2, area_mundo_pantalla.y + 8))
 
         # Textos flotantes de XP y subida de nivel (con la vista normal)
         for tf in (textos_flotantes if z == 1.0 else ()):
@@ -2955,7 +3033,7 @@ def iniciar_mundo(config):
             sup.set_alpha(int(255 * max(0.0, 1.0 - prog)))
             pos_tf = (round(tf[2].x - desplazamiento[0]) - sup.get_width() // 2,
                       round(tf[2].y - desplazamiento[1] - jugador.radio - 32 - SUBIDA_TEXTO_FLOTANTE * prog))
-            pantalla.blit(sup, pos_tf)
+            pegar_texto(pantalla, sup, pos_tf)
         textos_flotantes[:] = [tf for tf in textos_flotantes if tf[3] < DURACION_TEXTO_FLOTANTE]
 
         # Tumba: flecha en el borde hacia ella, con la distancia y el tiempo que le queda
@@ -3082,16 +3160,16 @@ def iniciar_mundo(config):
             f"Posición: ({rel.x:.0f}, {rel.y:.0f})  |  Al borde: {al_borde:.0f}  |  Rocas: {len(rocas)}  |  Charcos: {len(charcos)}{txt_agua}{txt_oculto}",
             True, color_info
         )
-        pantalla.blit(txt_coord, (mundo_x + 12, mundo_h - 22))
+        pegar_texto(pantalla, txt_coord, (mundo_x + 12, mundo_h - 22))
         # [P] (prueba) tiempo de cada fotograma: media del ultimo segundo
         if mostrar_rendimiento:
             ms_media = sum(tiempos_fotograma) / max(1, len(tiempos_fotograma))
             txt_ms = fuentes["valor"].render("%.1f ms/fotograma  (%d fps)" % (ms_media, round(1000 / max(0.1, ms_media))),
                                              True, (255, 230, 120) if ms_media > 16.7 else (150, 255, 160))
-            pantalla.blit(txt_ms, (mundo_x + 12, mundo_h - 64))
+            pegar_texto(pantalla, txt_ms, (mundo_x + 12, mundo_h - 64))
         if jugador.mensaje_apuntado:
             txt_aviso = fuentes["sub"].render(jugador.mensaje_apuntado, True, (255, 150, 90))
-            pantalla.blit(txt_aviso, (mundo_x + 12, mundo_h - 42))
+            pegar_texto(pantalla, txt_aviso, (mundo_x + 12, mundo_h - 42))
 
         # 2. Dibujar Interfaces Laterales (Fuera del mundo)
         # Panel Izquierdo: Ficha del Personaje y Estado del Arma

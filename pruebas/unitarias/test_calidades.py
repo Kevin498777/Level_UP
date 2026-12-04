@@ -60,24 +60,20 @@ comprobar({humanos.crear_humano(i, (0, 0), rng).herramienta.nombre for i in rang
 # Gacha por rareza
 j = nuevo()
 p = G.probabilidades_rareza_arma(j)
-comprobar(abs(p[TL.COMUN] - 60 / 99) < 1e-9 and abs(p[TL.ESPECIAL] - 30 / 99) < 1e-9 and abs(p[TL.EPICO] - 9 / 99) < 1e-9
-          and len(p) == 3, "hoy (sin legendarias): comun 60.6 %, especial 30.3 %, epica 9.1 %")
-class Legendaria(T.Mandoble): rareza = TL.LEGENDARIO
-T.HERRAMIENTAS_DISPONIBLES.update(_legendaria=Legendaria)
-comprobar({r: round(v, 4) for r, v in G.probabilidades_rareza_arma(j).items()}
+comprobar({r: round(v, 4) for r, v in p.items()}
           == {TL.COMUN: 0.6, TL.ESPECIAL: 0.3, TL.EPICO: 0.09, TL.LEGENDARIO: 0.01}, "con las 4 rarezas: 60/30/9/1")
 faltan = j.herramientas_faltantes
-j.herramientas_faltantes = lambda: [n for n in faltan() if n == "_legendaria"]
+j.herramientas_faltantes = lambda: [n for n in faltan() if n == "Darkness"]
 p = G.probabilidades_rareza_arma(j)
 comprobar(p == {TL.LEGENDARIO: 0.01, G.NADA: 0.99}, "si solo faltan legendarias siguen al 1 % y el resto es anillo roto")
 G.probabilidades = lambda jugador: {G.HERRAMIENTA: 1.0}
 j.monedas = 15
 r = G.tirar(j, random.Random(3))
 comprobar(r["id"] == G.ROTO and j.talismanes.anillos_rotos == 1, "ese resto da un anillo roto")
-del T.HERRAMIENTAS_DISPONIBLES["_legendaria"]
 j = nuevo(); rng = random.Random(5); salidas = []
 while j.herramientas_faltantes():
     j.monedas = 15; salidas.append(G.tirar(j, rng))
+salidas = [s for s in salidas if s["id"] in T.HERRAMIENTAS_DISPONIBLES]
 comprobar(not j.herramientas_faltantes() and all(s["rareza"] == T.HERRAMIENTAS_DISPONIBLES[s["id"]].rareza for s in salidas),
           "el premio lleva su rareza y salen todas las que faltan")
 

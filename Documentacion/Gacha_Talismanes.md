@@ -36,11 +36,11 @@ Una tirada cuesta **15 monedas**. Al llegar al **nivel 20** se habilita el **Gac
 | 5 campamentos | 20.7 % | 12.2 % | 38.6 % | 8.5 % | 5 % | 15 % |
 | Herramientas + habilidades + 5 tótems | 5 % | 5 % | 61.1 % | 5 % | 8.9 % | 15 % |
 
-Cuándo está agotada cada categoría: **Herramienta** si tienes las 6; **Habilidad** si tienes las 15; **Anillo** si todos están al máximo; **Tótem** y **Campamento** si tienes 5 (al gastarlos vuelven a su probabilidad normal); **Potenciada** si todas tus habilidades están potenciadas.
+Cuándo está agotada cada categoría: **Herramienta** si tienes las 17 y las legendarias están al máximo; **Habilidad** si tienes las 15; **Anillo** si todos están al máximo; **Tótem** y **Campamento** si tienes 5 (al gastarlos vuelven a su probabilidad normal); **Potenciada** si todas tus habilidades están potenciadas.
 
 ### 1.1b Herramientas por calidad (03/12/2026)
 
-Cuando sale una herramienta, primero se sortea la **rareza** (60 / 30 / 9 / 1, como los anillos) entre las que te faltan y luego un arma de esa rareza. Hoy solo hay comunes y especiales (66.7 % / 33.3 %). La **legendaria** se quedará siempre en el **1 %**: si solo te faltan legendarias, el otro 99 % da un anillo roto.
+Cuando sale una herramienta, primero se sortea la **rareza** (60 / 30 / 9 / 1, como los anillos) entre las disponibles y luego un arma de esa rareza. La **legendaria** se queda siempre en el **1 %**: si solo te faltan legendarias, el otro 99 % da un anillo roto. Una legendaria repetida **sube un nivel** (máximo 3) y se repara.
 
 ### 1.2 Anillos
 

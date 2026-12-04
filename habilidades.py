@@ -432,6 +432,18 @@ class HabilidadBase:
                 self.restaurar_efecto(jugador)
 
 
+def al_maximo(clase, potenciada=False):
+    """Habilidad nueva en su nivel maximo (el de su version potenciada, si se pide)."""
+    hab = clase()
+    while hab.subir_nivel():
+        pass
+    if potenciada:
+        hab.desbloquear_potenciada()
+        while hab.subir_nivel():
+            pass
+    return hab
+
+
 # -----------------------------
 # HABILIDAD 1: DESTELLO
 # -----------------------------

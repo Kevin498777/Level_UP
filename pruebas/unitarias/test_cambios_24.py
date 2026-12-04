@@ -27,6 +27,8 @@ def nuevo():
 def completar(j):
     for n in herramientas.HERRAMIENTAS_DISPONIBLES:
         if n not in [h.nombre for h in j.coleccion_herramientas]: j.agregar_herramienta(n)
+    for h in j.coleccion_herramientas:
+        while h.rareza == TL.LEGENDARIO and h.subir_nivel(): pass
     for n in habilidades.HABILIDADES_DISPONIBLES:
         if n not in [h.nombre for h in j.coleccion_habilidades]: j.agregar_habilidad(n)
     for a, d in TL.ANILLOS.items(): j.talismanes.anillos[a] = d["nivel_max"]

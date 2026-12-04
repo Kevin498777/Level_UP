@@ -2,7 +2,7 @@
 
 > Documento de información (no técnico) sobre el estado actual del juego.
 > Pensado como contexto de referencia para la IA y para el equipo.
-> Actualizado: 3 de diciembre de 2026.
+> Actualizado: 4 de diciembre de 2026.
 
 ---
 
@@ -10,7 +10,7 @@
 
 Level_UP es un juego 2D de vista cenital en el que controlas a un personaje dentro de un mundo cuadrado. El personaje se mueve haciendo clic, explora el mapa, se enfrenta a terrenos con efectos (agua, lagos peligrosos), se esconde en la vegetación y mejora sus estadísticas, su arma y sus habilidades subiendo de nivel.
 
-Actualmente el juego cuenta con la generación completa del mundo, el sistema de movimiento y cámara, un sistema de progresión por niveles con puntos de mejora, seis armas (cinco cuerpo a cuerpo y un **Arco** a distancia) y quince habilidades, además de una interfaz con paneles de información a ambos lados de la pantalla. El **combate con armas** ya funciona: con **[Espacio]** el personaje golpea según la **cadencia** de su arma (con el Arco, mantener carga y soltar dispara una flecha). En el centro del mapa hay un **maniquí de pruebas** (versión beta de enemigo): lleva una espada, **ataca** al personaje y a sus invocaciones, y **recibe el daño de todas las habilidades con daño**, del arma y de los efectos (desangrado, quemadura, inmovilización). Además, el mundo tiene **fauna** (ver 10.2): animales ambientales, pasivos que huyen, neutrales que reaccionan si los provocas y **hostiles que te cazan** (lobos en manada, osos y cocodrilos), que son los primeros enemigos reales con IA propia. Cazar animales da **experiencia** para subir de nivel (hasta el **50**; en el 20 se habilita el Gacha mejorado) y, si mueres, **reapareces desde el nivel 1** en el mismo mundo (ver 7 y 7.1). El sistema de **puntos de empuje** (retroceso al dar o recibir daño) está activo.
+Actualmente el juego cuenta con la generación completa del mundo, el sistema de movimiento y cámara, un sistema de progresión por niveles con puntos de mejora, diecisiete armas de cuatro calidades y quince habilidades, además de una interfaz con paneles de información a ambos lados de la pantalla. El **combate con armas** ya funciona: con **[Espacio]** el personaje golpea según la **cadencia** de su arma (con el Arco, mantener carga y soltar dispara una flecha). En el centro del mapa hay un **maniquí de pruebas** (versión beta de enemigo): lleva una espada, **ataca** al personaje y a sus invocaciones, y **recibe el daño de todas las habilidades con daño**, del arma y de los efectos (desangrado, quemadura, inmovilización). Además, el mundo tiene **fauna** (ver 10.2): animales ambientales, pasivos que huyen, neutrales que reaccionan si los provocas y **hostiles que te cazan** (lobos en manada, osos y cocodrilos), que son los primeros enemigos reales con IA propia. Cazar animales da **experiencia** para subir de nivel (hasta el **50**; en el 20 se habilita el Gacha mejorado) y, si mueres, **reapareces desde el nivel 1** en el mismo mundo (ver 7 y 7.1). El sistema de **puntos de empuje** (retroceso al dar o recibir daño) está activo.
 
 ---
 
@@ -23,7 +23,7 @@ Actualmente el juego cuenta con la generación completa del mundo, el sistema de
 - **Biomas:** **bosques** (árboles densos, arbustos y pasto de sotobosque), **praderas** (pasto y flores) y **pastizales de pasto alto** (donde están las madrigueras de los conejos), repartidos por todo el mapa (ver 5).
 - **Aparición:** el personaje aparece en el centro del mapa, dentro de una zona segura de 140 px sin obstáculos.
 - **Cámara:** sigue al personaje con un movimiento suave, manteniéndolo centrado en el área de juego.
-- **Fondo:** cuadrícula sutil recortada al círculo, con el borde y el centro del mundo marcados.
+- **Fondo:** suelo de hierba en pixel art con manchas de tierra repartidas (3 tipos), con el borde del mapa marcado.
 
 ---
 
@@ -165,7 +165,7 @@ Con el **clic derecho sobre un enemigo** (sin mantener la tecla de una invocaci�
 
 El personaje empieza con **5 puntos de mejora** y gana **5 por cada nivel** (además de **+20 monedas** por nivel). Son un **recurso compartido** para mejorar estadísticas, arma o habilidades con los botones **[+]** verdes.
 
-- **Coste:** una estadística cuesta **1 punto**, una habilidad **1 punto** y el arma según su **calidad** (común 1, especial 2; ver 8).
+- **Coste:** una estadística cuesta **1 punto**, una habilidad **1 punto** y el arma según su **calidad** (común 1, especial 2, épica 3; ver 8).
 - **Subir de nivel:** con **experiencia (XP)** al cazar animales (tú o tus sombras). Nivel máximo **50**: llegar al 20 cuesta **1048 XP** (unas **2 horas** de juego) y del 20 al 40 otras **8410 XP** y del 40 al 50 otras **9630**, pensadas para enemigos futuros que darán más XP. En el **nivel 20** se habilita el **Gacha mejorado** (habilidades potenciadas). Al subir, la XP vuelve a 0 más lo que sobró. La tecla de prueba **[L]** sigue subiendo un nivel. Tablas de XP por nivel y por animal en `sistema_xp.md`.
 
 | Animal | XP | Monedas (probabilidad) |
@@ -188,13 +188,15 @@ Si la vida llega a **0**, el mundo se congela tras un aviso **"HAS MUERTO"** con
 
 **Tumba (desde el 25/11/2026).** Si mueres **sin Tótem**, donde caíste queda una **tumba** (lápida gris sólida) que guarda **todo** tu personaje durante **10 minutos** de juego (el tiempo corre también con la pantalla de muerte o el inventario abiertos). Si vuelves y la rompes con **3 golpes directos tuyos** (arma, flechas, proyectiles, cuchillas, ondas o explosiones; **cada golpe cuenta 1**, sin importar el daño) recuperas **exactamente** lo que tenías al morir: nivel, XP, puntos y estadísticas, arma y habilidades con sus niveles y potenciadas, colección, monedas y talismanes equipados. **Se descarta lo de la vida nueva** (nivel, monedas y objetos conseguidos desde que reapareciste) para que no se pueda abusar. Te quedas donde estás, con la vida, la energía y los escudos llenos y sin efectos. **No cuentan** los daños por segundo (quemadura, veneno, aura, suelo en llamas), tus invocaciones ni la fauna; el combustible de Desmantelar no se pega a ella. Si **mueres otra vez antes de recogerla**, la tumba vieja **desaparece** y la nueva guarda la vida que llevabas (desde cero). Una **flecha en el borde** de la pantalla apunta a la tumba con la distancia y el tiempo que queda; sobre la lápida se ven los golpes que faltan y **parpadea en el último minuto**. Morir con Tótem no cambia: no hay tumba.
 
+**Excepción:** si mueres con tu **demonio corrupto** vivo (ver 8.2, Darkness), la tumba estalla, deja un **cráter rojo** y el progreso se pierde.
+
 ---
 
 ## 8. Herramientas (armas)
 
-Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el Arco carga y dispara, ver 8.6). Desenfundada reduce la velocidad. Hay **catorce**; en la creación se elige una de las cinco **comunes**; las cinco **especiales** y las cuatro **épicas** solo salen en el Gacha. Nivel máximo **10** (**5** las épicas); al alcanzarlo, la hoja toma un tono dorado.
+Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el Arco carga y dispara, ver 8.6). Desenfundada reduce la velocidad. Hay **diecisiete**; en la creación se elige una de las cinco **comunes**; las cinco **especiales**, las cuatro **épicas** y las tres **legendarias** solo salen en el Gacha. Nivel máximo **10** (**5** las épicas, **3** las legendarias); al alcanzarlo, la hoja toma un tono dorado.
 
-**Calidad de las armas** (las mismas rarezas que los anillos): **común** nivel 10 y 1 punto por nivel; **especial** nivel 10 y 2 puntos; **épica** nivel 5 y 3 puntos; **legendaria** nivel 3, solo sube repitiéndola en el Gacha. Las legendarias aún no existen (ver `Futuro/01_Armas.md`).
+**Calidad de las armas** (las mismas rarezas que los anillos): **común** nivel 10 y 1 punto por nivel; **especial** nivel 10 y 2 puntos; **épica** nivel 5 y 3 puntos; **legendaria** nivel 3, solo sube repitiéndola en el Gacha (los puntos solo la reparan).
 
 ### 8.1 Comparativa
 
@@ -214,6 +216,12 @@ Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el
 | Ballesta (épica) | 1 → 5 | ×4 → ×8 | −10 % → **+20 % (buff)** | 300 → 500 | — (0.4 s entre disparos) | 20 |
 | Dagas del tirano (épica) | 1 → 5 | ×3 → ×6 | −10 % → **+30 % (buff)** | 300 → 600 | 3 → 5 | 10 |
 | Orbe mágico (épica) | 1 → 5 | — (daño mágico +30 % → +150 %) | −15 % → 0 % | 70 → 150 | — | — |
+| Darkness: Neutral (legendaria) | 1 → 3 | ×20 → ×50 | −30 % → 0 % | 498 → 999 | 0.8 → 1 | 40 |
+| Darkness: Shadow | 2 → 3 | ×105 → ×150 | −60 % → −40 % | 748 → 999 | 0.65 → 0.9 | 49 |
+| Darkness: Crimson Shadow | 3 | ×40 | **+40 % (buff)** | 999 | 5 | 10 |
+| Eternal Darkness Requiem | — | ×299 | **+49 % (buff)** | 9498 | 4 | 9 |
+| Orbe divino del infinito (legendaria) | 1 → 3 | — (daño mágico +200 % → +500 %) | 0 % → **+20 % (buff)** | 100 → 200 | — | — |
+| Juicio divino (legendaria) | 1 → 3 | ×10 → ×30 | 0 % → **+30 % (buff)** | 500 → 999 | — (0.4 s entre disparos) | 0 |
 
 > El daño se calcula sobre la **fuerza actual**, así que también se beneficia de Burst de Fuerza.
 
@@ -235,12 +243,21 @@ Se saca o guarda con la tecla **[1]** y se golpea con **[Espacio]** (ver 8.5; el
 - **Ballesta:** cada pulsación de [Espacio] dispara con el daño y el alcance máximos (0.4 s como mínimo entre disparos). Comprar flechas **llena el carcaj** (50 → 100 flechas por 10 → 30 de energía).
 - **Dagas del tirano:** cargan **furia** (+1/s atacando, aciertes o no; −1/s sin atacar). A 100, durante **10 s**: +10 % de vida máxima (y esa vida), velocidad y daño del arma, con las dagas en la mano. Después, 20 s de recarga.
 - **Orbe mágico:** como el Báculo y, en la mano, **+20 de energía máxima** y **+2 de energía por segundo**.
+- **Orbe divino del infinito:** igual, con **+100 de energía máxima** y **+5 por segundo**.
+- **Juicio divino:** dispara como la Ballesta con **flechas infinitas** y una mira dorada. Cada objetivo herido queda **marcado**: a los 10 s, durante 20 s, cada 0.3 s le llegan **4 flechas de 50 de daño** desde los puntos cardinales. No lo persiguen.
+- **Darkness:** mandoble con **3 modos** que se desbloquean con su nivel; se cambian con **[Q]** o con el botón "Modo" del panel. Solo hacen efecto con ella en la mano.
+  - **Neutral:** **Espectro** permanente. Golpear a alguien lo quita 2 s.
+  - **Shadow Darkness:** **Fuerza Colosal** permanente, al máximo.
+  - **Darkness of the Crimson Shadow:** **furia** (+5/s atacando, −1/s sin atacar). A 100, durante 15 s: +20 % de vida máxima, velocidad y daño, +0.5 de cadencia y 10 de vida por segundo. Después, 10 s de recarga. Cada segundo de furia suma **0.1 de corrupción**.
+  - **Corrupción:** se queda en el arma (también en la tumba o con un Tótem). Al llegar a **100** te divides: un **demonio corrupto** con el **doble** de tus estadísticas te persigue a todas partes, incluida la casa y aunque seas invisible.
+    - **Si mueres** con él vivo, pierdes el progreso para siempre (ver 7.1). Un Tótem te salva, pero el demonio sigue.
+    - **Si lo vences**, tus estadísticas se duplican y la espada evoluciona a **Eternal Darkness Requiem**: Espectro y Fuerza Colosal a la vez, sin corrupción, y furia +10/s que no baja (30 s: +99 % de vida máxima, velocidad y daño, +9 de cadencia y 99 de vida por segundo).
 
 ### 8.3 Durabilidad y rotura
 
 - **Desgaste:** cada golpe que hace daño gasta 1 punto de durabilidad, y cada **choque de armas** gasta 1 punto a cada arma (ver 8.5).
-- **Rotura:** al llegar a 0, el arma se rompe, pierde todos los niveles (vuelve a nivel 1) y queda inutilizable.
-- **Reparación:** la única forma de repararla es **subirla de nivel**; recupera toda su durabilidad.
+- **Rotura:** al llegar a 0, el arma se rompe, pierde todos los niveles (vuelve a nivel 1; las legendarias conservan el suyo) y queda inutilizable.
+- **Reparación:** la única forma de repararla es **subirla de nivel**; recupera toda su durabilidad. Las legendarias se reparan por **4 puntos** o si vuelven a salir en el Gacha.
 
 ### 8.4 Diferencias estéticas de tamaño
 
@@ -695,7 +712,8 @@ El mundo tiene animales en cuatro grupos (detalle y valores en `Fauna.md`). Solo
 - **Neutral (reacciona si la provocas):** **jabalí** (rabia de 6 s al recibir un golpe: embiste con 10 – 18 de daño y 40 de empuje) y **zorro** (muerde si lo acorralas o golpeas, roba un 30 % de velocidad a su objetivo, caza conejos cuando tiene hambre y tiene su propio **Paso 0**, con el mismo fundido de 0.4 s).
 - **Hostil (te caza):** **lobos en manada** (8 manadas de 4 con un alfa; desangran, se retiran si queda uno y cazan presas con hambre compartida), **osos** (150 de vida, viven en una roca gigante que hace de cueva; zarpazo de 15 – 25 que resta un 30 % extra al escudo y rugido que ralentiza y hace 10 de daño mágico; al morir se puede entrar a la cueva, que oscurece el mapa, y recoger un orbe que cura +20 y da +2 XP, un orbe de +5 XP y, con un 50 %, un orbe Gacha que gira una ruleta gratis de anillos) **cocodrilos** (2 en la zona profunda de cada lago grande, 3 en los muy grandes; intocables sumergidos, con escudo físico de 30) y **lobos solitarios** (6 en el mapa, vida 40, mordida 15 con 20 % de desangrado y una onda que hace 5 de daño mágico; 10 XP y 10 monedas).
 - **Monstruos (03/12/2026):** slimes que se dividen al morir, ranas venenosas en los lagos, armadillos mágicos en la montaña, goblins en 5 cabañas de los bosques y un oso blanco. Valores en `Fauna.md`.
-- **Aparición por nivel:** cada especie llega cuando **alcanzas** su nivel, fuera de tu vista. Desde el 1: conejo, venado, zorro, jabalí, oso y slime pequeño. Desde el **5**: lobos, cocodrilos, slimes, ranas venenosas, armadillos y goblins. Desde el **7**: lobo solitario y goblin mágico. Desde el **10**: goblin General y oso blanco. Al morir el mundo **no retrocede**.
+- **Fauna media y alta (04/12/2026):** ogros con lobos, tigres blancos, minotauros, espíritus elementales, demonios, dragones y golems. Valores en `Fauna.md`.
+- **Aparición por nivel:** cada especie llega cuando **alcanzas** su nivel, fuera de tu vista. Desde el 1: conejo, venado, zorro, jabalí, oso y slime pequeño. Desde el **5**: lobos, cocodrilos, slimes, ranas venenosas, armadillos y goblins. Desde el **7**: lobo solitario y goblin mágico. Desde el **10**: goblin General y oso blanco. Las del nivel 12 al 35, en `Fauna.md`. Al morir el mundo **no retrocede**.
 - **Cofres:** 20 – 40 por mundo escondidos junto a árboles y arbustos; dan 5 monedas y 2 XP una vez y no reaparecen.
 
 Reglas comunes:
@@ -738,6 +756,7 @@ Reglas comunes:
 | [1] | Sacar / guardar la herramienta |
 | [Espacio] | Golpear con el arma (mantener = golpes seguidos según la cadencia). Con el **Arco**: mantener = cargar, soltar = disparar |
 | [R] | Arco: comprar un lote de 10 flechas con energía (también con el botón del panel izquierdo) |
+| [Q] | Darkness: cambiar de **modo** (también con el botón del panel izquierdo) |
 | [2] [3] [4] | Usar las habilidades equipadas (mantener pulsado para cargar la Carga de Fuego) |
 | Mantener [2] [3] [4] | Poner esa invocación sombría en **modo combate** (ojos encendidos) |
 | Clic derecho (en modo combate) | Enviar a las sombras a un punto o a perseguir y atacar al enemigo bajo el clic (la orden persiste al soltar la tecla) |
@@ -757,6 +776,7 @@ Reglas comunes:
 | [L] | (Prueba) Subir de nivel al personaje (+5 puntos, hasta el 50) |
 | [R] / [M] (al morir) | Reaparecer desde el nivel 1 / volver al menú principal |
 | [J] | (Prueba) Simular un golpe del arma (desgasta durabilidad) |
+| [U] | (Prueba) +25 de corrupción a Darkness |
 | [0] / [F] | (Prueba) Quitar las recargas / rellenar vida, energía y escudos |
 | [M] | Volver a la pantalla de selección (también con el botón del panel izquierdo) |
 | [ESC] | Salir del juego |
