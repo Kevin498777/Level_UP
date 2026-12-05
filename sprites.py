@@ -17,6 +17,9 @@ LADO_PERSONAJE = 40
 DIRECCIONES = 8                              # orden de la hoja: S, SE, E, NE, N, NO, O, SO
 ZONA_INDICADOR = pygame.Rect(33, 21, 7, 7)   # marca de direccion de la hoja de dibujo: no se ve en el juego
 SEGUNDOS_POR_CUADRO = 0.06                   # animacion de caminar
+ZONA_OJOS = pygame.Rect(13, 12, 14, 6)       # ojos en los dibujos que miran al sur
+CUADROS_PARPADEO = slice(1, 8)               # cuadros de caminar al sur que traen el parpadeo
+SEGUNDOS_PARPADEO = 6.0                      # cada cuanto parpadea
 ALFA_SPRITE_INVISIBLE = 70
 COLOR_SOMBRA = (20, 40, 20, 80)
 SOMBRA = pygame.Rect(-15, 13, 30, 10)        # elipse a los pies, respecto al centro del personaje
@@ -81,6 +84,7 @@ class SpritePersonaje:
     def __init__(self, direcciones, caminar):
         self.poses = _cortar(direcciones)[:DIRECCIONES]
         self.caminar = caminar               # {indice de direccion: [cuadros]}
+        self.parpadeo = _separar_parpadeo(caminar[0]) if 0 in caminar else []
         self.sombra = pygame.Surface(SOMBRA.size, pygame.SRCALPHA)
         pygame.draw.ellipse(self.sombra, COLOR_SOMBRA, self.sombra.get_rect())
 
@@ -89,7 +93,13 @@ class SpritePersonaje:
         k = round((180.0 - personaje.angulo) / 45.0) % DIRECCIONES
         cuadros = self.caminar.get(k)
         if cuadros and personaje.esta_en_movimiento():
-            return cuadros[int(personaje.reloj / SEGUNDOS_POR_CUADRO) % len(cuadros)]
+            cuadro = cuadros[int(personaje.reloj / SEGUNDOS_POR_CUADRO) % len(cuadros)]
+            falta = SEGUNDOS_PARPADEO - personaje.reloj % SEGUNDOS_PARPADEO
+            paso = len(self.parpadeo) - 1 - int(falta / SEGUNDOS_POR_CUADRO)
+            if k == 0 and paso >= 0:
+                cuadro = cuadro.copy()
+                cuadro.blit(self.parpadeo[paso], ZONA_OJOS)
+            return cuadro
         return self.poses[k]
 
     def dibujar_sombra(self, pantalla, x, y):
@@ -106,6 +116,14 @@ class SpritePersonaje:
         """Silueta de un color con transparencia (parpadeo al perder vida)."""
         silueta = pygame.mask.from_surface(self.cuadro(personaje)).to_surface(setcolor=color, unsetcolor=(0, 0, 0, 0))
         pantalla.blit(silueta, (x - LADO_PERSONAJE // 2, y - LADO_PERSONAJE // 2))
+
+
+def _separar_parpadeo(cuadros):
+    """Deja todos los cuadros con los ojos abiertos y devuelve los ojos del parpadeo, en orden."""
+    ojos = [c.subsurface(ZONA_OJOS).copy() for c in cuadros]
+    for c in cuadros:
+        c.blit(ojos[0], ZONA_OJOS)
+    return ojos[CUADROS_PARPADEO]
 
 
 def _cortar(hoja):

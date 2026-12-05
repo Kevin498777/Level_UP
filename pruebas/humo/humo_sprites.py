@@ -55,6 +55,13 @@ for c in range(12):
     p.reloj = (c + 0.5) * sprites.SEGUNDOS_POR_CUADRO
     vistos.add(id(g.cuadro(p)))
 comprobar(len(vistos) == 12, "caminando al sur recorre los 12 cuadros")
+ojos = lambda: pygame.image.tobytes(g.cuadro(p).subsurface(sprites.ZONA_OJOS), "RGBA")
+cerrados = []
+for c in range(1800):                                   # 18 s andando, cada 0.01 s
+    p.reloj = c / 100
+    cerrados.append(ojos() != pygame.image.tobytes(g.poses[0].subsurface(sprites.ZONA_OJOS), "RGBA"))
+veces = sum(b and not a for a, b in zip(cerrados, cerrados[1:]))
+comprobar(veces == 3 and sum(cerrados) < 150, "parpadea 1 vez cada 6 s (%d en 18 s)" % veces)
 comprobar(all(q.get_at((36, 24)).a == 0 for q in g.poses + g.caminar[0]), "la marca de direccion no se ve")
 leer = sprites._leer
 sprites._leer = lambda *a: None

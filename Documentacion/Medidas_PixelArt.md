@@ -19,14 +19,14 @@
 | — | Terminado | 6 |
 | 1 | Flora | 18 |
 | 2 | Suelos, lagos, rocas y construcciones | 29 |
-| 3 | Personaje y razas | 14 |
+| 3 | Personaje y razas | 13 |
 | 4 | Animales | 16 |
 | 5 | Enemigos | 23 |
 | 6 | Herramientas (armas) | 20 |
 | 7 | Habilidades | 54 |
 | 8 | Gacha y objetos | 11 |
 | 9 | Paneles e interfaz | 15 |
-| | **Total pendiente** | **200** |
+| | **Total pendiente** | **199** |
 
 ## Terminado (ya está en el juego)
 
@@ -37,7 +37,7 @@
 | Campo: tierra grande | 64 × 64 | 1 PNG | `#B58A55` `#8A6240` `#D0A870` | 2.5 % de las casillas |
 | Campo: tierra en X | 64 × 64 | 1 PNG | `#B58A55` `#8A6240` `#D0A870` | 1 % de las casillas |
 | Personaje: 8 direcciones | 40 × 40 | 1 PNG de 120 × 120 | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | Orden: S, SE, E, NE, N, NO, O, SO |
-| Personaje: caminar al sur | 40 × 40 | 1 PNG de 160 × 120 (12 casillas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 0.06 s por fotograma |
+| Personaje: caminar al sur | 40 × 40 | 1 PNG de 160 × 120 (12 casillas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 0.06 s por fotograma. Parpadea cada 6 s |
 
 ## Fase 1. Flora
 
@@ -143,7 +143,7 @@ Tu personaje ya está en el juego; aquí va lo que le falta y las demás razas, 
 
 ### 3.1 Lo que le falta a tu personaje
 
-En cada casilla, el juego borra la zona de x 33 a 39 e y 21 a 27 (ahí iba la marca de dirección): no dibujes nada ahí.
+En cada casilla, el juego borra la zona de x 33 a 39 e y 21 a 27 (ahí iba la marca de dirección): no dibujes nada ahí. Dibuja los ojos siempre abiertos.
 
 | Objeto | Lienzo (px) | PNG | Colores | Notas |
 |---|---|---|---|---|
@@ -151,7 +151,6 @@ En cada casilla, el juego borra la zona de x 33 a 39 e y 21 a 27 (ahí iba la ma
 | Caminar al este | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas; el oeste sale en espejo |
 | Caminar al noreste | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas; el noroeste sale en espejo |
 | Caminar al norte | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas |
-| Parpadeo (opcional) | 40 × 40 | 1 PNG de 120 × 40 (3 casillas en fila) | `#272736` `#FFFFEB` | Solo mirando al sur, 3 fotogramas |
 
 ### 3.2 Razas
 
