@@ -14,9 +14,9 @@
 """
 import pygame
 
-import habilidades as H
-import herramientas as T
-from personaje import Personaje
+from juego.equipo import habilidades as H
+from juego.equipo import herramientas as T
+from juego.personajes.personaje import Personaje
 
 ENANOS_CANTIDAD = 4
 REAPARICION = 300.0

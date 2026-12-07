@@ -18,7 +18,7 @@ sys.path.insert(0, PROYECTO)
 os.chdir(PROYECTO)
 import pygame
 pygame.init()
-import mapa
+from juego.terreno import mapa
 
 
 def main():

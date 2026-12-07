@@ -201,7 +201,7 @@ def _defensa(n):
 
 def stats_sombra(tipo, n):
     """Vida, velocidad, daño y segundos de reaparición de la sombra de un anillo de nivel n."""
-    import habilidades as H
+    from juego.equipo import habilidades as H
     nivel_hab = NIVEL_HABILIDAD_SOMBRA[tipo][n - 1]
     n_max = SOMBRA_NIVEL_MAX[tipo]
     if tipo == "conejo":
@@ -504,7 +504,7 @@ class GestorSombras:
         self.entidades.clear()
 
     def _crear(self, tipo, jugador):
-        import habilidades as H
+        from juego.equipo import habilidades as H
         import random as _r
         s = stats_sombra(tipo, self.niveles[tipo])
         off = pygame.Vector2(_r.uniform(-30, 30), _r.uniform(-30, 30))

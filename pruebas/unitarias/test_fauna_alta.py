@@ -11,16 +11,16 @@ import random
 import sys
 import pygame
 pygame.init(); pygame.display.set_mode((1, 1))
-import fauna as F
-import habilidades as H
-import herramientas as T
-import mapa
-import monstruos as M
-import mundo
-from diseno_mapa import DISENOS
-from limite_mundo import LIMITE
-from personaje import Personaje
-from spawn import Casa
+from juego.criaturas import fauna as F
+from juego.equipo import habilidades as H
+from juego.equipo import herramientas as T
+from juego.terreno import mapa
+from juego.criaturas import monstruos as M
+from juego.nucleo import mundo
+from juego.terreno.diseno_mapa import DISENOS
+from juego.nucleo.limite_mundo import LIMITE
+from juego.personajes.personaje import Personaje
+from juego.terreno.spawn import Casa
 
 random.seed(5)
 DT = 1 / 60

@@ -17,10 +17,10 @@ import traceback
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 sys.path.insert(0, sys.argv[1])
 import pygame
-import mundo
-from habilidades import HABILIDADES_DISPONIBLES, crear_habilidad
-from herramientas import HERRAMIENTAS_DISPONIBLES, crear_herramienta
-from personaje import AUTOAPUNTADO_RANGO
+from juego.nucleo import mundo
+from juego.equipo.habilidades import HABILIDADES_DISPONIBLES, crear_habilidad
+from juego.equipo.herramientas import HERRAMIENTAS_DISPONIBLES, crear_herramienta
+from juego.personajes.personaje import AUTOAPUNTADO_RANGO
 
 VEL_BASE = 1.0
 VEL_PRUEBA = VEL_BASE + 5          # +5 de velocidad

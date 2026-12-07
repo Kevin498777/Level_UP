@@ -16,8 +16,8 @@
 import math
 import random
 import pygame
-import talismanes as TL
-import titulos as TI
+from juego.equipo import talismanes as TL
+from juego.personajes import titulos as TI
 
 VENDEDORES = 3
 ANILLOS_POR_VENDEDOR = 5

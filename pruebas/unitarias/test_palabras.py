@@ -13,11 +13,11 @@ sys.path.insert(0, os.getcwd())
 import pygame
 pygame.init()
 
-from personaje import Personaje
-from herramientas import EspadaLarga
-from habilidades import OndaSonora, Paso0
-import fauna
-import mundo
+from juego.personajes.personaje import Personaje
+from juego.equipo.herramientas import EspadaLarga
+from juego.equipo.habilidades import OndaSonora, Paso0
+from juego.criaturas import fauna
+from juego.nucleo import mundo
 
 fallos = []
 
@@ -215,7 +215,7 @@ comprobar(h.estado == "COOLDOWN" and h.tiempo_restante_cooldown == 8 and not j.i
 # 9. Maniquí: dormido o paralizado no ataca
 m = mundo.Maniqui(pygame.Vector2(0, 0))
 comprobar(not m.controlado, "maniquí libre")
-from habilidades import aplicar_sueno
+from juego.equipo.habilidades import aplicar_sueno
 aplicar_sueno(m, 5.0)
 comprobar(m.controlado, "maniquí dormido: controlado (no ataca)")
 

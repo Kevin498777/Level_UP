@@ -12,9 +12,9 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"
 sys.path.insert(0, sys.argv[1]); os.chdir(sys.argv[1])
 import pygame
 pygame.init(); pygame.display.set_mode((10, 10))
-import habilidades as H, herramientas as T, talismanes as TL, gacha as G, fauna as F, mundo
-from personaje import Personaje, MONEDAS_POR_NIVEL, XP_POR_NIVEL, NIVEL_MAXIMO
-from habilidades import aplicar_desangrado
+from juego.equipo import habilidades as H; from juego.equipo import herramientas as T; from juego.equipo import talismanes as TL; from juego.equipo import gacha as G; from juego.criaturas import fauna as F; from juego.nucleo import mundo
+from juego.personajes.personaje import Personaje, MONEDAS_POR_NIVEL, XP_POR_NIVEL, NIVEL_MAXIMO
+from juego.equipo.habilidades import aplicar_desangrado
 
 fallos = []
 def check(c, m):

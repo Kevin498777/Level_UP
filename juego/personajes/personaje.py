@@ -1,14 +1,14 @@
 import pygame
 import math
-import talismanes as TL
-from sprites import ALFA_SPRITE_INVISIBLE
-from herramientas import EspadaLigera, EternalDarkness, HERRAMIENTAS_DISPONIBLES, crear_herramienta
-from talismanes import (ColeccionTalismanes, GestorSombras, BRUJULA_ANGULO, RETIRADA_UMBRAL, huecos_de_nivel,
+from juego.equipo import talismanes as TL
+from juego.nucleo.sprites import ALFA_SPRITE_INVISIBLE
+from juego.equipo.herramientas import EspadaLigera, EternalDarkness, HERRAMIENTAS_DISPONIBLES, crear_herramienta
+from juego.equipo.talismanes import (ColeccionTalismanes, GestorSombras, BRUJULA_ANGULO, RETIRADA_UMBRAL, huecos_de_nivel,
                         RETIRADA_VELOCIDAD, ACUATICA_DEBUFF_PROFUNDA, CONCENTRACION_DEBUFF_AGUA,
                         CONCENTRACION_DEBUFF_PROFUNDA, SOBRECARGA_RADIO, SOBRECARGA_EMPUJE,
                         SOBRECARGA_DURACION_ONDA, ROJO_OSCURO, AMARILLO_BRILLANTE, FURIA_VIDA, FURIA_ESCALA_ARMA, INVOCADOR_GASTO,
                         stats_invocador)
-from habilidades import (combinar_buffs, factor_duplicado, PIXELES_POR_PUNTO_EMPUJE,
+from juego.equipo.habilidades import (combinar_buffs, factor_duplicado, PIXELES_POR_PUNTO_EMPUJE,
                          actualizar_anulacion_escudo_magico, actualizar_ralentizacion, COLOR_VENENO,
                          aplicar_inmovilizacion, aplicar_ralentizacion, SistemaCombustible, ralentizacion_total, debilidad_activa)
 
@@ -725,7 +725,7 @@ class Personaje:
         return [n for n in HERRAMIENTAS_DISPONIBLES if not self.tiene_herramienta(n)]
 
     def habilidades_faltantes(self):
-        from habilidades import HABILIDADES_DISPONIBLES
+        from juego.equipo.habilidades import HABILIDADES_DISPONIBLES
         return [n for n in HABILIDADES_DISPONIBLES if not self.tiene_habilidad(n)]
 
     def agregar_herramienta(self, nombre):
@@ -739,7 +739,7 @@ class Personaje:
     def agregar_habilidad(self, nombre):
         """Añade una habilidad nueva a nivel 1. Si hay un hueco libre se equipa ahí; si no,
         queda guardada en la coleccion. None si ya la tenías."""
-        from habilidades import crear_habilidad
+        from juego.equipo.habilidades import crear_habilidad
         if self.tiene_habilidad(nombre):
             return None
         h = crear_habilidad(nombre)

@@ -14,8 +14,8 @@ import pygame
 pygame.init(); pygame.display.set_mode((10, 10))
 random.seed(3)
 
-import mundo, fauna, vegetacion, habilidades, herramientas
-from personaje import Personaje, AUTOAPUNTADO_RANGO
+from juego.nucleo import mundo; from juego.criaturas import fauna; from juego.terreno import vegetacion; from juego.equipo import habilidades; from juego.equipo import herramientas
+from juego.personajes.personaje import Personaje, AUTOAPUNTADO_RANGO
 
 fallos = []
 def check(cond, msg):
@@ -31,7 +31,7 @@ def jugador(herr="Escudo"):
 
 # --- Mundo real generado (lagos, vegetacion, rocas, fauna) ---
 charcos = mundo.generar_charcos() if hasattr(mundo, "generar_charcos") else None
-src = open("mundo.py", encoding="utf-8").read()
+src = open(mundo.__file__, encoding="utf-8").read()
 idx = src.index("def iniciar_mundo")
 # reconstruir la generacion tal como iniciar_mundo
 bloque = [l.strip() for l in src[idx:].splitlines()[:40] if "charcos =" in l or "vegetacion =" in l or "rocas =" in l]

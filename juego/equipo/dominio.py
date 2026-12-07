@@ -9,9 +9,9 @@
 import math
 import random
 import pygame
-import habilidades as H
-from ciclo_dia import DURACION_DIA
-from limite_mundo import LIMITE
+from juego.equipo import habilidades as H
+from juego.nucleo.ciclo_dia import DURACION_DIA
+from juego.nucleo.limite_mundo import LIMITE
 
 CASTIGO = 199.0                         # s que bloquea tus habilidades al terminar
 TECLAS_CASTIGO = ("2", "3", "4", "5")

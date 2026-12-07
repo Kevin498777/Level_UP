@@ -39,10 +39,10 @@ os.chdir(PROYECTO)
 
 import psutil
 import pygame
-import mundo
-import habilidades
-import herramientas
-import personaje as PJ
+from juego.nucleo import mundo
+from juego.equipo import habilidades
+from juego.equipo import herramientas
+from juego.personajes import personaje as PJ
 
 DT_MS = 16
 ANCHO, ALTO = 1280, 720

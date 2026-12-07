@@ -11,11 +11,11 @@ import random
 import sys
 import pygame
 pygame.init(); pygame.display.set_mode((1, 1))
-import habilidades as H
-import mapa
-from espacial import RejillaObstaculos
-from limite_mundo import LIMITE
-from personaje import Personaje
+from juego.equipo import habilidades as H
+from juego.terreno import mapa
+from juego.nucleo.espacial import RejillaObstaculos
+from juego.nucleo.limite_mundo import LIMITE
+from juego.personajes.personaje import Personaje
 
 fallos = []
 

@@ -7,7 +7,7 @@ vieja desaparece y la nueva guarda la vida que llevabas.
 """
 import math
 import pygame
-from talismanes import LUNA_EXPLOSION
+from juego.equipo.talismanes import LUNA_EXPLOSION
 
 DURACION_TUMBA = 600.0          # s (10 min de juego, también con la pantalla de muerte abierta)
 GOLPES_TUMBA = 3                # golpes directos para romperla

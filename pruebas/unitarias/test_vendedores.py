@@ -13,16 +13,16 @@ import random
 from collections import Counter
 sys.path.insert(0, os.getcwd())
 import pygame
-from limite_mundo import LimiteMundo
+from juego.nucleo.limite_mundo import LimiteMundo
 pygame.init()
 
-from personaje import Personaje
-from herramientas import EspadaLarga
-import talismanes as TL
-import fauna
-import vendedores as V
-from spawn import Casa, RADIO_JARDIN, LADO_CASA, ANCHO_PUERTA
-import mundo
+from juego.personajes.personaje import Personaje
+from juego.equipo.herramientas import EspadaLarga
+from juego.equipo import talismanes as TL
+from juego.criaturas import fauna
+from juego.npc import vendedores as V
+from juego.terreno.spawn import Casa, RADIO_JARDIN, LADO_CASA, ANCHO_PUERTA
+from juego.nucleo import mundo
 
 fallos = []
 

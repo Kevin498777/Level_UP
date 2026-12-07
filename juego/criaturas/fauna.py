@@ -13,10 +13,10 @@ no afectar el rendimiento aunque el mundo sea enorme.
 import math
 import random
 import pygame
-from habilidades import aplicar_desangrado, factor_dano_infligido, actualizar_ralentizacion, ralentizacion_total
-from personaje import repartir_dano, REGEN_ESCUDO_RETRASO, REGEN_ESCUDO_POR_SEGUNDO
-from talismanes import marcar_agresor
-import facciones as FC
+from juego.equipo.habilidades import aplicar_desangrado, factor_dano_infligido, actualizar_ralentizacion, ralentizacion_total
+from juego.personajes.personaje import repartir_dano, REGEN_ESCUDO_RETRASO, REGEN_ESCUDO_POR_SEGUNDO
+from juego.equipo.talismanes import marcar_agresor
+from juego.npc import facciones as FC
 
 # Margen extra (px) alrededor de la vista para activar/mantener la fauna.
 MARGEN_CULL = 90
@@ -542,7 +542,7 @@ class SistemaFauna:
                         break
                 self.cofres.append(Cofre(p.x, p.y))
 
-        from monstruos import SistemaMonstruos      # aqui: monstruos.py importa este modulo
+        from juego.criaturas.monstruos import SistemaMonstruos      # aqui: monstruos.py importa este modulo
         self.monstruos = SistemaMonstruos(self)
         self.nivel = 0
         if nivel_mundo is not None:

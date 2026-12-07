@@ -9,9 +9,9 @@ _os.makedirs(_sys.argv[2], exist_ok=True); _os.chdir(_PROY); _sys.path.insert(0,
 import os, sys
 import pygame
 pygame.init()
-import mundo, sprites
-import herramientas as T
-from personaje import Personaje
+from juego.nucleo import mundo; from juego.nucleo import sprites
+from juego.equipo import herramientas as T
+from juego.personajes.personaje import Personaje
 
 pygame.display.Info = lambda: type("I", (), {"current_w": 1600, "current_h": 900})()
 _sm = pygame.display.set_mode

@@ -7,8 +7,8 @@ _os.makedirs(_sys.argv[2], exist_ok=True); _os.chdir(_PROY); _sys.path.insert(0,
 # ---
 import sys, os
 sys.path.insert(0, sys.argv[1]); os.environ["SDL_VIDEODRIVER"]="dummy"
-import pygame, mundo, habilidades as H
-from herramientas import crear_herramienta
+import pygame; from juego.nucleo import mundo; from juego.equipo import habilidades as H
+from juego.equipo.herramientas import crear_herramienta
 real_get=pygame.event.get; frame=[0]; estados=[]
 class T:
     def __getitem__(self,k): return False

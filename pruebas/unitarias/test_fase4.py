@@ -20,16 +20,16 @@ sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init()
 pygame.display.set_mode((10, 10))
-import mundo
-import mapa
-import fauna as F
-import tumba as TB
-import cerebro as CB
-import humanos as HU
-from navegacion import ColaRutas, Navegador
-from personaje import Personaje, NIVEL_MAXIMO
-from spawn import Casa
-from limite_mundo import LIMITE
+from juego.nucleo import mundo
+from juego.terreno import mapa
+from juego.criaturas import fauna as F
+from juego.personajes import tumba as TB
+from juego.npc import cerebro as CB
+from juego.npc import humanos as HU
+from juego.terreno.navegacion import ColaRutas, Navegador
+from juego.personajes.personaje import Personaje, NIVEL_MAXIMO
+from juego.terreno.spawn import Casa
+from juego.nucleo.limite_mundo import LIMITE
 
 fallos = []
 DT = 1 / 60
@@ -117,7 +117,7 @@ comprobar(len(set(c.cerebro.estilo for c in humanos)) > 1 and all(c.cerebro.esti
           "estilos de reparto al azar: %s" % sorted(set(c.cerebro.estilo for c in humanos)))
 
 # No consumen los orbes de un frutal
-import vegetacion as V
+from juego.terreno import vegetacion as V
 frutal = next(a for a in veg.arbustos if a.tipo == V.TIPO_FRUTAL)
 frutal.orbes = [pygame.Vector2(frutal.rect.center)]
 orbes = len(frutal.orbes)
@@ -186,7 +186,7 @@ for f in range(600):
     mundo.actualizar_combatiente(bot, ctx, DT, yo, [])
     yo.posicion = bot.posicion + pygame.Vector2(60, 0)
 comprobar(yo.vida == vida_yo and bot.cerebro.estado != CB.DEFENDERSE, "10 s junto al jugador sin que le golpee: no le ataca")
-import talismanes as TL
+from juego.equipo import talismanes as TL
 TL.marcar_agresor(bot, yo)
 bot.vida -= 3
 bot.cerebro(bot, ctx, yo)
@@ -213,7 +213,7 @@ comprobar("asesino" in TB.CAMPOS_TRANSITORIOS, "la tumba no revierte el asesino"
 vistas = {h.nombre for k in range(1000) for h in HU.crear_humano(k, (0, 0), random.Random(k)).habilidades}
 comprobar(not vistas & set(HU.ARTES_DE_LAS_SOMBRAS) and len(vistas) == len(HU.HABILIDADES_HUMANOS),
           "1000 humanos: ninguna de las Artes de las Sombras (%d habilidades posibles)" % len(vistas))
-import semihumanos as SH, elfos as EL, enanos as EN
+from juego.npc import semihumanos as SH; from juego.npc import elfos as EL; from juego.npc import enanos as EN
 for nombre_raza, crear in (("semihumanos", SH.crear_por_indice), ("elfos", EL.crear_elfo), ("enanos", EN.crear_enano)):
     vistas = {h.nombre for k in range(500) for h in crear(k, (0, 0), random.Random(k)).habilidades}
     comprobar(not vistas & set(HU.ARTES_DE_LAS_SOMBRAS) and len(vistas) == len(HU.HABILIDADES_HUMANOS),

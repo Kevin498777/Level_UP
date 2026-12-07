@@ -13,12 +13,12 @@ sys.path.insert(0, os.getcwd())
 import pygame
 pygame.init()
 
-from personaje import Personaje
-from herramientas import EspadaLarga
-from habilidades import (DisparoVenenoso, EfectoCorrosion, aplicar_corrosion, factor_dano_infligido,
+from juego.personajes.personaje import Personaje
+from juego.equipo.herramientas import EspadaLarga
+from juego.equipo.habilidades import (DisparoVenenoso, EfectoCorrosion, aplicar_corrosion, factor_dano_infligido,
                          COLORES_DISPARO_CORROSION, COLORES_DISPARO_VENENO)
-import fauna
-import mundo
+from juego.criaturas import fauna
+from juego.nucleo import mundo
 
 fallos = []
 
@@ -98,7 +98,7 @@ correr(o.corrosion, o, 41.0)
 comprobar(not o.corrosion.activo, "termina al acabar su duración")
 
 # 3. Velocidad (fauna): se recorta el desplazamiento; con Onda Sonora se queda la mas fuerte
-from habilidades import aplicar_ralentizacion
+from juego.equipo.habilidades import aplicar_ralentizacion
 
 
 def lobo_prueba():

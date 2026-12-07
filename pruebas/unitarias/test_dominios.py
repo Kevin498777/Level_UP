@@ -10,9 +10,9 @@ import random
 import types
 import pygame
 pygame.init(); pygame.display.set_mode((1, 1))
-import dominio as D, gacha as G, habilidades as H, herramientas as T, mundo as M, tumba as TU
-from espacial import RejillaObstaculos
-from personaje import Personaje
+from juego.equipo import dominio as D; from juego.equipo import gacha as G; from juego.equipo import habilidades as H; from juego.equipo import herramientas as T; from juego.nucleo import mundo as M; from juego.personajes import tumba as TU
+from juego.nucleo.espacial import RejillaObstaculos
+from juego.personajes.personaje import Personaje
 
 DT = 1 / 60
 D.LIMITE.centro.update(0, 0)             # los personajes de la prueba estan en el origen

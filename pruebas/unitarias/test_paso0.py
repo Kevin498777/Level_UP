@@ -8,9 +8,9 @@ _os.makedirs(_sys.argv[2], exist_ok=True); _os.chdir(_PROY); _sys.path.insert(0,
 import sys, os, random
 sys.path.insert(0, sys.argv[1]); os.environ["SDL_VIDEODRIVER"]="dummy"
 import pygame; pygame.init(); pantalla=pygame.display.set_mode((800,600))
-import mundo, habilidades as H
-from personaje import Personaje
-from herramientas import crear_herramienta
+from juego.nucleo import mundo; from juego.equipo import habilidades as H
+from juego.personajes.personaje import Personaje
+from juego.equipo.herramientas import crear_herramienta
 dt=1/60
 def pj(habs=None):
     return Personaje("t",0,0,1,1,20,2,100,0,(0,150,255),habs or [],crear_herramienta("Espada Ligera"))

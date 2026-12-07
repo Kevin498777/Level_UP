@@ -11,8 +11,8 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"
 sys.path.insert(0, sys.argv[1])
 import pygame
 pygame.init(); pygame.display.set_mode((1, 1))
-import gacha as G, talismanes as TL, herramientas, habilidades
-from personaje import Personaje
+from juego.equipo import gacha as G; from juego.equipo import talismanes as TL; from juego.equipo import herramientas; from juego.equipo import habilidades
+from juego.personajes.personaje import Personaje
 
 fallos = []
 def check(c, m):

@@ -14,12 +14,12 @@ import gc
 import random
 import pygame
 pygame.init(); pygame.display.set_mode((10, 10))
-import habilidades as H, herramientas as T
-import titulos as TI
-import guardian as GU
-import vendedores as V
-from personaje import Personaje
-from tumba import Tumba
+from juego.equipo import habilidades as H; from juego.equipo import herramientas as T
+from juego.personajes import titulos as TI
+from juego.npc import guardian as GU
+from juego.npc import vendedores as V
+from juego.personajes.personaje import Personaje
+from juego.personajes.tumba import Tumba
 
 fallos = []
 
@@ -59,7 +59,7 @@ r = v.comprar(0, comprador)
 ok(r is not None and not r[1] and comprador.monedas == 0, "paga 130 por un anillo de 100 (%s)" % (r,))
 
 # ---- 2. En el bucle real: matar a un guardian, morir, reaparecer y perder la tumba
-import mundo
+from juego.nucleo import mundo
 random.seed(5)
 pygame.time.Clock = lambda: type("Reloj", (), {"tick": lambda s, fps=0: 16})()
 fase = {"f": 0}

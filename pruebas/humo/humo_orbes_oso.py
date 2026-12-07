@@ -13,8 +13,8 @@ sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init(); pygame.display.set_mode((10, 10))
 random.seed(4)
-import habilidades, herramientas, mundo, fauna as F, gacha as G, talismanes as TL
-from personaje import Personaje
+from juego.equipo import habilidades; from juego.equipo import herramientas; from juego.nucleo import mundo; from juego.criaturas import fauna as F; from juego.equipo import gacha as G; from juego.equipo import talismanes as TL
+from juego.personajes.personaje import Personaje
 
 fallos = []
 def check(c, m):

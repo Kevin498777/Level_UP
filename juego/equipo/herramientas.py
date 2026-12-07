@@ -1,7 +1,7 @@
 import pygame
 import math
-import habilidades as H
-from talismanes import COMUN, ESPECIAL, EPICO, LEGENDARIO
+from juego.equipo import habilidades as H
+from juego.equipo.talismanes import COMUN, ESPECIAL, EPICO, LEGENDARIO
 
 # -----------------------------
 # CALIDAD DE LAS ARMAS (mismas rarezas que los anillos)

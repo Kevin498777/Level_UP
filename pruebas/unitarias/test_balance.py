@@ -18,11 +18,11 @@ import pygame
 pygame.init()
 pygame.display.set_mode((1, 1))
 
-from herramientas import Escudo, EspadaLarga, ESCUDO_ARCO_BLOQUEO
-from personaje import Personaje
-from habilidades import (DisparoVeloz, DisparoVenenoso, InvocacionConejos, CargaDeFuego,
+from juego.equipo.herramientas import Escudo, EspadaLarga, ESCUDO_ARCO_BLOQUEO
+from juego.personajes.personaje import Personaje
+from juego.equipo.habilidades import (DisparoVeloz, DisparoVenenoso, InvocacionConejos, CargaDeFuego,
                          ProyectilEnergia, GolpeDeSuerte, aplicar_quemadura)
-from mundo import Maniqui
+from juego.nucleo.mundo import Maniqui
 
 fallos = []
 

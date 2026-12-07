@@ -10,8 +10,8 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init()
-import mundo
-import fauna as F
+from juego.nucleo import mundo
+from juego.criaturas import fauna as F
 
 fallos = []
 

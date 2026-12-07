@@ -18,8 +18,8 @@ import random
 import sys
 import time
 import pygame
-import mundo
-import herramientas
+from juego.nucleo import mundo
+from juego.equipo import herramientas
 
 fallos = []
 

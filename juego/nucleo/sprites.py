@@ -5,7 +5,7 @@ con reemplazar su PNG (mismo nombre y medidas, ver Documentacion/Medidas_PixelAr
 import os
 import pygame
 
-CARPETA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "sprites")
+CARPETA = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets", "sprites")   # raiz del proyecto
 
 # --- Suelo: mosaico de bloques. Cada casilla elige su bloque por su posicion (siempre el mismo)
 LADO_BLOQUE = 64

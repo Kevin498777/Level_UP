@@ -28,19 +28,19 @@ os.chdir(PROYECTO)
 import pygame
 pygame.init()
 pygame.display.set_mode((10, 10))
-import mundo
-import mapa
-import fauna as F
-import monstruos as M
-import cerebro as CB
-import humanos as HU
-import semihumanos as SH
-import elfos as EL
-import enanos as EN
-from navegacion import ColaRutas, Navegador
-from personaje import Personaje
-from spawn import Casa
-from limite_mundo import LIMITE
+from juego.nucleo import mundo
+from juego.terreno import mapa
+from juego.criaturas import fauna as F
+from juego.criaturas import monstruos as M
+from juego.npc import cerebro as CB
+from juego.npc import humanos as HU
+from juego.npc import semihumanos as SH
+from juego.npc import elfos as EL
+from juego.npc import enanos as EN
+from juego.terreno.navegacion import ColaRutas, Navegador
+from juego.personajes.personaje import Personaje
+from juego.terreno.spawn import Casa
+from juego.nucleo.limite_mundo import LIMITE
 
 ESPECIES = {"Jabali": ("jabalies", F.Jabali), "LoboSolitario": ("lobos_solitarios", F.LoboSolitario),
             "Zorro": ("zorros", F.Zorro), "Venado": ("venados", F.Venado)}

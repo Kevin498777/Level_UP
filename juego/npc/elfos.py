@@ -15,11 +15,11 @@ import random
 
 import pygame
 
-import habilidades as H
-import herramientas as T
-from cerebro import CerebroBot, EXPLORAR, CAZAR, DEFENDERSE, HUIR
-from personaje import Personaje
-from vegetacion import TIPO_VENENOSO
+from juego.equipo import habilidades as H
+from juego.equipo import herramientas as T
+from juego.npc.cerebro import CerebroBot, EXPLORAR, CAZAR, DEFENDERSE, HUIR
+from juego.personajes.personaje import Personaje
+from juego.terreno.vegetacion import TIPO_VENENOSO
 
 ELFOS_CANTIDAD = 4
 REAPARICION = 300.0

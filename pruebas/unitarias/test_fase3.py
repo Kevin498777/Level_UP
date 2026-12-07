@@ -17,14 +17,14 @@ sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init()
 pygame.display.set_mode((10, 10))
-import mundo
-import mapa
-import fauna as F
-import herramientas as T
-from espacial import RejillaObstaculos, FondoPorTrozos
-from personaje import Personaje
-from spawn import Casa
-from limite_mundo import LIMITE
+from juego.nucleo import mundo
+from juego.terreno import mapa
+from juego.criaturas import fauna as F
+from juego.equipo import herramientas as T
+from juego.nucleo.espacial import RejillaObstaculos, FondoPorTrozos
+from juego.personajes.personaje import Personaje
+from juego.terreno.spawn import Casa
+from juego.nucleo.limite_mundo import LIMITE
 
 fallos = []
 
@@ -136,7 +136,7 @@ comprobar((npc.nivel, npc.vida, npc.herramienta.nombre, npc.puntos_mejora) == es
           "entrar y salir de la zona activa no cambia su nivel, vida ni equipo")
 # Simulacion resumida: 1 h de juego simulada. La XP que gana es la de la tabla de su nivel en cada
 # paso. (Comparar con lo que gana un NPC cerca necesita que los NPC cacen: Fase 4.)
-from personaje import XP_POR_NIVEL
+from juego.personajes.personaje import XP_POR_NIVEL
 xp_total = lambda p: sum(XP_POR_NIVEL[:p.nivel - 1]) + p.xp
 sin_muerte = type("R", (), {"random": lambda s: 1.0})()
 for nivel in (5, 12, 25):

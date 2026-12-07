@@ -11,12 +11,12 @@ import os
 import sys
 sys.path.insert(0, os.getcwd())
 import pygame
-import mundo
-from habilidades import Paso0
+from juego.nucleo import mundo
+from juego.equipo.habilidades import Paso0
 
 capt = {}
 # Las rocas del mapa cargado (mapa.construir devuelve charcos, vegetacion, rocas)
-import mapa
+from juego.terreno import mapa
 _construir = mapa.construir
 mapa.construir = lambda *a, **k: capt.setdefault("terreno", _construir(*a, **k)) and capt.setdefault("rocas", capt["terreno"][2]) and capt["terreno"]
 _Pers = mundo.Personaje

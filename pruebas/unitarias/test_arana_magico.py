@@ -8,8 +8,8 @@ _os.makedirs(_sys.argv[2], exist_ok=True); _os.chdir(_PROY); _sys.path.insert(0,
 import sys, os
 sys.path.insert(0, sys.argv[1]); os.environ["SDL_VIDEODRIVER"]="dummy"
 import pygame; pygame.init(); pygame.display.set_mode((10,10))
-import mundo
-from habilidades import crear_habilidad, aplicar_inmovilizacion, EfectoInmovilizado
+from juego.nucleo import mundo
+from juego.equipo.habilidades import crear_habilidad, aplicar_inmovilizacion, EfectoInmovilizado
 dt=1/60
 def correr(m, seg):
     for _ in range(round(seg/dt)): m.actualizar(dt, None)

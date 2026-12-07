@@ -12,9 +12,9 @@ import os
 import random
 import sys
 import pygame
-import mundo
-import herramientas as T
-import talismanes as TL
+from juego.nucleo import mundo
+from juego.equipo import herramientas as T
+from juego.equipo import talismanes as TL
 
 fallos = []
 

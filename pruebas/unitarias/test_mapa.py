@@ -16,13 +16,13 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init()
-import mundo
-import mapa
-import herramientas
-import vendedores as VEND
-from limite_mundo import LIMITE, BORDE_LIBRE
-from personaje import Personaje
-from spawn import Casa
+from juego.nucleo import mundo
+from juego.terreno import mapa
+from juego.equipo import herramientas
+from juego.npc import vendedores as VEND
+from juego.nucleo.limite_mundo import LIMITE, BORDE_LIBRE
+from juego.personajes.personaje import Personaje
+from juego.terreno.spawn import Casa
 
 fallos = []
 
@@ -142,7 +142,7 @@ roto(puerta_tapada, "no se llega andando a la puerta")
 
 # ------------------------------------------------------------ 3. Tus indicaciones (version 2)
 print("--- Version 2 del diseno (27/11/2026)")
-from diseno_mapa import celdas, DISENOS
+from juego.terreno.diseno_mapa import celdas, DISENOS
 dis = DISENOS["principal"]
 puertas = {p["lado"]: p for p in datos["puertas"]}
 comprobar(set(puertas) == {"norte", "sur", "este", "oeste"} and all(not p["activa"] for p in puertas.values()),

@@ -11,9 +11,9 @@ import os
 import sys
 sys.path.insert(0, os.getcwd())
 import pygame
-import mundo
-import fauna as F
-import vendedores as V
+from juego.nucleo import mundo
+from juego.criaturas import fauna as F
+from juego.npc import vendedores as V
 
 capt = {}
 _Pers = mundo.Personaje

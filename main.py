@@ -2,9 +2,9 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk
 import pygame
-from habilidades import HABILIDADES_DISPONIBLES, crear_habilidad
-from herramientas import HERRAMIENTAS_INICIALES, crear_herramienta
-from mundo import iniciar_mundo
+from juego.equipo.habilidades import HABILIDADES_DISPONIBLES, crear_habilidad
+from juego.equipo.herramientas import HERRAMIENTAS_INICIALES, crear_herramienta
+from juego.nucleo.mundo import iniciar_mundo
 
 # -----------------------------
 # PALETA DE COLORES

@@ -25,7 +25,7 @@ import random
 
 import pygame
 
-import facciones as FC
+from juego.npc import facciones as FC
 
 EXPLORAR, CAZAR, HUIR, CURARSE, DEFENDERSE = "Explorar", "Cazar", "Huir", "Curarse", "Defenderse"
 UMBRAL_HUIR = 0.30              # fraccion de vida para huir

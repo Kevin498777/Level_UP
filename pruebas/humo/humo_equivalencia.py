@@ -24,9 +24,9 @@ import os
 import random
 import sys
 import pygame
-import mundo
-import habilidades
-import herramientas
+from juego.nucleo import mundo
+from juego.equipo import habilidades
+from juego.equipo import herramientas
 
 ARCHIVO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "equivalencia_base.json")
 ANCHO, ALTO = 1600, 900

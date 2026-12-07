@@ -12,7 +12,7 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"
 sys.path.insert(0, sys.argv[1])
 import pygame
 pygame.init(); pygame.display.set_mode((1, 1))
-import mundo, vegetacion as V, habilidades as H
+from juego.nucleo import mundo; from juego.terreno import vegetacion as V; from juego.equipo import habilidades as H
 
 fallos = []
 def check(cond, msg):

@@ -12,8 +12,8 @@ PROY, OUT = sys.argv[1], sys.argv[2]
 sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init(); pygame.display.set_mode((10, 10))
-import habilidades, herramientas, mundo, inventario, gacha as G, talismanes as TL
-from personaje import Personaje
+from juego.equipo import habilidades; from juego.equipo import herramientas; from juego.nucleo import mundo; from juego.interfaz import inventario; from juego.equipo import gacha as G; from juego.equipo import talismanes as TL
+from juego.personajes.personaje import Personaje
 
 fallos = []
 def check(c, m):

@@ -13,9 +13,9 @@ sys.path.insert(0, os.getcwd())
 import pygame
 pygame.init()
 
-from personaje import Personaje
-from herramientas import EspadaLarga
-from habilidades import DisparoVenenoso, GolpeDeSuerte, EfectoVeneno, ProyectilVeneno
+from juego.personajes.personaje import Personaje
+from juego.equipo.herramientas import EspadaLarga
+from juego.equipo.habilidades import DisparoVenenoso, GolpeDeSuerte, EfectoVeneno, ProyectilVeneno
 
 fallos = []
 

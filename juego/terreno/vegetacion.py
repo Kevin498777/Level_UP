@@ -17,8 +17,8 @@ Estando dentro no se le ve desde afuera (`personaje.oculto`) y él ve el mapa m�
 import math
 import random
 import pygame
-from diseno_mapa import Diseno
-from limite_mundo import BORDE_LIBRE
+from juego.terreno.diseno_mapa import Diseno
+from juego.nucleo.limite_mundo import BORDE_LIBRE
 
 # -----------------------------
 # CONFIGURACIÓN

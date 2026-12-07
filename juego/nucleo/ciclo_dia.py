@@ -12,7 +12,7 @@
 """
 import math
 import pygame
-import talismanes as TL
+from juego.equipo import talismanes as TL
 
 DURACION_DIA = 600.0          # s (10 min)
 DURACION_NOCHE = 600.0        # s (10 min)

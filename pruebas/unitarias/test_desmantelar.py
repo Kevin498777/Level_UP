@@ -9,15 +9,15 @@ import os, sys, math
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 sys.path.insert(0, sys.argv[1])
 import pygame
-from limite_mundo import LimiteMundo
+from juego.nucleo.limite_mundo import LimiteMundo
 pygame.init()
 pygame.display.set_mode((10, 10))
-import habilidades as H
-from habilidades import (Cortar, CargaDeFuego, CuchillaCortante, SistemaCombustible, encender_combustible,
+from juego.equipo import habilidades as H
+from juego.equipo.habilidades import (Cortar, CargaDeFuego, CuchillaCortante, SistemaCombustible, encender_combustible,
                          aplicar_quemadura, ProyectilFuego, resumen_habilidad)
-from personaje import Personaje
-from fauna import LoboSolitario
-import gacha
+from juego.personajes.personaje import Personaje
+from juego.criaturas.fauna import LoboSolitario
+from juego.equipo import gacha
 
 fallos = []
 def ok(c, m):

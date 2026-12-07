@@ -16,15 +16,15 @@ sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init()
 pygame.display.set_mode((10, 10))
-import mundo
-import mapa
-import fauna as F
-import cerebro as CB
-import humanos as HU
-import semihumanos as SH
-from navegacion import ColaRutas
-from spawn import Casa
-from limite_mundo import LIMITE
+from juego.nucleo import mundo
+from juego.terreno import mapa
+from juego.criaturas import fauna as F
+from juego.npc import cerebro as CB
+from juego.npc import humanos as HU
+from juego.npc import semihumanos as SH
+from juego.terreno.navegacion import ColaRutas
+from juego.terreno.spawn import Casa
+from juego.nucleo.limite_mundo import LIMITE
 
 fallos = []
 

@@ -11,9 +11,9 @@ sys.path.insert(0, sys.argv[1])
 import pygame
 pygame.init()
 pygame.display.set_mode((10, 10))
-from habilidades import ReforzamientoMagico, GolpeDeSuerte, resumen_habilidad, dibujar_panel_habilidades
-from personaje import Personaje
-import gacha
+from juego.equipo.habilidades import ReforzamientoMagico, GolpeDeSuerte, resumen_habilidad, dibujar_panel_habilidades
+from juego.personajes.personaje import Personaje
+from juego.equipo import gacha
 
 fallos = []
 def ok(cond, msg):

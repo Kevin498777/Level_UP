@@ -15,11 +15,11 @@ import random
 
 import pygame
 
-import habilidades as H
-import herramientas as T
-from cerebro import CerebroBot
-from navegacion import Navegador
-from personaje import Personaje
+from juego.equipo import habilidades as H
+from juego.equipo import herramientas as T
+from juego.npc.cerebro import CerebroBot
+from juego.terreno.navegacion import Navegador
+from juego.personajes.personaje import Personaje
 
 HUMANOS_CANTIDAD = 6
 REAPARICION = 300.0             # s (como los vendedores)

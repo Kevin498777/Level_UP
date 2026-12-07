@@ -8,8 +8,12 @@ antes y durante cada modificación.
 ## 1. Contexto antes de cambiar
 
 Antes de hacer **cualquier** cambio, leer el proyecto completo (todos los módulos
-relevantes: `main.py`, `mundo.py`, `personaje.py`, `herramientas.py`,
-`habilidades.py`, `vegetacion.py`, `fauna.py`, `inventario.py`, `talismanes.py`, `gacha.py`, `tumba.py`, `spawn.py`, `vendedores.py`) para entender el estado actual.
+relevantes: `main.py` y el paquete `juego/` (`nucleo/mundo.py`, `personajes/personaje.py`,
+`equipo/herramientas.py`, `equipo/habilidades.py`, `terreno/vegetacion.py`, `criaturas/fauna.py`,
+`interfaz/inventario.py`, `equipo/talismanes.py`, `equipo/gacha.py`, `personajes/tumba.py`,
+`terreno/spawn.py`, `npc/vendedores.py`; mapa completo en `CLAUDE.md`) para entender el estado actual.
+- Cada modulo nuevo va en la subcarpeta de `juego/` de su sistema, con imports absolutos
+  (`from juego.nucleo import mundo`).
 
 - Los documentos de información del proyecto (especificaciones, tablas de
   escalado, hojas de cálculo) están en la carpeta `Documentacion/`; ver su

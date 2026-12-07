@@ -9,8 +9,8 @@ _os.makedirs(_sys.argv[2], exist_ok=True); _os.chdir(_PROY); _sys.path.insert(0,
 import random
 import pygame
 pygame.init(); pygame.display.set_mode((1, 1))
-import gacha as G, herramientas as T, humanos, talismanes as TL
-from personaje import Personaje
+from juego.equipo import gacha as G; from juego.equipo import herramientas as T; from juego.npc import humanos; from juego.equipo import talismanes as TL
+from juego.personajes.personaje import Personaje
 
 fallos = []
 def comprobar(c, m):

@@ -9,8 +9,8 @@ _os.makedirs(_sys.argv[2], exist_ok=True); _os.chdir(_PROY); _sys.path.insert(0,
 import random
 import pygame
 pygame.init(); pygame.display.set_mode((1, 1))
-import ciclo_dia as CD, gacha as G, habilidades as H, herramientas as T, talismanes as TL, vendedores as V
-from personaje import Personaje
+from juego.nucleo import ciclo_dia as CD; from juego.equipo import gacha as G; from juego.equipo import habilidades as H; from juego.equipo import herramientas as T; from juego.equipo import talismanes as TL; from juego.npc import vendedores as V
+from juego.personajes.personaje import Personaje
 
 DT = 1 / 60
 fallos = []

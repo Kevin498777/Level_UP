@@ -13,8 +13,8 @@ sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init(); pygame.display.set_mode((10, 10))
 random.seed(5)
-import mundo, fauna, herramientas, habilidades
-from personaje import Personaje, XP_POR_NIVEL, NIVEL_MAXIMO, PUNTOS_MEJORA_POR_NIVEL as PPN
+from juego.nucleo import mundo; from juego.criaturas import fauna; from juego.equipo import herramientas; from juego.equipo import habilidades
+from juego.personajes.personaje import Personaje, XP_POR_NIVEL, NIVEL_MAXIMO, PUNTOS_MEJORA_POR_NIVEL as PPN
 
 fallos = []
 def check(c, m):

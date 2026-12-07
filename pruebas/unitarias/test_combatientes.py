@@ -18,11 +18,11 @@ sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init()
 pygame.display.set_mode((10, 10))
-import mundo
-import fauna as F
-import habilidades as H
-import herramientas as T
-from personaje import Personaje
+from juego.nucleo import mundo
+from juego.criaturas import fauna as F
+from juego.equipo import habilidades as H
+from juego.equipo import herramientas as T
+from juego.personajes.personaje import Personaje
 
 fallos = []
 DT = 1 / 60
@@ -244,7 +244,7 @@ for _ in range(int(2.1 / DT)):
     npc.posicion.update(centro); npc.destino.update(centro)
 comprobar(npc.en_agua_profunda and v0 - npc.vida == 2 * mundo.DANO_LAGO_PROFUNDO,
           "en la zona profunda pierde %d de vida por segundo" % mundo.DANO_LAGO_PROFUNDO)
-import vegetacion as V
+from juego.terreno import vegetacion as V
 arbusto = next(a for a in vegetacion.arbustos if a.tipo == V.TIPO_ESCONDITE and a.puede_entrar(npc))
 npc.posicion = pygame.Vector2(arbusto.centro)
 vegetacion.actualizar_personaje(DT, npc)
@@ -312,7 +312,7 @@ vivo, xp = cazar("npc")
 comprobar(not vivo and xp == 0, "venado muerto por un NPC: el jugador no gana XP (%g)" % xp)
 vivo, xp = cazar("jugador")
 comprobar(not vivo and xp > 0, "venado muerto por el jugador: si gana XP (%g)" % xp)
-import vendedores as VEND
+from juego.npc import vendedores as VEND
 sv = VEND.SistemaVendedores.__new__(VEND.SistemaVendedores)
 falso = lambda npc_: type("V", (), {"muerto_por_fauna": False, "ultimo_golpe_npc": npc_})()
 sv._muertos = [falso(True), falso(False)]

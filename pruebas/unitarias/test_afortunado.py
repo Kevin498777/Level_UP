@@ -14,10 +14,10 @@ sys.path.insert(0, os.getcwd())
 import pygame
 pygame.init()
 
-from personaje import Personaje
-from herramientas import EspadaLarga
-from habilidades import GolpeDeSuerte, Destello, AuraElectrica
-import fauna
+from juego.personajes.personaje import Personaje
+from juego.equipo.herramientas import EspadaLarga
+from juego.equipo.habilidades import GolpeDeSuerte, Destello, AuraElectrica
+from juego.criaturas import fauna
 
 fallos = []
 G = GolpeDeSuerte
@@ -223,7 +223,7 @@ j = jugador([aura, g])
 j.energia = 300
 aura.intentar_activar(j)
 lanzar(g, j, G.AF_VESTIGIOS)
-from habilidades import factor_duplicado
+from juego.equipo.habilidades import factor_duplicado
 activas = [h for h in j.habilidades_en_efecto() if h.nombre == "Aura Electrica" and h.estado == "ACTIVA"]
 comprobar(factor_duplicado(aura, activas) == 0.5 and factor_duplicado(j.efectos_extra[-1], activas) == 1.0,
           "Aura equipada + Vestigios otorgado: la equipada aporta 50 %")

@@ -14,8 +14,8 @@ sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init()
 random.seed(2)
-import habilidades, herramientas, mundo, talismanes as TL, fauna as F
-from personaje import Personaje
+from juego.equipo import habilidades; from juego.equipo import herramientas; from juego.nucleo import mundo; from juego.equipo import talismanes as TL; from juego.criaturas import fauna as F
+from juego.personajes.personaje import Personaje
 pygame.display.Info = lambda: type("I", (), {"current_w": 1600, "current_h": 900})()
 _sm = pygame.display.set_mode
 pygame.display.set_mode = lambda size, flags=0: _sm(size)

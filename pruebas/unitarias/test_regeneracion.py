@@ -11,10 +11,10 @@ sys.path.insert(0, sys.argv[1])
 import pygame
 pygame.init()
 pygame.display.set_mode((10, 10))
-from habilidades import (RegeneracionInversa, GolpeDeSuerte, InvocacionConejos, resumen_habilidad,
+from juego.equipo.habilidades import (RegeneracionInversa, GolpeDeSuerte, InvocacionConejos, resumen_habilidad,
                          dibujar_panel_habilidades, texto_costo)
-from personaje import Personaje
-import gacha
+from juego.personajes.personaje import Personaje
+from juego.equipo import gacha
 
 fallos = []
 def ok(c, m):
@@ -135,5 +135,5 @@ ok("__modo__0" in b, f"boton modo en panel: {list(b)}")
 h.cambiar_modo(j); b = dibujar_panel_habilidades(pant, 0, 0, 320, 900, [h], j, fuentes)
 ok("__modo__0" not in b, "boton deshabilitado en espera")
 h.modo = h.MODO_INVERSION; h.iniciar_carga(j); h.ondas = [0.2]; h.dibujar_aura(pant, j)
-from inventario import dibujar_inventario
+from juego.interfaz.inventario import dibujar_inventario
 print("FALLOS:", len(fallos))

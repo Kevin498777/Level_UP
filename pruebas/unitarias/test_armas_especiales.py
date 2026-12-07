@@ -9,8 +9,8 @@ _os.makedirs(_sys.argv[2], exist_ok=True); _os.chdir(_PROY); _sys.path.insert(0,
 # Armas especiales (Fase B): Martillo de guerra, Lanza, Baculo y Arco Elfico
 import pygame
 pygame.init(); pygame.display.set_mode((1, 1))
-import habilidades as H, herramientas as T, mundo as M, talismanes as TL
-from personaje import Personaje
+from juego.equipo import habilidades as H; from juego.equipo import herramientas as T; from juego.nucleo import mundo as M; from juego.equipo import talismanes as TL
+from juego.personajes.personaje import Personaje
 
 fallos = []
 def comprobar(c, m):

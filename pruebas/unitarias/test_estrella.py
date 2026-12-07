@@ -10,10 +10,10 @@ import os, sys, random
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 sys.path.insert(0, sys.argv[1])
 import pygame
-from limite_mundo import LimiteMundo
+from juego.nucleo.limite_mundo import LimiteMundo
 pygame.init(); pygame.display.set_mode((1, 1))
-import habilidades as H, gacha as G, herramientas, fauna as F, mundo, vegetacion as V
-from personaje import Personaje
+from juego.equipo import habilidades as H; from juego.equipo import gacha as G; from juego.equipo import herramientas; from juego.criaturas import fauna as F; from juego.nucleo import mundo; from juego.terreno import vegetacion as V
+from juego.personajes.personaje import Personaje
 
 fallos = []
 def check(c, m):

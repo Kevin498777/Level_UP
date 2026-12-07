@@ -7,10 +7,10 @@ abierto). Se cierra con [I] o con la X. Sus botones [+] gastan puntos igual que 
 """
 import math
 import pygame
-from habilidades import (resumen_habilidad, dibujar_marco_potenciado, COLOR_POTENCIADA_TEXTO, texto_costo,
+from juego.equipo.habilidades import (resumen_habilidad, dibujar_marco_potenciado, COLOR_POTENCIADA_TEXTO, texto_costo,
                          dibujar_boton_modo)
-import talismanes as TL
-from personaje import PUNTOS_MEJORA_POR_NIVEL, REGEN_ENERGIA_POR_PUNTO, REGEN_ENERGIA_TOPE, NIVEL_MAXIMO
+from juego.equipo import talismanes as TL
+from juego.personajes.personaje import PUNTOS_MEJORA_POR_NIVEL, REGEN_ENERGIA_POR_PUNTO, REGEN_ENERGIA_TOPE, NIVEL_MAXIMO
 
 # Medidas y colores del inventario
 ANCHO_INVENTARIO = 820
@@ -141,7 +141,7 @@ def manejar_clic_inventario(clave, jugador, estado, tiempo):
     if accion == "tab":
         estado["pestana"] = arg
     elif accion == "tirar":
-        import gacha as G
+        from juego.equipo import gacha as G
         if G.ruleta_girando(estado.get("ruleta"), tiempo):
             return True
         res = G.tirar(jugador)
@@ -153,7 +153,7 @@ def manejar_clic_inventario(clave, jugador, estado, tiempo):
             estado.setdefault("historial", []).insert(0, res)
             del estado["historial"][HISTORIAL_GACHA:]
     elif accion == "dominio":
-        import gacha as G
+        from juego.equipo import gacha as G
         nombre = jugador.dominio_ofrecido
         G.responder_dominio(jugador, arg == "si")
         estado["mensaje"] = (f"{nombre}: va en [5]" if arg == "si" else f"{nombre} rechazado", tiempo, False)
@@ -246,7 +246,7 @@ def dibujar_inventario(pantalla, area, jugador, fuentes, tiempo, estado=None):
 
     alto_desc = 62
     if estado["pestana"] == "gacha":
-        import gacha as G
+        from juego.equipo import gacha as G
         descripcion = _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y0 + 44,
                                      ancho_util, caja.bottom - 14 - alto_desc - 10, estado)
         _caja_descripcion(pantalla, f_txt, pygame.Rect(x0, caja.bottom - 14 - alto_desc, ancho_util, alto_desc),
@@ -636,7 +636,7 @@ _DESCRIPCIONES_HAB = {}
 def _descripcion_habilidad_clase(nombre):
     """Descripción de una habilidad que aún no tienes (se crea una vez y se guarda)."""
     if nombre not in _DESCRIPCIONES_HAB:
-        from habilidades import crear_habilidad
+        from juego.equipo.habilidades import crear_habilidad
         h = crear_habilidad(nombre)
         _DESCRIPCIONES_HAB[nombre] = h.descripcion if h else ""
     return _DESCRIPCIONES_HAB[nombre]
@@ -655,8 +655,8 @@ def _descripcion_con_potenciada(hab):
 def _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin):
     """Herramientas (izquierda) y habilidades (derecha): las conseguidas se pueden equipar,
     las que faltan se ven bloqueadas. Devuelve la descripción bajo el ratón."""
-    from herramientas import HERRAMIENTAS_DISPONIBLES
-    from habilidades import HABILIDADES_DISPONIBLES
+    from juego.equipo.herramientas import HERRAMIENTAS_DISPONIBLES
+    from juego.equipo.habilidades import HABILIDADES_DISPONIBLES
     f_sub = fuentes["hab_nom"]
     f_txt = fuentes["hab_det"]
     f_mini = fuentes["hab_mini"]
@@ -777,7 +777,7 @@ def _pct(p):
 def _filas_probabilidades(jugador):
     """Filas (categoria, titulo, detalle, descripcion) con las probabilidades reales de la
     proxima tirada para este jugador (cambian segun lo que ya tiene)."""
-    import gacha as G
+    from juego.equipo import gacha as G
     prob = G.probabilidades(jugador)
     dev = "anillo roto"
     filas = []
@@ -837,7 +837,7 @@ def _filas_probabilidades(jugador):
 
 def _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin, estado):
     """Monedas y botón de tirar, la ruleta, el premio, las probabilidades y el historial."""
-    import gacha as G
+    from juego.equipo import gacha as G
     f_titulo = fuentes["hab_contador"]
     f_sub = fuentes["hab_nom"]
     f_txt = fuentes["hab_det"]

@@ -11,10 +11,10 @@ import sys
 import pygame
 pygame.init()
 pygame.display.set_mode((10, 10))
-import habilidades as H
-import talismanes as TL
-import herramientas as T
-from personaje import Personaje
+from juego.equipo import habilidades as H
+from juego.equipo import talismanes as TL
+from juego.equipo import herramientas as T
+from juego.personajes.personaje import Personaje
 
 fallos = []
 DT = 1 / 60
@@ -208,8 +208,8 @@ comprobar(j.talismanes.agregar_anillo("invocador") == "mejorado" and not j.talis
 
 # ---------------- 7. Anillos gastados (con durabilidad) y anillo roto del Gacha
 print("--- Anillos rotos")
-import gacha as G
-import vendedores as V
+from juego.equipo import gacha as G
+from juego.npc import vendedores as V
 j = con_anillo(jug(energia=5000), "invocador", 5)
 j.talismanes.durabilidad["invocador"] = 0
 j.recalcular_talismanes()

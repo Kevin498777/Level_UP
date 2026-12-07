@@ -27,9 +27,9 @@ Probabilidades (regla proporcional, ver probabilidades()):
 import math
 import random
 import pygame
-import talismanes as TL
-from dominio import DOMINIOS
-from herramientas import HERRAMIENTAS_DISPONIBLES
+from juego.equipo import talismanes as TL
+from juego.equipo.dominio import DOMINIOS
+from juego.equipo.herramientas import HERRAMIENTAS_DISPONIBLES
 
 COSTO_TIRADA = 15                        # Gacha normal
 COSTO_TIRADA_MEJORADO = 20               # Gacha mejorado (desde NIVEL_POTENCIADAS, con potenciadas)

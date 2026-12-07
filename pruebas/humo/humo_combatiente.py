@@ -16,10 +16,10 @@ import os
 import random
 import sys
 import pygame
-import mundo
-import habilidades
-import herramientas
-from personaje import Personaje
+from juego.nucleo import mundo
+from juego.equipo import habilidades
+from juego.equipo import herramientas
+from juego.personajes.personaje import Personaje
 
 fallos = []
 

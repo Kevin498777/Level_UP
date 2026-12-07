@@ -13,9 +13,9 @@ sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init()
 random.seed(2)
-import habilidades, herramientas, mundo
-from personaje import Personaje
-from fauna import SistemaFauna
+from juego.equipo import habilidades; from juego.equipo import herramientas; from juego.nucleo import mundo
+from juego.personajes.personaje import Personaje
+from juego.criaturas.fauna import SistemaFauna
 
 class Reloj:
     def tick(self, fps=0):

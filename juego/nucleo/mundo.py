@@ -3,39 +3,39 @@ import random
 import time
 from collections import deque
 import pygame
-from personaje import (Personaje, repartir_dano, REGEN_ESCUDO_RETRASO, REGEN_ESCUDO_POR_SEGUNDO,
+from juego.personajes.personaje import (Personaje, repartir_dano, REGEN_ESCUDO_RETRASO, REGEN_ESCUDO_POR_SEGUNDO,
                        AUTOAPUNTADO_MARGEN_CLIC, MONEDAS_POR_NIVEL, PUNTOS_MEJORA_POR_NIVEL,
                        REGEN_ENERGIA_POR_PUNTO, REGEN_ENERGIA_TOPE)
-from habilidades import (dibujar_panel_habilidades, dibujar_badge_ayuda, dibujar_tooltip, PIXELES_POR_PUNTO_EMPUJE,
+from juego.equipo.habilidades import (dibujar_panel_habilidades, dibujar_badge_ayuda, dibujar_tooltip, PIXELES_POR_PUNTO_EMPUJE,
                          actualizar_anulacion_escudo_magico, actualizar_ralentizacion, aplicar_quemadura,
                          aplicar_veneno, aplicar_corrosion, factor_dano_infligido, enemigo_en,
                          COLOR_VENENO, encender_combustible,
                          animaciones_activas, set_animaciones_activas)
-from herramientas import EspadaLigera, EspadaLarga
-from vegetacion import SistemaVegetacion, OSCURECIMIENTO, RejillaEspacial, CELDA_REJILLA
-from espacial import RejillaObstaculos, FondoPorTrozos
-import sprites
-from navegacion import RejillaPaso, ColaRutas
-from humanos import PoblacionHumanos, recompensa_por_humano, ASESINO_POR_HUMANO
-from cerebro import regenerar_fuera_de_pelea
-from limite_mundo import LIMITE as LIMITE_MUNDO, BORDE_LIBRE
-from diseno_mapa import Diseno
-import fauna as FAUNA
-import facciones as FC
-import semihumanos as SH
-import elfos as EL
-import enanos as EN
-import guardian as GU
-import titulos as TI
-from fauna import SistemaFauna
-from spawn import Casa, RADIO_JARDIN
-from vendedores import SistemaVendedores, dibujar_tienda, rect_tienda, todos_al_maximo
-from tumba import CraterLunar, CraterOscuro, Tumba, guardar_estado, restaurar_estado
-from inventario import dibujar_inventario, rect_inventario, nuevo_estado_inventario, manejar_clic_inventario
-import talismanes as TL
-import gacha as GACHA
-import dominio as DO
-import ciclo_dia as CD
+from juego.equipo.herramientas import EspadaLigera, EspadaLarga
+from juego.terreno.vegetacion import SistemaVegetacion, OSCURECIMIENTO, RejillaEspacial, CELDA_REJILLA
+from juego.nucleo.espacial import RejillaObstaculos, FondoPorTrozos
+from juego.nucleo import sprites
+from juego.terreno.navegacion import RejillaPaso, ColaRutas
+from juego.npc.humanos import PoblacionHumanos, recompensa_por_humano, ASESINO_POR_HUMANO
+from juego.npc.cerebro import regenerar_fuera_de_pelea
+from juego.nucleo.limite_mundo import LIMITE as LIMITE_MUNDO, BORDE_LIBRE
+from juego.terreno.diseno_mapa import Diseno
+from juego.criaturas import fauna as FAUNA
+from juego.npc import facciones as FC
+from juego.npc import semihumanos as SH
+from juego.npc import elfos as EL
+from juego.npc import enanos as EN
+from juego.npc import guardian as GU
+from juego.personajes import titulos as TI
+from juego.criaturas.fauna import SistemaFauna
+from juego.terreno.spawn import Casa, RADIO_JARDIN
+from juego.npc.vendedores import SistemaVendedores, dibujar_tienda, rect_tienda, todos_al_maximo
+from juego.personajes.tumba import CraterLunar, CraterOscuro, Tumba, guardar_estado, restaurar_estado
+from juego.interfaz.inventario import dibujar_inventario, rect_inventario, nuevo_estado_inventario, manejar_clic_inventario
+from juego.equipo import talismanes as TL
+from juego.equipo import gacha as GACHA
+from juego.equipo import dominio as DO
+from juego.nucleo import ciclo_dia as CD
 
 # -----------------------------
 # CONFIGURACIÓN DEL MAPA
@@ -1375,7 +1375,7 @@ def dibujo_del_fondo(casa, charcos, vegetacion, obstaculos):
 def cargar_rejilla_paso(nombre_mapa, charcos, vegetacion, rocas):
     """Rejilla de paso de los bots: de la rejilla de rutas guardada con el mapa; si falta, se
     calcula ahora (tarda algo mas)."""
-    import mapa as MAPA
+    from juego.terreno import mapa as MAPA
     try:
         return RejillaPaso.cargar(MAPA.ruta_rutas(nombre_mapa), LIMITE.rect.topleft, charcos)
     except (OSError, ValueError):
@@ -1678,7 +1678,7 @@ def dibujar_flecha_brujula(pantalla, jugador, destino, desplazamiento):
 def dibujar_capas(pantalla, area, datos_mapa, rocas, vista, z, fuente):
     """Capas del mapa (ShadowGOD, tecla [V] o boton): cuadricula de referencia, zonas con nombre,
     puntos de aparicion por raza y cuevas de oso."""
-    import mapa as MAPA
+    from juego.terreno import mapa as MAPA
     a_pantalla = lambda p: (round(area.x + (p[0] - vista.x) * z), round(area.y + (p[1] - vista.y) * z))
     paso = LIMITE.lado / CUADROS_REFERENCIA
     for k in range(CUADROS_REFERENCIA + 1):
@@ -2025,7 +2025,7 @@ def iniciar_mundo(config):
 
     # Mapa fijo guardado (mapas/<nombre>.json). Si falta o esta roto: aviso y generador con la
     # semilla fija, asi el juego nunca se queda sin mundo. config['mapa'] elige otro mapa.
-    import mapa as MAPA                    # aqui: mapa.py importa este modulo
+    from juego.terreno import mapa as MAPA                    # aqui: mapa.py importa este modulo
     cargado, motivo = MAPA.cargar_terreno(config.get("mapa", MAPA_POR_DEFECTO))
     if cargado is not None:
         charcos, vegetacion, rocas, datos_mapa = cargado

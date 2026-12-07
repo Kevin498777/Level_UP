@@ -22,15 +22,15 @@ from collections import deque
 
 import pygame
 
-import mundo
-import fauna as FAUNA
-import vegetacion as V
-from diseno_mapa import DISENOS
-from limite_mundo import LIMITE, BORDE_LIBRE
-from spawn import Casa
+from juego.nucleo import mundo
+from juego.criaturas import fauna as FAUNA
+from juego.terreno import vegetacion as V
+from juego.terreno.diseno_mapa import DISENOS
+from juego.nucleo.limite_mundo import LIMITE, BORDE_LIBRE
+from juego.terreno.spawn import Casa
 
 VERSION_FORMATO = 2             # v2: piedras de montaña, zonas con rects, puertas, sin_borde
-CARPETA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mapas")
+CARPETA = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "mapas")   # raiz del proyecto
 SEMILLA_OBJETOS = 7919          # semilla para las semillas propias de cada objeto
 # Puntos de aparicion
 SEPARACION_APARICION = 400      # px minimos entre dos puntos de aparicion de la misma raza

@@ -12,10 +12,10 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"
 sys.path.insert(0, sys.argv[1])
 import pygame
 pygame.init(); pygame.display.set_mode((1, 1))
-import fauna as F, herramientas, habilidades, mundo, main
-import personaje as P
-from personaje import Personaje
-from habilidades import PIXELES_POR_PUNTO_EMPUJE as PX
+import main; from juego.criaturas import fauna as F; from juego.equipo import herramientas; from juego.equipo import habilidades; from juego.nucleo import mundo
+from juego.personajes import personaje as P
+from juego.personajes.personaje import Personaje
+from juego.equipo.habilidades import PIXELES_POR_PUNTO_EMPUJE as PX
 
 fallos = []
 def check(c, m):

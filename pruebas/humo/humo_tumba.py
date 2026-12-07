@@ -10,10 +10,10 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"; os.environ["SDL_AUDIODRIVER"] = "dummy"
 sys.path.insert(0, sys.argv[1])
 import pygame
 pygame.init(); pygame.display.set_mode((10, 10))
-import habilidades as H, herramientas as T, talismanes as TL, gacha as G
-from personaje import Personaje
-from tumba import Tumba, guardar_estado, restaurar_estado, GOLPES_TUMBA, DURACION_TUMBA
-from habilidades import aplicar_quemadura, SistemaCombustible, quemar_en_zonas, encender_combustible
+from juego.equipo import habilidades as H; from juego.equipo import herramientas as T; from juego.equipo import talismanes as TL; from juego.equipo import gacha as G
+from juego.personajes.personaje import Personaje
+from juego.personajes.tumba import Tumba, guardar_estado, restaurar_estado, GOLPES_TUMBA, DURACION_TUMBA
+from juego.equipo.habilidades import aplicar_quemadura, SistemaCombustible, quemar_en_zonas, encender_combustible
 
 fallos = []
 def ok(c, m):
@@ -74,7 +74,7 @@ ok(j.habilidades[0].estado in ("LISTA", "COOLDOWN"), "habilidades sin efectos co
 
 # ---- 3. En el bucle real: morir, reaparecer, romper la tumba con la espada
 import random
-import mundo
+from juego.nucleo import mundo
 # Repetible: reloj simulado a 60 fps (dt fijo) y azar sembrado (con el reloj real fallaba a veces)
 random.seed(3)
 pygame.time.Clock = lambda: type("Reloj", (), {"tick": lambda s, fps=0: 16})()

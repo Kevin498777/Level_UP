@@ -13,15 +13,15 @@ import types
 
 import pygame
 
-import fauna as F
-import habilidades as H
-import herramientas as T
-from diseno_mapa import DISENOS
-from fauna import AnimalCombatible, MARGEN_CULL, PEZ_MIN_RADIO_LAGO, RugidoOnda, golpear_objetivo
-from habilidades import (CargaDeFuego, ProyectilFuego, actualizar_anulacion_escudo_magico, anular_escudo_magico,
+from juego.criaturas import fauna as F
+from juego.equipo import habilidades as H
+from juego.equipo import herramientas as T
+from juego.terreno.diseno_mapa import DISENOS
+from juego.criaturas.fauna import AnimalCombatible, MARGEN_CULL, PEZ_MIN_RADIO_LAGO, RugidoOnda, golpear_objetivo
+from juego.equipo.habilidades import (CargaDeFuego, ProyectilFuego, actualizar_anulacion_escudo_magico, anular_escudo_magico,
                          aplicar_desangrado, aplicar_quemadura, aplicar_veneno, factor_dano_infligido)
-from personaje import REGEN_ESCUDO_POR_SEGUNDO, REGEN_ESCUDO_RETRASO, repartir_dano
-from talismanes import marcar_agresor
+from juego.personajes.personaje import REGEN_ESCUDO_POR_SEGUNDO, REGEN_ESCUDO_RETRASO, repartir_dano
+from juego.equipo.talismanes import marcar_agresor
 
 VEL_PASEO = 0.6                 # fraccion de su velocidad cuando pasea
 COLOR_VIDA = (120, 200, 90)

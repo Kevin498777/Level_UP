@@ -34,14 +34,14 @@ sys.path.insert(0, PROYECTO)
 os.chdir(PROYECTO)
 
 import pygame
-import mundo
-import fauna as F
-import habilidades
-import herramientas
-import cerebro as CB
-import humanos as HU
-from navegacion import Navegador
-from personaje import Personaje
+from juego.nucleo import mundo
+from juego.criaturas import fauna as F
+from juego.equipo import habilidades
+from juego.equipo import herramientas
+from juego.npc import cerebro as CB
+from juego.npc import humanos as HU
+from juego.terreno.navegacion import Navegador
+from juego.personajes.personaje import Personaje
 
 ARCHIVO_BASE = os.path.join(CARPETA, "rendimiento_base.json")
 SEMILLA_RENDIMIENTO = 2026          # fauna, cofres y botin repetibles entre ejecuciones

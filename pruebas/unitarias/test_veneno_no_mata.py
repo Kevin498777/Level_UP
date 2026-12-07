@@ -7,12 +7,12 @@ PROY = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
-from limite_mundo import LimiteMundo
+from juego.nucleo.limite_mundo import LimiteMundo
 pygame.init()
-import habilidades as H
-import herramientas
-import mundo
-from personaje import Personaje
+from juego.equipo import habilidades as H
+from juego.equipo import herramientas
+from juego.nucleo import mundo
+from juego.personajes.personaje import Personaje
 
 fallos = []
 
@@ -59,7 +59,7 @@ envenenar(m, 50, 10)
 comprobar(m.vida <= 0 or not m.vivo, "el veneno sigue pudiendo matar a los enemigos (maniqui %s)" % m.vida)
 
 # Hierba venenosa (arbusto venenoso): tampoco mata
-import vegetacion as V
+from juego.terreno import vegetacion as V
 veg = V.SistemaVegetacion(LimiteMundo(6000, centro=(5000, 5000)), 300, [])
 venenoso = next(a for a in veg.arbustos if a.tipo == V.TIPO_VENENOSO and a.puede_entrar(jugador()))
 j = jugador(3)

@@ -16,14 +16,14 @@ sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init()
 pygame.display.set_mode((10, 10))
-import mundo
-import mapa
-import fauna as F
-import herramientas as T
-from navegacion import ColaRutas, Navegador, CELDA_PASO
-from personaje import Personaje
-from spawn import Casa
-from limite_mundo import LIMITE
+from juego.nucleo import mundo
+from juego.terreno import mapa
+from juego.criaturas import fauna as F
+from juego.equipo import herramientas as T
+from juego.terreno.navegacion import ColaRutas, Navegador, CELDA_PASO
+from juego.personajes.personaje import Personaje
+from juego.terreno.spawn import Casa
+from juego.nucleo.limite_mundo import LIMITE
 
 fallos = []
 RUTAS = 200

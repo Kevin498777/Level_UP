@@ -11,14 +11,14 @@ import os
 import sys
 sys.path.insert(0, os.getcwd())
 import pygame
-from limite_mundo import LimiteMundo
+from juego.nucleo.limite_mundo import LimiteMundo
 pygame.init()
 
-from personaje import Personaje
-from herramientas import EspadaLarga, Arco
-from habilidades import Paso0, DisparoVeloz, Destello, GolpeDeSuerte, OndaSonora
-import mundo
-from tumba import Tumba
+from juego.personajes.personaje import Personaje
+from juego.equipo.herramientas import EspadaLarga, Arco
+from juego.equipo.habilidades import Paso0, DisparoVeloz, Destello, GolpeDeSuerte, OndaSonora
+from juego.nucleo import mundo
+from juego.personajes.tumba import Tumba
 
 fallos = []
 

@@ -12,16 +12,16 @@ import sys
 import pygame
 pygame.init()
 pygame.display.set_mode((10, 10))
-import mundo
-import fauna as F
-import gacha as G
-import talismanes as TL
-import vendedores as V
-import ciclo_dia as CD
-import herramientas as T
-from personaje import Personaje
-from spawn import Casa
-from limite_mundo import LimiteMundo
+from juego.nucleo import mundo
+from juego.criaturas import fauna as F
+from juego.equipo import gacha as G
+from juego.equipo import talismanes as TL
+from juego.npc import vendedores as V
+from juego.nucleo import ciclo_dia as CD
+from juego.equipo import herramientas as T
+from juego.personajes.personaje import Personaje
+from juego.terreno.spawn import Casa
+from juego.nucleo.limite_mundo import LimiteMundo
 
 fallos = []
 DT = 1 / 60

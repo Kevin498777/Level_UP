@@ -11,8 +11,8 @@ import random
 import types
 import pygame
 pygame.init(); pygame.display.set_mode((1, 1))
-import fauna as F, gacha as G, habilidades as H, herramientas as T, monstruos as MO, mundo as M, talismanes as TL, tumba as TU
-from personaje import Personaje
+from juego.criaturas import fauna as F; from juego.equipo import gacha as G; from juego.equipo import habilidades as H; from juego.equipo import herramientas as T; from juego.criaturas import monstruos as MO; from juego.nucleo import mundo as M; from juego.equipo import talismanes as TL; from juego.personajes import tumba as TU
+from juego.personajes.personaje import Personaje
 
 DT = 1 / 60
 fallos = []

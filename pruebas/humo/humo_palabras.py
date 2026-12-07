@@ -12,9 +12,9 @@ import sys
 import math
 sys.path.insert(0, os.getcwd())
 import pygame
-import mundo
-import fauna as F
-from habilidades import OndaSonora
+from juego.nucleo import mundo
+from juego.criaturas import fauna as F
+from juego.equipo.habilidades import OndaSonora
 
 capt = {}
 _Pers = mundo.Personaje

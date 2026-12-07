@@ -20,18 +20,18 @@ sys.path.insert(0, PROY); os.chdir(PROY)
 import pygame
 pygame.init()
 pygame.display.set_mode((10, 10))
-import mundo
-import mapa
-import fauna as F
-import facciones as FC
-import humanos as HU
-import talismanes as TL
-import guardian as GU
-import titulos as TI
-from navegacion import ColaRutas
-from personaje import Personaje
-from spawn import Casa
-from limite_mundo import LIMITE
+from juego.nucleo import mundo
+from juego.terreno import mapa
+from juego.criaturas import fauna as F
+from juego.npc import facciones as FC
+from juego.npc import humanos as HU
+from juego.equipo import talismanes as TL
+from juego.npc import guardian as GU
+from juego.personajes import titulos as TI
+from juego.terreno.navegacion import ColaRutas
+from juego.personajes.personaje import Personaje
+from juego.terreno.spawn import Casa
+from juego.nucleo.limite_mundo import LIMITE
 
 fallos = []
 DT = 1 / 60

@@ -19,10 +19,10 @@ import math
 
 import pygame
 
-import herramientas as T
-import titulos as TI
-from cerebro import CerebroBot
-from personaje import Personaje
+from juego.equipo import herramientas as T
+from juego.personajes import titulos as TI
+from juego.npc.cerebro import CerebroBot
+from juego.personajes.personaje import Personaje
 
 GUARDIAN_CANTIDAD = 2
 REAPARICION = 300.0
