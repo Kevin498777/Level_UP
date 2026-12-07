@@ -2,8 +2,10 @@
 
 - El día dura DURACION_DIA s (10 min) y la noche DURACION_NOCHE s (10 min). La partida empieza
   al comienzo del día.
-- De noche el mapa se oscurece un poco (ALFA_NOCHE, menos que dentro de un arbusto); el paso se
-  hace con un fundido de TRANSICION s. El anillo caballero de la noche quita ese oscurecimiento.
+- De noche el mapa se oscurece según la hora (CURVA_NOCHE, 07/12/2026): 10 -> 20 % los dos primeros
+  minutos, 20 -> 60 % los dos siguientes, 90 % del minuto 5 al 8, 40 % el 9 y 20 % el 10, con
+  fundidos de FUNDIDO_NOCHE s entre tramos. Lo dibuja (con las luces) iluminacion.py. El anillo
+  caballero de la noche quita parte de esa oscuridad.
 - Lo que cambia de noche en la fauna (luciérnagas en vez de mariposas, conejos en la madriguera,
   venados tumbados y lobos más rápidos) está en fauna.py y lo activa SistemaFauna.noche.
 - Campamento rápido: [G] lo monta donde estás (gasta uno de los que tienes). [G] a su lado de
@@ -16,9 +18,18 @@ from juego.equipo import talismanes as TL
 
 DURACION_DIA = 600.0          # s (10 min)
 DURACION_NOCHE = 600.0        # s (10 min)
-TRANSICION = 20.0             # s de fundido al anochecer y al amanecer
-ALFA_NOCHE = 60               # 0-255 (dentro de un arbusto es vegetacion.OSCURECIMIENTO = 95)
-COLOR_NOCHE = (8, 12, 40)     # tinte azulado de la noche
+FUNDIDO_NOCHE = 10.0          # s de fundido entre los tramos de la noche
+OSCURIDAD_MAXIMA = 0.90       # medianoche: 90 % oscuro
+# (segundos desde que anochece, oscuridad 0-1); entre dos puntos la oscuridad va en línea recta
+CURVA_NOCHE = (
+    (0.0, 0.0), (FUNDIDO_NOCHE, 0.10),                   # minuto 1-2: 10 -> 20 %
+    (120.0, 0.20), (240.0, 0.60),                        # minuto 3-4: 20 -> 60 %
+    (240.0 + FUNDIDO_NOCHE, OSCURIDAD_MAXIMA),           # minuto 5-8: 90 %
+    (480.0, OSCURIDAD_MAXIMA), (480.0 + FUNDIDO_NOCHE, 0.40),   # minuto 9: 40 %
+    (540.0, 0.40), (540.0 + FUNDIDO_NOCHE, 0.20),        # minuto 10: 20 %
+    (DURACION_NOCHE - FUNDIDO_NOCHE, 0.20), (DURACION_NOCHE, 0.0),   # amanece
+)
+COLOR_NOCHE = (6, 9, 30)      # azul muy oscuro
 RANGO_CAMPAMENTO = 60         # px para dormir en el campamento con [G]
 
 
@@ -56,12 +67,10 @@ class CicloDiaNoche:
         return (DURACION_DIA if not self.es_noche else self.duracion_ciclo) - self.tiempo
 
     def oscuridad(self):
-        """0 (día) -> 1 (noche cerrada), con un fundido de TRANSICION s al principio de la noche
-        y al final de ella (amanece antes de que empiece el día)."""
+        """Parte de la pantalla que oscurece la noche: 0 de día, hasta OSCURIDAD_MAXIMA a medianoche."""
         if not self.es_noche:
             return 0.0
-        dentro = self.tiempo - DURACION_DIA
-        return max(0.0, min(1.0, dentro / TRANSICION, (DURACION_NOCHE - dentro) / TRANSICION))
+        return oscuridad_a(self.tiempo - DURACION_DIA)
 
     def amanecer(self):
         """Dormir: pasa al principio del día."""
@@ -77,14 +86,14 @@ class CicloDiaNoche:
         return f"{'Noche' if self.es_noche else 'Día'} · {resto // 60}:{resto % 60:02d}"
 
 
-def dibujar_noche(pantalla, area, oscuridad, capa):
-    """Oscurece el area del mundo segun 'oscuridad' (0-1). 'capa' es una Surface del tamaño del area
-    que se reutiliza entre fotogramas."""
-    alfa = round(ALFA_NOCHE * oscuridad)
-    if alfa <= 0:
-        return
-    capa.fill((*COLOR_NOCHE, alfa))
-    pantalla.blit(capa, area.topleft)
+def oscuridad_a(segundos):
+    """Oscuridad de CURVA_NOCHE a los 'segundos' de haber anochecido."""
+    for (t0, o0), (t1, o1) in zip(CURVA_NOCHE, CURVA_NOCHE[1:]):
+        if segundos <= t1:
+            if t1 <= t0:
+                return o1
+            return round(o0 + (o1 - o0) * max(0.0, segundos - t0) / (t1 - t0), 4)
+    return 0.0
 
 
 class Campamento:

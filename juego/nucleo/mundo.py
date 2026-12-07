@@ -36,6 +36,7 @@ from juego.equipo import talismanes as TL
 from juego.equipo import gacha as GACHA
 from juego.equipo import dominio as DO
 from juego.nucleo import ciclo_dia as CD
+from juego.nucleo import iluminacion as LUZ
 
 # -----------------------------
 # CONFIGURACIÓN DEL MAPA
@@ -1496,6 +1497,8 @@ def actualizar_otros_combatientes(ctx, dt, jugador, zona):
                 c.cerebro(c, ctx, jugador)
             if hasattr(c.cerebro, "fotograma"):
                 c.cerebro.fotograma(c, ctx, dt)  # seguir la ruta y soltar cargas: cada fotograma
+            if getattr(c.cerebro, "agresor", None) is jugador:
+                TL.marcar_detectado(jugador)     # va a por el jugador (anillo fantasma)
         actualizar_combatiente(c, ctx, dt, jugador, animales)
     if ctx.cola_rutas is not None:
         ctx.cola_rutas.procesar()
@@ -1532,7 +1535,7 @@ def actualizar_odio(ctx, jugador, dt, rng=random):
         for o in todos:
             if o is c or FC.misma_raza(c, o) or peleando(o) or not getattr(o, "detectable", True):
                 continue
-            if (o.posicion - c.posicion).length() > FC.ODIO_DISTANCIA:
+            if TL.distancia_deteccion(o, (o.posicion - c.posicion).length()) > FC.ODIO_DISTANCIA:
                 continue
             if FC.tirar_odio(c, o, rng):
                 TL.marcar_agresor(c, o)
@@ -2082,9 +2085,8 @@ def iniciar_mundo(config):
                 cantidad=GU.GUARDIAN_CANTIDAD, crear=GU.creador(aparicion.get("Guardian", [])), reaparicion=GU.REAPARICION,
                 clase_cerebro=GU.CerebroGuardian, elegir_punto=GU.elegir_punto(aparicion.get("Guardian", []))))
 
-    # Capa oscura para simular la poca visibilidad dentro de un arbusto
-    capa_oscura = pygame.Surface((mundo_w, mundo_h), pygame.SRCALPHA)
-    capa_oscura.fill((0, 0, 0, OSCURECIMIENTO))
+    # Capa oscura de la noche y de estar oculto (arbusto, Paso 0, cueva), con sus luces
+    capa_oscuridad = LUZ.CapaOscuridad((mundo_w, mundo_h))
 
     # Instanciar personaje en el centro del mapa (los mismos datos sirven para reaparecer)
     def datos_jugador(habilidades, herramienta):
@@ -2398,7 +2400,6 @@ def iniciar_mundo(config):
 
     vendedores = SistemaVendedores(LIMITE, casa, charcos, jugador)
     ciclo = CD.CicloDiaNoche()          # dia y noche de 10 min cada uno (empieza de dia)
-    capa_noche = pygame.Surface((mundo_w, mundo_h), pygame.SRCALPHA)
     campamento = None                   # Campamento rapido montado (uno a la vez)
 
     def usar_campamento():
@@ -3045,14 +3046,18 @@ def iniciar_mundo(config):
             if animaciones_activas() and not jugador.en_vacio:
                 fauna.dibujar_pajaros(pantalla, vista, desplazamiento)
 
-            # Noche: el mapa se oscurece un poco (el anillo caballero de la noche lo evita; ShadowGOD,
-            # el unico con zoom, tampoco la ve)
-            if jugador.bono_noche <= 0 and not jugador.inspector:
-                CD.dibujar_noche(pantalla, area_mundo_pantalla, ciclo.oscuridad(), capa_noche)
-            # Dentro de un arbusto o invisible (Paso 0): el mapa se oscurece una sola vez (aunque
-            # se den ambos) y en el arbusto solo tú ves sus orbes
-            if (jugador.oculto or jugador.invisible or fauna.jugador_en_cueva(jugador)) and not (jugador.inspector or jugador.en_vacio):
-                pantalla.blit(capa_oscura, (mundo_x, mundo_y))
+            # Oscuridad: la mayor entre la noche (menos lo que quite el anillo caballero de la noche;
+            # ShadowGOD, el unico con zoom, no la ve) y estar en un arbusto, invisible (Paso 0) o en
+            # una cueva. Las luces (anillo luminoso, hoguera, fuego, electricidad) la aclaran.
+            oculto = ((jugador.oculto or jugador.invisible or fauna.jugador_en_cueva(jugador))
+                      and not (jugador.inspector or jugador.en_vacio))
+            noche = 0.0 if jugador.inspector else ciclo.oscuridad()
+            alfa_osc, color_osc = LUZ.alfa_oscuridad(noche, jugador.luz_noche, oculto, OSCURECIMIENTO)
+            if alfa_osc > 0:
+                capa_oscuridad.dibujar(pantalla, area_mundo_pantalla, alfa_osc, color_osc,
+                                       LUZ.luces_visibles(jugador, npc_cerca, campamento), desplazamiento)
+            # En el arbusto solo tú ves sus orbes
+            if oculto:
                 vegetacion.dibujar_interior(pantalla, desplazamiento, jugador)
             fauna.dibujar_orbes_cueva(pantalla, vista, desplazamiento)
         if z < 1.0:

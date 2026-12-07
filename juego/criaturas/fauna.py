@@ -15,7 +15,7 @@ import random
 import pygame
 from juego.equipo.habilidades import aplicar_desangrado, factor_dano_infligido, actualizar_ralentizacion, ralentizacion_total
 from juego.personajes.personaje import repartir_dano, REGEN_ESCUDO_RETRASO, REGEN_ESCUDO_POR_SEGUNDO
-from juego.equipo.talismanes import marcar_agresor
+from juego.equipo.talismanes import marcar_agresor, marcar_detectado, distancia_deteccion
 from juego.npc import facciones as FC
 
 # Margen extra (px) alrededor de la vista para activar/mantener la fauna.
@@ -2216,10 +2216,12 @@ class Manada:
                 if dmin > LOBO_PIERDE:
                     self.alertada = False
                     objetivo = None
-            elif dmin < LOBO_DETECCION:
+            elif distancia_deteccion(objetivo, dmin) < LOBO_DETECCION:
                 self.alertada = True
             else:
                 objetivo = None
+            if objetivo is not None:
+                marcar_detectado(objetivo)
         else:
             self.alertada = False
 
@@ -2335,9 +2337,11 @@ class LoboSolitario(AnimalCombatible):
                     self.alertada = False
                 else:
                     objetivo = cand
-            elif dmin < LOBO_SOL_DETECCION:
+            elif distancia_deteccion(cand, dmin) < LOBO_SOL_DETECCION:
                 self.alertada = True
                 objetivo = cand
+            if objetivo is not None:
+                marcar_detectado(objetivo)
         else:
             self.alertada = False
         if self.alertada and objetivo is not None:
@@ -2594,7 +2598,8 @@ class Oso(AnimalCombatible):
             da = da_cueva = float("inf")
 
         # Emboscada: si detecta una amenaza cerca de el o de su cueva, sale y ataca.
-        if self.estado != "ataca" and amenaza is not None and (da < OSO_DETECCION or da_cueva < OSO_DETECCION):
+        if (self.estado != "ataca" and amenaza is not None
+                and min(distancia_deteccion(amenaza, da), distancia_deteccion(amenaza, da_cueva)) < OSO_DETECCION):
             if self.estado == "cueva":
                 self.posicion = self._boca()
             self.estado = "ataca"
@@ -2604,6 +2609,7 @@ class Oso(AnimalCombatible):
             if amenaza is None or da_cueva > OSO_TERRITORIO:
                 self.estado = "regresa"
                 return
+            marcar_detectado(amenaza)
             self.vida = min(self.vida_max, self.vida + self.REGEN_COMBATE * dt)
             if self._cd_rugido <= 0:
                 self._cd_rugido = OSO_RUGIDO_CD

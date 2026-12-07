@@ -192,6 +192,12 @@ class Personaje:
         self.bono_monedas = 0.0          # anillo del ladron: +% de monedas de la caza y los cofres
         self._resto_monedas = 0.0        # fraccion de moneda pendiente del anillo del ladron
         self.bono_noche = 0.0            # anillo caballero de la noche: +% de velocidad de noche
+        self.luz_noche = 0.0             # anillo caballero de la noche: parte de la oscuridad que quita
+        # Anillos del 07/12/2026
+        self.luz_anillo = None           # anillo luminoso encendido: (radio px, fuerza 0-1)
+        self.factor_deteccion = 1.0      # anillo fantasma: los enemigos te detectan a esta parte de su distancia
+        self.bono_sigilo = 0.0           # anillo fantasma: +% de velocidad mientras nadie te detecta
+        self.t_detectado = 0.0           # s que sigues contando como detectado (talismanes.marcar_detectado)
         self.es_noche = False            # la pone el mundo cada fotograma (ciclo de día y noche)
         self.dano_sobrecarga = 0.0       # anillo de sobrecarga: daño de la onda (0 = sin anillo)
         self.ondas_sobrecarga = []       # [centro, segundos] de las ondas que se están viendo
@@ -355,6 +361,10 @@ class Personaje:
         self.bono_agua = b.get("agua_pct", 0.0)
         self.concentracion = b.get("concentracion")
         self.bono_noche = b.get("noche_pct", 0.0)
+        self.luz_noche = b.get("noche_luz", 0.0)
+        self.luz_anillo = b.get("luz")
+        self.factor_deteccion = round(1.0 - b.get("deteccion_pct", 0.0), 4)
+        self.bono_sigilo = b.get("sigilo_pct", 0.0)
         self.bono_monedas = b.get("monedas_pct", 0.0)
         self.dano_sobrecarga = b.get("sobrecarga", 0.0)
         self.retirada = b.get("retirada")
@@ -488,11 +498,16 @@ class Personaje:
         """Anillo de regeneración vital: gasta 1 de durabilidad por segundo mientras la energía no
         está llena (roto deja de dar su efecto). Anillo de regeneración inversa: cura su cantidad
         cada intervalo, en todo momento. Anillo de retirada veloz: por debajo de RETIRADA_UMBRAL de
-        la vida da su velocidad unos segundos y después espera su recarga (ambos según el nivel)."""
+        la vida da su velocidad unos segundos y después espera su recarga (ambos según el nivel).
+        Anillo luminoso: gasta 1 de durabilidad por segundo mientras está equipado (apagado no ilumina).
+        Anillo fantasma: cuenta el tiempo que sigues detectado."""
         col = self.talismanes
         if (col.esta_equipado("regen_vital") and self.energia < self.energia_max
                 and col.desgastar("regen_vital", dt)):
             self.recalcular_talismanes()
+        if col.esta_equipado(TL.LUMINOSO) and col.desgastar(TL.LUMINOSO, dt):
+            self.recalcular_talismanes()
+        self.t_detectado = max(0.0, self.t_detectado - dt)
         if self.t_retirada > 0:
             self.t_retirada = max(0.0, self.t_retirada - dt)
             if self.t_retirada == 0 and self.retirada:
@@ -510,6 +525,24 @@ class Personaje:
             self._t_regen_vida -= intervalo
             if self.vida < self.vida_max:
                 self.curar(cantidad)
+
+    def recargar_luminoso(self):
+        """Botón de la tarjeta del anillo luminoso: gasta LUMINOSO_RECARGA_ENERGIA de energía y llena
+        su durabilidad. Devuelve (hecho, motivo)."""
+        col = self.talismanes
+        if not col.puede_recargar(TL.LUMINOSO):
+            return False, "Ya tiene toda su durabilidad"
+        if self.energia < TL.LUMINOSO_RECARGA_ENERGIA:
+            return False, f"Necesitas {TL.LUMINOSO_RECARGA_ENERGIA} de energía"
+        self.energia = round(self.energia - TL.LUMINOSO_RECARGA_ENERGIA, 2)
+        col.recargar(TL.LUMINOSO)
+        self.recalcular_talismanes()
+        return True, None
+
+    @property
+    def sigilo_activo(self):
+        """Anillo fantasma: ningún enemigo te persigue ni te ataca (desde hace FANTASMA_MEMORIA_DETECCION s)."""
+        return self.bono_sigilo > 0 and self.t_detectado <= 0
 
     def desgastar_invocador(self):
         """Cada invocación de una habilidad gasta INVOCADOR_GASTO de durabilidad al anillo invocador
@@ -1236,9 +1269,11 @@ class Personaje:
         if self.furia_activa:
             modificador += self.furia[1]
 
-        # Anillo caballero de la noche (de noche) y anillo de retirada veloz (mientras dure)
+        # Anillo caballero de la noche (de noche), fantasma (sin que te detecten) y retirada veloz (mientras dure)
         if self.es_noche:
             modificador += self.bono_noche
+        if self.sigilo_activo:
+            modificador += self.bono_sigilo
         if self.t_retirada > 0:
             modificador += RETIRADA_VELOCIDAD
         modificador += self.factor_dominio("velocidad") - 1.0

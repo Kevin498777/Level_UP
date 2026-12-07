@@ -727,7 +727,14 @@ Reglas comunes:
 ### 10.3 Ciclo de día y noche (01/12/2026)
 
 - El **día** y la **noche** duran **10 min** cada uno; la partida empieza de día y el reloj se ve arriba, en el centro ("Día · 9:41"). Se para con la pantalla de muerte.
-- **De noche** el mapa se oscurece un poco (menos que dentro de un arbusto), con un fundido de 20 s al anochecer y al amanecer. El **anillo caballero de la noche** lo evita.
+- **De noche** el mapa se oscurece según la hora (07/12/2026), con fundidos de 10 s entre tramos:
+
+  | Minuto de la noche | 1 – 2 | 3 – 4 | 5 – 8 | 9 | 10 |
+  |---|---|---|---|---|---|
+  | Oscuridad | 10 → 20 % | 20 → 60 % | **90 %** | 40 % | 20 % (y amanece) |
+
+  Es solo visual: la fauna y los NPC ven igual. En un arbusto, invisible o en una cueva de noche **no se suma**: manda la mayor de las dos oscuridades. El **anillo caballero de la noche** quita del 50 % (nv1) al 100 % (nv10) de la oscuridad de la noche.
+- **Luces:** aclaran la oscuridad (más en el centro, menos hacia el borde): el **Anillo luminoso** (300 → 900 px), la **hoguera** del campamento, el **fuego** (Carga de Fuego, Estrella Ígnea, suelo en llamas y explosiones del combustible) y, muy poco, las habilidades **eléctricas** (Aura Eléctrica, Vestigios Míticos, Relámpago). Detalle en `iluminacion.py`.
 - **Fauna de noche:** no hay mariposas, solo **luciérnagas** (de día, al revés). Los **conejos** vuelven a su madriguera y no salen hasta el amanecer. Los **venados** se tumban a descansar y su distancia de alerta baja al 70 %, pero si los asustas huyen igual. Los **lobos** (manada y solitarios) van un **10 % más rápido**.
 - **Dormir:** con un **Campamento rápido** (ver Gacha_Talismanes.md), [G] de noche a su lado salta al amanecer con todo lleno.
 

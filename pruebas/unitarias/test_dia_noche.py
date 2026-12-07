@@ -55,24 +55,26 @@ c.actualizar(599.0)
 comprobar(not c.es_noche, "a los 9:59 sigue siendo de dia")
 c.actualizar(1.0)
 comprobar(c.es_noche and c.oscuridad() == 0, "a los 10:00 empieza la noche (fundido desde 0)")
-c.actualizar(CD.TRANSICION / 2)
-comprobar(abs(c.oscuridad() - 0.5) < 1e-9, "a mitad del fundido la oscuridad es 0.5")
-c.actualizar(100)
-comprobar(c.oscuridad() == 1, "noche cerrada")
-c.tiempo = CD.DURACION_DIA + CD.DURACION_NOCHE - CD.TRANSICION / 4
-comprobar(abs(c.oscuridad() - 0.25) < 1e-9, "amanece con fundido antes del dia")
-c.actualizar(CD.TRANSICION)
+# Curva de la noche (07/12/2026): segundos desde que anochece -> oscuridad
+for seg, esperada, texto in ((5, 0.05, "fundido de entrada"), (10, 0.10, "minuto 1: 10 %"), (65, 0.15, "mitad de 10 -> 20 %"),
+                             (120, 0.20, "minuto 3: 20 %"), (180, 0.40, "mitad de 20 -> 60 %"), (240, 0.60, "minuto 5 empieza en 60 %"),
+                             (245, 0.75, "fundido de 60 a 90 %"), (250, 0.90, "minuto 5-8: 90 %"), (420, 0.90, "medianoche 90 %"),
+                             (485, 0.65, "fundido de 90 a 40 %"), (500, 0.40, "minuto 9: 40 %"), (555, 0.20, "minuto 10: 20 %"),
+                             (595, 0.10, "amanece con fundido"), (600, 0.0, "a los 10 min de noche: 0")):
+    comprobar(abs(CD.oscuridad_a(seg) - esperada) < 1e-9, "noche %s (%g s: %g)" % (texto, seg, CD.oscuridad_a(seg)))
+comprobar(max(CD.oscuridad_a(s / 2) for s in range(1201)) == CD.OSCURIDAD_MAXIMA == 0.90, "la noche nunca pasa del 90 %")
+c.actualizar(CD.DURACION_NOCHE)
 comprobar(not c.es_noche, "tras 20 min vuelve el dia")
 c.saltar_fase()
 comprobar(c.es_noche, "[N] (prueba) pasa a la noche")
 c.amanecer()
 comprobar(c.tiempo == 0 and not c.es_noche, "dormir lleva al principio del dia")
-comprobar(CD.ALFA_NOCHE < mundo.OSCURECIMIENTO, "la noche oscurece menos que un arbusto (%d < %d)" % (CD.ALFA_NOCHE, mundo.OSCURECIMIENTO))
-capa = pygame.Surface((40, 40), pygame.SRCALPHA)
+from juego.nucleo import iluminacion as LUZ
+capa = LUZ.CapaOscuridad((40, 40))
 pantalla = pygame.Surface((40, 40))
 pantalla.fill((200, 200, 200))
-CD.dibujar_noche(pantalla, pantalla.get_rect(), 1.0, capa)
-comprobar(pantalla.get_at((5, 5))[0] < 200, "la capa de la noche oscurece la pantalla")
+capa.dibujar(pantalla, pantalla.get_rect(), *LUZ.alfa_oscuridad(0.9, 0.0, False, mundo.OSCURECIMIENTO), [], (0, 0))
+comprobar(pantalla.get_at((5, 5))[0] < 40, "a medianoche la capa oscurece casi toda la pantalla (%d)" % pantalla.get_at((5, 5))[0])
 
 # ---------------- 2. Fauna de noche
 print("--- fauna")
@@ -149,8 +151,9 @@ comprobar(j.vida_max == 100 and j.cadencia == 0 and j.regen_vida is None, "al qu
 print("--- anillos nuevos")
 j = con_anillo(jug(), "fantasma", 1)
 comprobar(j.transparencia == 0.10 and j.detectable, "fantasma nv1: 10 % transparente y te siguen detectando")
+comprobar(j.factor_deteccion == 0.90 and j.bono_sigilo == 0.10, "fantasma nv1: te detectan a un -10 % y +10 % de velocidad sin detectarte")
 j = con_anillo(jug(), "fantasma", 10)
-comprobar(j.transparencia == 0.50, "fantasma nv10: 50 %")
+comprobar(j.transparencia == 0.50 and j.factor_deteccion == 0.60, "fantasma nv10: 50 % y te detectan a un -40 %")
 lienzo = pygame.Surface((200, 200)); lienzo.fill((0, 0, 0))
 j.posicion = pygame.Vector2(100, 100)
 j.dibujar(lienzo, pygame.font.SysFont(None, 12), (0, 0))
@@ -189,6 +192,7 @@ comprobar(energia_en(con_anillo(jug(), "concentracion", 7), 30.1, profunda=True)
 j = con_anillo(jug(), "caballero", 10)
 comprobar(velocidad(j) == 3.0 and abs(velocidad(j, noche=True) - 3.15) < 1e-9, "caballero nv10: +5 % solo de noche")
 comprobar(con_anillo(jug(), "caballero", 1).bono_noche == 0.01, "caballero nv1: +1 %")
+comprobar(con_anillo(jug(), "caballero", 1).luz_noche == 0.5 and j.luz_noche == 1.0, "caballero: quita el 50 % (nv1) -> 100 % (nv10) de la oscuridad")
 
 comprobar(con_anillo(jug(), "retirada", 1).retirada == (2.0, 160.0) and con_anillo(jug(), "retirada", 4).retirada == (3.5, 130.0),
           "retirada: nv1 2 s y 160 s de recarga, nv4 3.5 s y 130 s")

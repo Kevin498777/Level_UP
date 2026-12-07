@@ -13,6 +13,8 @@ Talismanes: anillos y Tótem de vida (fase 1 del sistema de Gacha).
   vez de "Nada" o de un premio repetido al máximo y el vendedor lo compra por 10 monedas).
 - Anillos con durabilidad (regeneración vital, invocador maestro): al gastarla se rompen (más
   oscuros y con grietas, sin efecto) y otro igual los repara (y sube de nivel si puede).
+- Anillo luminoso (07/12/2026): también tiene durabilidad, pero al gastarla solo se apaga (sin
+  grietas) y se vuelve a encender con energía (LUMINOSO_RECARGA_ENERGIA) desde su tarjeta.
 """
 import math
 import pygame
@@ -64,6 +66,7 @@ ROJO_OSCURO = (130, 20, 30)
 AMARILLO_BRILLANTE = (255, 235, 80)
 VERDE = (60, 170, 80)
 PLATEADO = (200, 206, 216)
+BLANCO_BRILLANTE = (255, 255, 236)
 
 # Efectos por nivel
 VIENTO_VEL_POR_NIVEL = 0.01            # +1 % de velocidad base por nivel (máx. +10 %)
@@ -102,7 +105,11 @@ SOBRECARGA_RADIO = 160                 # px alrededor del personaje
 SOBRECARGA_EMPUJE = 20                 # puntos de empuje a cada enemigo alcanzado
 SOBRECARGA_DURACION_ONDA = 0.35        # s que se ve el anillo de la onda (solo visual)
 FANTASMA_NIVEL_MAX = NIVEL_MAX_RAREZA[COMUN]
-FANTASMA_TRANSPARENCIA = (0.10, 0.50)  # solo visual: los enemigos te siguen detectando
+FANTASMA_TRANSPARENCIA = (0.10, 0.50)  # visual
+# Rebalance del 07/12/2026: los enemigos te detectan más cerca y, sin detectarte, vas más rápido
+FANTASMA_DETECCION = (0.10, 0.40)      # -% de la distancia a la que te detectan
+FANTASMA_VELOCIDAD = 0.10              # +% de velocidad mientras ningún enemigo te persigue ni te ataca
+FANTASMA_MEMORIA_DETECCION = 1.0       # s que cuentas como detectado tras la última vez que te vieron
 ACUATICA_NIVEL_MAX = NIVEL_MAX_RAREZA[ESPECIAL]
 ACUATICA_VELOCIDAD = (0.05, 0.30)      # +% de velocidad en el agua (sin el -50 % del agua)
 ACUATICA_DEBUFF_PROFUNDA = 0.30        # en la zona profunda el -80 % pasa a -30 %
@@ -112,7 +119,8 @@ CONCENTRACION_PROFUNDA = (6.0, 8.0)    # x en la zona profunda (sustituye al x4)
 CONCENTRACION_DEBUFF_AGUA = 0.60       # -60 % de velocidad en agua (sustituye al -50 %)
 CONCENTRACION_DEBUFF_PROFUNDA = 0.90   # -90 % en la zona profunda (sustituye al -80 %)
 CABALLERO_NIVEL_MAX = NIVEL_MAX_RAREZA[COMUN]
-CABALLERO_VELOCIDAD = (0.01, 0.05)     # +% de velocidad de noche (y la noche no te oscurece)
+CABALLERO_VELOCIDAD = (0.01, 0.05)     # +% de velocidad de noche
+CABALLERO_LUZ = (0.50, 1.00)           # parte de la oscuridad de la noche que te quita (07/12/2026)
 RETIRADA_NIVEL_MAX = NIVEL_MAX_RAREZA[ESPECIAL]
 RETIRADA_UMBRAL = 0.10                 # se activa por debajo del 10 % de la vida máxima
 RETIRADA_VELOCIDAD = 0.90              # +90 % de velocidad
@@ -159,6 +167,13 @@ LUNA_RADIO = 400                       # px en los que frena a los enemigos
 LUNA_FRENO = 0.90
 LUNA_EXPLOSION = (600, 9999)           # radio y daño al morir de noche (el anillo se rompe)
 SOL_LUNA_CAMBIO = (60.0, 300.0)        # s que dura el cambio de hora y su recarga
+# Anillo luminoso (07/12/2026): luz alrededor del personaje (de noche, en cuevas y en arbustos)
+LUMINOSO = "luminoso"
+LUMINOSO_NIVEL_MAX = NIVEL_MAX_RAREZA[COMUN]
+LUMINOSO_RADIO = (300, 900)            # px que abarca la luz
+LUMINOSO_FUERZA = (0.50, 1.00)         # parte de la oscuridad que quita en el centro (baja hacia el borde)
+LUMINOSO_DURABILIDAD = (1000, 3000)    # gasta 1 por segundo mientras está equipado (también de día)
+LUMINOSO_RECARGA_ENERGIA = 80          # energía que cuesta volver a llenar su durabilidad
 REGEN_VIDA_POR_NIVEL = 0.3             # legendario: vida por segundo por nivel
 REGEN_VIDA_INTERVALO = 1.0             # se aplica cada segundo
 
@@ -243,9 +258,17 @@ def _efecto_sacrificio(n):
 
 
 def _efecto_sobrecarga(n): return {"sobrecarga": _lineal(SOBRECARGA_DANO, n, SOBRECARGA_NIVEL_MAX)}
-def _efecto_fantasma(n): return {"transparencia": _lineal(FANTASMA_TRANSPARENCIA, n, FANTASMA_NIVEL_MAX, 4)}
+def _efecto_fantasma(n):
+    return {"transparencia": _lineal(FANTASMA_TRANSPARENCIA, n, FANTASMA_NIVEL_MAX, 4),
+            "deteccion_pct": _lineal(FANTASMA_DETECCION, n, FANTASMA_NIVEL_MAX, 4), "sigilo_pct": FANTASMA_VELOCIDAD}
+
+
 def _efecto_acuatica(n): return {"agua_pct": _lineal(ACUATICA_VELOCIDAD, n, ACUATICA_NIVEL_MAX, 4)}
-def _efecto_caballero(n): return {"noche_pct": _lineal(CABALLERO_VELOCIDAD, n, CABALLERO_NIVEL_MAX, 4)}
+def _efecto_caballero(n):
+    return {"noche_pct": _lineal(CABALLERO_VELOCIDAD, n, CABALLERO_NIVEL_MAX, 4),
+            "noche_luz": _lineal(CABALLERO_LUZ, n, CABALLERO_NIVEL_MAX, 4)}
+
+
 def _efecto_retirada(n):
     return {"retirada": (_lineal(RETIRADA_DURACION, n, RETIRADA_NIVEL_MAX), _lineal(RETIRADA_RECARGA, n, RETIRADA_NIVEL_MAX))}
 
@@ -282,6 +305,21 @@ def stats_invocador(n):
 
 def durabilidad_max_invocador(n):
     return _entero(_lineal(INVOCADOR_DURABILIDAD, n, INVOCADOR_NIVEL_MAX))
+
+
+def durabilidad_max_luminoso(n):
+    return round(_lineal(LUMINOSO_DURABILIDAD, n, LUMINOSO_NIVEL_MAX))
+
+
+def _efecto_luminoso(n):
+    return {"luz": (round(_lineal(LUMINOSO_RADIO, n, LUMINOSO_NIVEL_MAX)), _lineal(LUMINOSO_FUERZA, n, LUMINOSO_NIVEL_MAX, 4))}
+
+
+def _txt_luminoso(n):
+    radio, fuerza = _efecto_luminoso(n)["luz"]
+    return (f"Camina hacia la luz: de noche, en cuevas y en arbustos te ilumina {radio} px (quita hasta un "
+            f"{_pct(fuerza)} de la oscuridad) · durabilidad {durabilidad_max_luminoso(n)} (gasta 1/s equipado; "
+            f"apagado se recarga con {LUMINOSO_RECARGA_ENERGIA} de energía) · no se pierde al morir")
 
 
 def durabilidad_max_regen_vital(n):
@@ -339,8 +377,9 @@ def _txt_sobrecarga(n):
 
 
 def _txt_fantasma(n):
-    return (f"Te vuelves transparente un {_pct(_efecto_fantasma(n)['transparencia'])} "
-            f"(no es invisibilidad: los enemigos te siguen viendo)")
+    e = _efecto_fantasma(n)
+    return (f"Transparente un {_pct(e['transparencia'])}; los enemigos te detectan a un -{_pct(e['deteccion_pct'])} "
+            f"de distancia y, mientras ninguno te persigue, +{_pct(FANTASMA_VELOCIDAD)} de velocidad")
 
 
 def _txt_acuatica(n):
@@ -355,7 +394,8 @@ def _txt_concentracion(n):
 
 
 def _txt_caballero(n):
-    return f"De noche no se te oscurece el mapa y tienes +{_pct(_efecto_caballero(n)['noche_pct'])} de velocidad"
+    e = _efecto_caballero(n)
+    return f"De noche te quita un {_pct(e['noche_luz'])} de la oscuridad y tienes +{_pct(e['noche_pct'])} de velocidad"
 
 
 def _txt_retirada(n):
@@ -460,6 +500,10 @@ ANILLOS = {
     # Anillo del 03/12/2026
     "ladron":     dict(nombre="Anillo del ladrón", rareza=ESPECIAL, colores=(DORADO,), nivel_max=LADRON_NIVEL_MAX,
                        efecto=_efecto_ladron, texto=_txt_ladron),
+    # Anillo del 07/12/2026
+    LUMINOSO:     dict(nombre="Anillo luminoso", rareza=COMUN, colores=(BLANCO_BRILLANTE,), nivel_max=LUMINOSO_NIVEL_MAX,
+                       efecto=_efecto_luminoso, texto=_txt_luminoso, durabilidad=durabilidad_max_luminoso,
+                       permanente=True, recargable=True),
     SOL_LUNA:     dict(nombre="Anillo Sol y Luna", rareza=TRASCENDENTAL, colores=(AMARILLO_BRILLANTE, AZUL_MARINO),
                        nivel_max=NIVEL_MAX_RAREZA[TRASCENDENTAL], efecto=_efecto_sol_luna, texto=_txt_sol_luna),
 }
@@ -558,6 +602,20 @@ def marcar_agresor(objetivo, atacante):
         objetivo.t_agresor = AGRESION_MEMORIA
     except AttributeError:
         pass
+    marcar_detectado(objetivo)
+
+
+def marcar_detectado(objetivo):
+    """Un enemigo persigue o ataca a este objetivo: durante FANTASMA_MEMORIA_DETECCION s pierde la
+    velocidad del anillo fantasma."""
+    if hasattr(objetivo, "t_detectado"):
+        objetivo.t_detectado = FANTASMA_MEMORIA_DETECCION
+
+
+def distancia_deteccion(objetivo, distancia):
+    """Distancia a la que un enemigo 've' al objetivo: con el anillo fantasma parece más lejos, así
+    que lo detectan a un -10 % -> -40 % de su distancia de siempre."""
+    return distancia / getattr(objetivo, "factor_deteccion", 1.0)
 
 
 def anillos_de_rareza(rareza):
@@ -602,7 +660,8 @@ class ColeccionTalismanes:
 
     def esta_gastado(self, id_anillo):
         """True si un anillo con durabilidad no está al máximo (otro igual lo repararía)."""
-        if "durabilidad" not in ANILLOS[id_anillo] or id_anillo not in self.anillos:
+        if ("durabilidad" not in ANILLOS[id_anillo] or id_anillo not in self.anillos
+                or ANILLOS[id_anillo].get("recargable")):     # el luminoso se recarga con energía
             return False
         return self.durabilidad_actual(id_anillo) < self.durabilidad_max(id_anillo)
 
@@ -621,16 +680,29 @@ class ColeccionTalismanes:
         self.durabilidad[id_anillo] = max(0.0, round(self.durabilidad_actual(id_anillo) - cantidad, 3))
         return self.durabilidad[id_anillo] <= 0
 
-    # ---- Anillos permanentes (Anillo de brújula): no se pierden al morir
+    def recargar(self, id_anillo):
+        """Anillo recargable (luminoso): vuelve a su durabilidad máxima."""
+        self.durabilidad[id_anillo] = self.durabilidad_max(id_anillo)
+
+    def puede_recargar(self, id_anillo):
+        return (id_anillo in self.anillos and ANILLOS[id_anillo].get("recargable", False)
+                and self.durabilidad_actual(id_anillo) < self.durabilidad_max(id_anillo))
+
+    # ---- Anillos permanentes (brújula y luminoso): no se pierden al morir
     def permanentes(self):
-        """{id: (nivel, equipado)} de los anillos que sobreviven a la muerte."""
-        return {a: (n, self.esta_equipado(a)) for a, n in self.anillos.items() if ANILLOS[a].get("permanente")}
+        """{id: (nivel, equipado, durabilidad o None)} de los anillos que sobreviven a la muerte."""
+        return {a: (n, self.esta_equipado(a), self.durabilidad_actual(a) if "durabilidad" in ANILLOS[a] else None)
+                for a, n in self.anillos.items() if ANILLOS[a].get("permanente")}
 
     def conservar(self, permanentes):
-        """Devuelve a esta colección los permanentes de otra vida: el nivel más alto de las dos y,
-        si estaba equipado y hay un hueco libre, lo vuelve a equipar."""
-        for a, (n, equipado) in permanentes.items():
+        """Devuelve a esta colección los permanentes de otra vida: el nivel más alto de las dos (con
+        la mayor durabilidad, sin pasar del máximo) y, si estaba equipado y hay un hueco libre, lo
+        vuelve a equipar."""
+        for a, (n, equipado, durabilidad) in permanentes.items():
+            otra = self.durabilidad_actual(a) if a in self.anillos and durabilidad is not None else 0
             self.anillos[a] = max(n, self.anillos.get(a, 0))
+            if durabilidad is not None:
+                self.durabilidad[a] = min(max(durabilidad, otra), self.durabilidad_max(a))
             if equipado and not self.esta_equipado(a) and None in self.huecos:
                 self.huecos[self.huecos.index(None)] = a
 
@@ -771,6 +843,16 @@ def _dibujar_grietas(pantalla, cx, cy, radio, grosor, color):
         pygame.draw.lines(pantalla, color, False, [(round(x), round(y)) for x, y in puntos], 2)
 
 
+def _dibujar_halo(pantalla, cx, cy, radio, tiempo):
+    """Brillo blanco que late alrededor del anillo luminoso encendido."""
+    r = radio * 2
+    capa = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
+    pulso = 0.75 + 0.25 * math.sin(tiempo * 3)
+    for k in range(4, 0, -1):
+        pygame.draw.circle(capa, (*BLANCO_BRILLANTE, round(22 * pulso * (5 - k))), (r, r), round(radio + (r - radio) * k / 4))
+    pantalla.blit(capa, (cx - r, cy - r))
+
+
 def dibujar_anillo(pantalla, centro, radio, id_anillo, tiempo=0.0, gastado=False):
     """Anillo visto de frente: aro grueso con su color (o sus colores por tramos). 'gastado': un
     anillo con durabilidad que se quedó sin ella: más oscuro, sin brillo y con grietas (perdió su
@@ -780,6 +862,8 @@ def dibujar_anillo(pantalla, centro, radio, id_anillo, tiempo=0.0, gastado=False
         colores = tuple(tuple(round(c * OSCURECER_GASTADO) for c in col) for col in colores)
     cx, cy = centro
     grosor = max(3, radio // 3)
+    if id_anillo == LUMINOSO and not gastado:
+        _dibujar_halo(pantalla, cx, cy, radio, tiempo)
     # sombra
     pygame.draw.circle(pantalla, (10, 12, 16), (cx + 2, cy + 3), radio, grosor)
     if len(colores) == 1:
@@ -794,9 +878,10 @@ def dibujar_anillo(pantalla, centro, radio, id_anillo, tiempo=0.0, gastado=False
     # contorno claro para que el azul marino se vea en fondo oscuro
     pygame.draw.circle(pantalla, (200, 205, 220), (cx, cy), radio, 1)
     pygame.draw.circle(pantalla, (60, 64, 76), (cx, cy), radio - grosor, 1)
-    if gastado:
+    recargable = ANILLOS[id_anillo].get("recargable", False)
+    if gastado and not recargable:
         _dibujar_grietas(pantalla, cx, cy, radio, grosor, COLOR_GRIETA_GASTADO)
-    else:
+    elif not gastado:
         # brillo
         pygame.draw.arc(pantalla, (255, 255, 255), pygame.Rect(cx - radio + 2, cy - radio + 2, radio * 2 - 4, radio * 2 - 4),
                         math.radians(100), math.radians(150), 2)

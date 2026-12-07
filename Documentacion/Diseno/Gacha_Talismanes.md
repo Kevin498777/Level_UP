@@ -167,8 +167,8 @@ Con las monedas de caza más **+20 por nivel**, un bot que tiraba en cuanto junt
 
 | Rareza | Anillo | Efecto | Nivel máx. | Nv 1 → máx. |
 |---|---|---|---|---|
-| Común | Fantasma | Tu cuerpo se vuelve transparente (solo visual: no es invisibilidad, te siguen detectando) | 10 | 10 % → 50 % |
-| Común | Caballero de la noche | La noche no te oscurece el mapa y, de noche, +velocidad | 10 | +1 % → +5 % |
+| Común | Fantasma | Tu cuerpo se vuelve transparente (solo visual: no es invisibilidad). **Rebalance del 07/12/2026:** ver abajo | 10 | 10 % → 50 % |
+| Común | Caballero de la noche | De noche, +velocidad. **Desde el 07/12/2026** quita del 50 % al 100 % de la oscuridad de la noche (antes, toda) | 10 | +1 % → +5 % |
 | Especial | Velocidad acuática | En el agua no te frena y vas más rápido; en la zona profunda la penalización es −30 % (con el nivel máximo se anula) y no recibes daño | 7 | +5 % → +30 % |
 | Especial | Concentración marina | Regeneración de energía en agua x3 → x6 y en la profunda x6 → x8, pero en el agua vas un −60 % y en la profunda un −90 % (sigue haciendo −10/s) | 7 | x6 / x8 |
 | Especial | Retirada veloz | Por debajo del 10 % de vida: +90 % de velocidad unos segundos; luego una recarga | 7 | 2 s / 160 s → 5 s / 100 s |
@@ -229,6 +229,32 @@ Con cualquier nivel: la recarga al morir todos los lobos o todos los conejos baj
 ### Anillo del ladrón (03/12/2026)
 
 Especial, 7 niveles, dorado. "Lo ajeno siempre encuentra tu bolsillo": **+10 % → +40 %** de monedas de la caza y los cofres (no las de subir de nivel ni las de vender anillos rotos). Los decimales se guardan para la siguiente moneda.
+
+### Anillo luminoso y rebalance del fantasma (07/12/2026)
+
+**Anillo luminoso** (común, 10 niveles, blanco brillante): "Camina hacia la luz".
+
+| | Nv 1 | Nv 10 |
+|---|---|---|
+| Radio de la luz | 300 px | 900 px |
+| Oscuridad que quita en el centro (baja hacia el borde) | 50 % | 100 % |
+| Durabilidad | 1000 | 3000 |
+
+- Ilumina de noche, en las cuevas y dentro de los arbustos. No cambia la detección de los enemigos.
+- Gasta **1 de durabilidad por segundo** mientras está equipado, también de día. Sin durabilidad **se apaga** (blanco oscuro, sin grietas) pero no se rompe ni se pierde: el botón **Recargar** de su tarjeta (pestaña Talismanes) gasta **80 de energía** y la llena. Se puede recargar en cualquier momento si le falta durabilidad. En el inventario brilla mientras está encendido.
+- Es **permanente** como la brújula: al morir conserva su nivel, su durabilidad y su hueco.
+- Sale en el Gacha y en los vendedores como cualquier común; al nivel máximo ya no sale (no se repara con otro igual, se recarga con energía).
+
+**Anillo fantasma** (rebalance):
+
+| | Nv 1 | Nv 10 |
+|---|---|---|
+| Distancia a la que te detectan | −10 % | −40 % |
+| Velocidad mientras ningún enemigo te persigue ni te ataca | +10 % | +10 % |
+| Transparencia (visual) | 10 % | 50 % |
+
+- Vale para lobos (manada y solitario), osos, monstruos y NPC (la distancia "a la vista" del odio). La distancia a la que dejan de perseguirte no cambia.
+- "Detectado": un enemigo te persigue o te ataca; el +10 % vuelve 1 s después de la última vez.
 
 ### Prueba
 

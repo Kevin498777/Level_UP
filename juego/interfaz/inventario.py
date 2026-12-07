@@ -173,6 +173,9 @@ def manejar_clic_inventario(clave, jugador, estado, tiempo):
         hueco = int(partes[4])
         if jugador.equipar_habilidad(hab, hueco):
             estado["mensaje"] = (f"{hab.nombre_mostrado} va ahora en [{hueco + 2}]", tiempo, False)
+    elif accion == "recargar":
+        ok, motivo = jugador.recargar_luminoso()
+        estado["mensaje"] = (f"{TL.nombre_objeto(arg)} recargado" if ok else motivo, tiempo, not ok)
     elif accion == "quitar":
         hueco = int(arg)
         id_obj = jugador.talismanes.huecos[hueco]
@@ -509,6 +512,9 @@ def _descripcion_talisman(jugador, id_obj):
                 f"equipado, gastas uno, vuelves al centro con la vida llena y no pierdes nada.")
     d = TL.ANILLOS[id_obj]
     n = col.anillos[id_obj]
+    if col.esta_roto(id_obj) and d.get("recargable"):
+        return (f"{d['nombre']} APAGADO (Nv {n}/{d['nivel_max']}): no ilumina. Pulsa Recargar en su tarjeta "
+                f"({TL.LUMINOSO_RECARGA_ENERGIA} de energía) para volver a encenderlo.")
     if col.esta_roto(id_obj):
         return (f"{d['nombre']} ROTO (Nv {n}/{d['nivel_max']}): perdió su magia y no da ningún efecto. "
                 f"Consigue otro igual (Gacha o vendedor) para repararlo"
@@ -524,10 +530,18 @@ def _subtitulo_anillo(col, id_obj):
     d = TL.ANILLOS[id_obj]
     sub = f"{TL.NOMBRE_RAREZA[d['rareza']]} · Nv {col.anillos[id_obj]}/{d['nivel_max']}"
     if col.esta_roto(id_obj):
-        return sub + " · ROTO"
+        return sub + (" · APAGADO" if d.get("recargable") else " · ROTO")
     if "durabilidad" in d:
         return sub + f" · Dur. {math.ceil(col.durabilidad_actual(id_obj))}/{col.durabilidad_max(id_obj)}"
     return sub
+
+
+def _boton_recargar(pantalla, fuente, col, id_obj, rect, botones):
+    """Botón Recargar de los anillos recargables (luminoso, LUMINOSO_RECARGA_ENERGIA de energía): activo si
+    le falta durabilidad."""
+    if id_obj != TL.TOTEM and TL.ANILLOS[id_obj].get("recargable"):
+        _boton_texto(pantalla, fuente, rect, "Recargar", col.puede_recargar(id_obj),
+                     botones, f"__inv__recargar__{id_obj}", color=(230, 235, 150))
 
 
 def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin):
@@ -579,6 +593,7 @@ def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, 
             _texto(pantalla, f_mini, linea, COLOR_TEXTO, (r.x + 10, r.y + 50 + k * 14))
         _boton_texto(pantalla, f_mini, pygame.Rect(r.right - 70, r.bottom - 26, 60, 20), "Quitar", True,
                      botones, f"__inv__quitar__{i}", color=(230, 120, 110))
+        _boton_recargar(pantalla, f_mini, col, id_obj, pygame.Rect(r.x + 10, r.bottom - 26, 66, 20), botones)
         if hover:
             descripcion = _descripcion_talisman(jugador, id_obj)
 
@@ -625,6 +640,7 @@ def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, 
             _boton_texto(pantalla, f_mini, rb, "Equipado", False, botones, "")
         else:
             _boton_texto(pantalla, f_mini, rb, "Equipar", True, botones, f"__inv__equipar__{id_obj}")
+        _boton_recargar(pantalla, f_mini, col, id_obj, pygame.Rect(r.right - 140, r.bottom - 21, 62, 17), botones)
         if hover:
             descripcion = _descripcion_talisman(jugador, id_obj)
     return descripcion

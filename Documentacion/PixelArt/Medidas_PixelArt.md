@@ -16,17 +16,17 @@
 
 | Fase | Contenido | PNG |
 |---|---|---|
-| — | Terminado | 6 |
+| — | Terminado | 8 |
 | 1 | Flora | 18 |
 | 2 | Suelos, lagos, rocas y construcciones | 29 |
-| 3 | Personaje y razas | 13 |
+| 3 | Personaje y razas | 11 |
 | 4 | Animales | 16 |
 | 5 | Enemigos | 23 |
 | 6 | Herramientas (armas) | 20 |
 | 7 | Habilidades | 54 |
 | 8 | Gacha y objetos | 11 |
 | 9 | Paneles e interfaz | 15 |
-| | **Total pendiente** | **199** |
+| | **Total pendiente** | **197** |
 
 ## Terminado (ya está en el juego)
 
@@ -38,6 +38,8 @@
 | Campo: tierra en X | 64 × 64 | 1 PNG | `#B58A55` `#8A6240` `#D0A870` | 1 % de las casillas |
 | Personaje: 8 direcciones | 40 × 40 | 1 PNG de 120 × 120 | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | Orden: S, SE, E, NE, N, NO, O, SO |
 | Personaje: caminar al sur | 40 × 40 | 1 PNG de 160 × 120 (12 casillas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 0.06 s por fotograma. Parpadea cada 6 s |
+| Personaje: caminar al norte | 40 × 40 | 1 PNG de 160 × 160 (16 casillas) | `#272736` `#43434F` `#26262A` | 0.06 s por fotograma |
+| Personaje: caminar al noreste | 40 × 40 | 1 PNG de 160 × 160 (16 casillas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 0.06 s por fotograma. El noroeste sale en espejo |
 
 ## Fase 1. Flora
 
@@ -149,8 +151,6 @@ En cada casilla, el juego borra la zona de x 33 a 39 e y 21 a 27 (ahí iba la ma
 |---|---|---|---|---|
 | Caminar al sureste | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas; el suroeste sale en espejo |
 | Caminar al este | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas; el oeste sale en espejo |
-| Caminar al noreste | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas; el noroeste sale en espejo |
-| Caminar al norte | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas |
 
 ### 3.2 Razas
 
