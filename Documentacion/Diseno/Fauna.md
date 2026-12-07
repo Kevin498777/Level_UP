@@ -334,6 +334,39 @@ El ciclo de día y noche (`ciclo_dia.py`, 10 min cada uno) cambia a la fauna
   al 70 % (`VENADO_SUSTO_NOCHE`); si algo se acerca más, huye como de día.
 - **Lobos** (manada y solitario): +10 % de velocidad (`LOBO_VEL_NOCHE`).
 
+### Monstruos de día y de noche (07/12/2026)
+
+- **Población:** de día cada especie suelta, las cabañas goblin y los grupos de
+  ogros bajan al **75 %** de su tope y de noche suben al **150 %**
+  (`monstruos.FACTOR_DIA` / `FACTOR_NOCHE`; los de tope 1, como dragón, gólem,
+  demonios y espíritus elementales, no cambian). Al anochecer aparecen de golpe
+  los que faltan (fuera de la vista); al amanecer los que sobran se van poco a
+  poco, solo fuera de la vista y si no están peleando. El demonio corrupto no cuenta.
+- **Nocturnos** (nivel 1, en todo el mapa): salen todos al anochecer y desaparecen
+  al amanecer; los que mueren no vuelven hasta la noche siguiente.
+
+| | Slime umbrío | Espíritu maligno |
+|---|---|---|
+| Población | 40 | 40 |
+| Vida / escudo mágico | 40 / 0 | 60 / 20 |
+| Velocidad | 40 px/s | 30 px/s (80 si te alejas 2 s seguidos) |
+| Radio | 14 px | 15 px |
+| Golpe | 20 mágico cada 1 s, empuje 20 | 20 mágico cada 1 s, empuje 20 |
+| Te ve / te pierde | 250 / 400 px | 200 / 400 px |
+| Recompensa | 3.5 XP y 5 monedas | 10 XP y 10 monedas |
+| Ataca a | todos | solo humanos (jugador y NPC humanos) |
+
+- **Slime umbrío** (slime oscuro de ojos rojos, no se divide). *Penumbra*: si lo
+  matas tú o tus invocaciones, durante 10 s la noche te oscurece el doble (con un
+  50 % de noche la pantalla queda negra) y el anillo luminoso alumbra la mitad.
+- **Espíritu maligno** (espectro blanco y azul). Te ataca 3 veces y se vuelve
+  invisible 6 s: te sigue sin atacar y se cura 1 de vida por segundo; después
+  repite. *Terror* cada 12 s: una onda de 120 px que te obliga a huir de él 2 s
+  (sin atacar ni usar habilidades). Por debajo del 10 % de vida lanza Terror y
+  reaparece a más de 1500 px con toda la vida, **siempre**: solo muere con un
+  golpe que lo baje de más del 10 % a 0. Los lobos invocados no lo atacan; el resto
+  de invocaciones sí.
+
 ## Fauna y razas NPC (02/12/2026)
 
 Los personajes NPC (`Razas.md`) cazan la fauna igual que el jugador, con estas excepciones

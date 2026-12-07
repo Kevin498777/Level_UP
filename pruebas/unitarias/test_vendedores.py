@@ -159,6 +159,7 @@ comprobar(not v.vivo and sistema.tomar_recompensa() == (0, 0), "lo mata la fauna
 j = jugador()
 for a, d in TL.ANILLOS.items():
     j.talismanes.anillos[a] = d["nivel_max"]
+j.talismanes.plumas = TL.PLUMA_MAX                  # con menos, aun te vende plumas de cuervo
 sistema = V.SistemaVendedores(LIMITE_T, casa, [], j, random.Random(3))
 v = sistema.vendedores[0]
 v.posicion.update(j.posicion + pygame.Vector2(40, 0))

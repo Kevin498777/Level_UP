@@ -289,7 +289,9 @@ vend = sistema.vendedores[0]
 vend.posicion = pygame.Vector2(j.posicion)
 for a, d in TL.ANILLOS.items():
     j.talismanes.anillos[a] = d["nivel_max"]
-comprobar(not vend.puede_comerciar(j), "con todo al maximo y sin rotos no hay tienda")
+comprobar(vend.puede_comerciar(j), "con todo al maximo aun vende plumas de cuervo")
+j.talismanes.plumas = TL.PLUMA_MAX
+comprobar(not vend.puede_comerciar(j), "con todo al maximo, 2 plumas y sin rotos no hay tienda")
 for _ in range(3):
     j.talismanes.agregar_roto()
 comprobar(vend.puede_comerciar(j), "con anillos rotos el vendedor si comercia")

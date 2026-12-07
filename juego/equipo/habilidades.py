@@ -2284,6 +2284,10 @@ class EntidadInvocada:
             self.vivo = False
         return d
 
+    def puede_atacar(self, objetivo):
+        """Los lobos no atacan al espiritu maligno (Lobo la cambia)."""
+        return True
+
     def atacar(self, objetivo):
         """Inflige dano fisico al objetivo (lo empuja) y retrocede a si mismo para espaciar
         el dano y evitar el dano explosivo en conjunto. Devuelve el dano aplicado."""
@@ -2326,6 +2330,8 @@ class EntidadInvocada:
             return
         # Ojos encendidos mientras se mantiene la tecla o mientras tenga una orden (la orden
         # persiste aunque se suelte la tecla, para no quitarle movilidad al jugador).
+        if objetivo is not None and not isinstance(objetivo, pygame.Vector2) and not self.puede_atacar(objetivo):
+            objetivo = None
         self.modo_combate = en_guardia or objetivo is not None
         self._cd_ataque = max(0.0, self._cd_ataque - dt)
 
@@ -2754,6 +2760,9 @@ class Lobo(EntidadInvocada):
     MERODEO_MAX = 55
     radio = 11
     masa = 3.0
+
+    def puede_atacar(self, objetivo):
+        return not getattr(objetivo, "INMUNE_A_LOBOS", False)
 
     def atacar(self, objetivo):
         """Inflige dano fisico y, con 33% de probabilidad, aplica desangrado al objetivo."""

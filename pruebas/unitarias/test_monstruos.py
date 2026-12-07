@@ -54,13 +54,13 @@ def contar(f):
 f = F.SistemaFauna(LIMITE, veg, charcos, rocas, 1)
 comprobar(not f.manadas and not f.cocodrilos and not f.lobos_solitarios and f.osos and f.conejos,
           "nivel 1: sin lobos ni cocodrilos; con osos y conejos")
-comprobar(contar(f) == {"SlimePequeno": 40}, "nivel 1: 40 slimes pequeños y ningun monstruo mas")
+comprobar(contar(f) == {"SlimePequeno": 30}, "nivel 1 (de dia, 75 %): 30 slimes pequeños y ningun monstruo mas")
 vista = pygame.Rect(0, 0, 2600, 1800); vista.center = LIMITE.centro
 antes = {id(m) for m in f.monstruos.vivos}
 f.subir_nivel(5, vista)
 c = contar(f)
 comprobar(len(f.manadas) == 8 and f.cocodrilos and not f.lobos_solitarios, "nivel 5: manadas y cocodrilos")
-comprobar(c["Slime"] == 20 and c["GranSlime"] == 10 and c["Armadillo"] == 20 and 0 < c["RanaVenenosa"] <= 20
+comprobar(c["Slime"] == 15 and c["GranSlime"] == 8 and c["Armadillo"] == 15 and 0 < c["RanaVenenosa"] <= 15
           and c["Goblin"] and c["GoblinArquero"] and not c["GoblinMago"] and not c["GoblinGeneral"],
           "nivel 5: slimes, ranas, armadillos y goblins (%s)" % dict(c))
 comprobar(not any(vista.collidepoint(m.posicion) for m in f.monstruos.vivos if id(m) not in antes),
@@ -68,7 +68,7 @@ comprobar(not any(vista.collidepoint(m.posicion) for m in f.monstruos.vivos if i
 ranas = collections.Counter(id(m.lago) for m in f.monstruos.vivos if isinstance(m, M.RanaVenenosa))
 comprobar(max(ranas.values()) <= 2, "como mucho 2 ranas venenosas por lago")
 cabanas = f.monstruos.cabanas
-comprobar(len(cabanas) == 5 and all(4 <= len(k.goblins) <= 6 for k in cabanas), "5 cabañas con 4 a 6 goblins")
+comprobar(len(cabanas) == 4 and all(4 <= len(k.goblins) <= 6 for k in cabanas), "de dia 4 cabañas (75 %% de 5) con 4 a 6 goblins")
 comprobar(all(f.monstruos._libre(k.posicion, k.radio) for k in cabanas), "ninguna cabaña sobre el agua o las rocas")
 f.subir_nivel(7, vista)
 comprobar(len(f.lobos_solitarios) == 6, "nivel 7: lobos solitarios")

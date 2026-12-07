@@ -70,8 +70,8 @@ def pruebas(f, L, st):
         return [tecla(pygame.K_l)] * 9 + [tecla(pygame.K_k)]
     if f == 6:
         comprobar(j.nivel == 10 and j.monedas >= 100, "shadow498 sube con [L] y recibe monedas con [K]")
-        comprobar(fauna.nivel == 10 and fauna.manadas and fauna.lobos_solitarios and len(fauna.monstruos.cabanas) == 5,
-                  "al llegar al nivel 10 aparece toda la fauna de la Fase C")
+        comprobar(fauna.nivel == 10 and fauna.manadas and fauna.lobos_solitarios and len(fauna.monstruos.cabanas) == 4,
+                  "al llegar al nivel 10 aparece toda la fauna de la Fase C (de dia, 4 cabañas)")
         st["cabana"] = cab = fauna.monstruos.cabanas[0]
         j.posicion = cab.posicion + pygame.Vector2(0, 70); j.destino = pygame.Vector2(j.posicion); L["camara"].update(j.posicion)
         j.vida = 3000

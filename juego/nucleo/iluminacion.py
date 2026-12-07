@@ -9,6 +9,8 @@
   combustible) y, muy poco, las habilidades eléctricas (Aura Eléctrica, Vestigios Míticos y
   Relámpago).
 - Es solo visual: la oscuridad no cambia lo que ven la fauna ni los NPC.
+- Penumbra (slime umbrío, 07/12/2026): mientras dura, la noche oscurece PENUMBRA_OSCURIDAD veces
+  más (con un 50 % de noche la pantalla queda negra) y el anillo luminoso alumbra PENUMBRA_LUZ.
 - Rendimiento: la máscara de cada luz (radio y fuerza) se dibuja una vez y se guarda.
 """
 from collections import OrderedDict
@@ -28,6 +30,8 @@ LUZ_EXPLOSION = (H.ESTRELLA_RADIO_EXPLOSION + 80, 0.85)
 LUZ_ELECTRICA_FUERZA = 0.20     # las eléctricas iluminan muy poco
 LUZ_ELECTRICA_MARGEN = 30       # px de luz más allá del radio del aura
 COLOR_OCULTO = (0, 0, 0)        # arbusto, Paso 0 y cueva: negro, como antes
+PENUMBRA_OSCURIDAD = 2.0        # la noche oscurece el doble
+PENUMBRA_LUZ = 0.5              # el anillo luminoso alumbra la mitad
 
 
 def _brillo(t):
@@ -78,6 +82,13 @@ class CapaOscuridad:
         pantalla.blit(self.capa, area.topleft)
 
 
+def oscuridad_con_penumbra(oscuridad_noche, jugador):
+    """Oscuridad de la noche que ve el jugador: con Penumbra, PENUMBRA_OSCURIDAD veces (máximo 1)."""
+    if getattr(jugador, "penumbra", 0.0) > 0:
+        return min(1.0, oscuridad_noche * PENUMBRA_OSCURIDAD)
+    return oscuridad_noche
+
+
 def alfa_oscuridad(oscuridad_noche, luz_noche, oculto, alfa_oculto):
     """(alfa 0-255, color) de la capa: la mayor entre la noche (menos el anillo caballero de la
     noche, que quita la parte 'luz_noche') y la de estar oculto."""
@@ -115,7 +126,10 @@ def luces_visibles(jugador, otros, campamento):
     fuego y la electricidad del jugador y de los NPC cercanos."""
     luces = []
     if jugador.luz_anillo:
-        luces.append((jugador.posicion, *jugador.luz_anillo))
+        radio, fuerza = jugador.luz_anillo
+        if getattr(jugador, "penumbra", 0.0) > 0:
+            fuerza *= PENUMBRA_LUZ
+        luces.append((jugador.posicion, radio, fuerza))
     if campamento is not None:
         luces.append((campamento.posicion, *LUZ_HOGUERA))
     for c in [jugador] + list(otros):

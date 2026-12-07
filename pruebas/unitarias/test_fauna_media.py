@@ -61,13 +61,13 @@ comprobar(not f.monstruos.ogros and not any(contar(f)[c.__name__] for c in ESPIR
           "nivel 11: nada de la Fase E")
 f.subir_nivel(12)
 c = contar(f)
-comprobar(len(f.monstruos.ogros) == 4 and c["Ogro"] == 12 and c["LoboMascota"] == 12 and not c["OgroGeneral"],
-          "nivel 12: 4 grupos de 3 ogros, cada uno con su lobo")
-comprobar(c["TigreBlanco"] == 3 and not c["Minotauro"] and all(c[e.__name__] == 1 for e in ESPIRITUS),
-          "nivel 12: 3 tigres y un espiritu de cada tipo (%s)" % dict(c))
+comprobar(len(f.monstruos.ogros) == 3 and c["Ogro"] == 9 and c["LoboMascota"] == 9 and not c["OgroGeneral"],
+          "nivel 12 (de dia, 75 %): 3 grupos de 3 ogros, cada uno con su lobo")
+comprobar(c["TigreBlanco"] == 2 and not c["Minotauro"] and all(c[e.__name__] == 1 for e in ESPIRITUS),
+          "nivel 12 (de dia): 2 tigres y un espiritu de cada tipo (%s)" % dict(c))
 f.subir_nivel(15)
 c = contar(f)
-comprobar(c["Ogro"] == 8 and c["OgroGeneral"] == 4 and c["Minotauro"] == 5, "nivel 15: el tercer ogro es General; 5 minotauros")
+comprobar(c["Ogro"] == 6 and c["OgroGeneral"] == 3 and c["Minotauro"] == 4, "nivel 15 (de dia): el tercer ogro es General; 4 minotauros")
 nuevos = [m for m in f.monstruos.vivos if type(m) in ESPIRITUS + (M.TigreBlanco, M.Minotauro)] + f.monstruos.ogros
 comprobar(all((m.posicion - CENTRO).length() >= 3000 for m in nuevos), "ninguno a menos de 3000 px de la casa")
 d = DISENOS["principal"]

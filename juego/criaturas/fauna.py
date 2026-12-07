@@ -468,6 +468,7 @@ class SistemaFauna:
         self.mariposas = []
         self.noche = False                 # la pone el mundo (ciclo_dia); cambia la fauna de noche
         self.xp_pendiente = 0.0           # XP ganada por el jugador y aun no entregada
+        self.penumbra_pendiente = 0.0     # s de Penumbra para el jugador (mato un slime umbrio)
         self.ruletas_pendientes = 0        # orbes Gacha recogidos (ruleta de anillos por girar)
         self.monedas_pendientes = 0        # monedas ganadas y aun no entregadas
 
@@ -939,6 +940,7 @@ class SistemaFauna:
             return False
         self.xp_pendiente += animal.xp
         self.monedas_pendientes += animal.tirar_monedas()
+        self.penumbra_pendiente = max(self.penumbra_pendiente, getattr(animal, "PENUMBRA", 0.0))
         return True
 
     def _ritmo(self, especie):
@@ -998,6 +1000,11 @@ class SistemaFauna:
         self._recoger_muertes()
         monedas, self.monedas_pendientes = self.monedas_pendientes, 0
         return monedas
+
+    def tomar_penumbra(self):
+        """Segundos de Penumbra que gano el jugador desde la ultima llamada (0 si ninguno)."""
+        s, self.penumbra_pendiente = self.penumbra_pendiente, 0.0
+        return s
 
     def olvidar_objetivos(self, objetivos):
         """Tras la muerte del jugador: los animales dejan de perseguirlo a el y a sus sombras."""

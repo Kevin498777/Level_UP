@@ -30,7 +30,7 @@ from juego.personajes import titulos as TI
 from juego.criaturas.fauna import SistemaFauna
 from juego.terreno.spawn import Casa, RADIO_JARDIN
 from juego.npc.vendedores import SistemaVendedores, dibujar_tienda, rect_tienda, todos_al_maximo
-from juego.personajes.tumba import CraterLunar, CraterOscuro, Tumba, guardar_estado, restaurar_estado
+from juego.personajes.tumba import CraterLunar, CraterOscuro, CuervoTumba, Tumba, guardar_estado, restaurar_estado
 from juego.interfaz.inventario import dibujar_inventario, rect_inventario, nuevo_estado_inventario, manejar_clic_inventario
 from juego.equipo import talismanes as TL
 from juego.equipo import gacha as GACHA
@@ -835,6 +835,7 @@ TECLAS_PRUEBA = (pygame.K_h, pygame.K_j, pygame.K_k, pygame.K_l, pygame.K_n, pyg
 CORRUPCION_PRUEBA = 25.0           # [U] (prueba): corrupcion que gana Darkness
 LARGO_NOMBRE_ARMA = 20             # desde aqui el nombre del arma va en letra pequeña en el panel
 COLOR_CORRUPCION = (225, 60, 95)
+COLOR_PENUMBRA = (150, 120, 200)   # aviso de la Penumbra del slime umbrio
 TEXTO_CORRUPCION = {"divide": "La corrupción te divide: vence a tu demonio",
                     "vence": "Darkness evoluciona: Eternal Darkness Requiem"}
 MONEDAS_PRUEBA = 100               # [K] (prueba): monedas para probar el Gacha
@@ -2170,6 +2171,7 @@ def iniciar_mundo(config):
     muerto = False            # Vida a 0: el mundo se congela y sale la pantalla de muerte
     tumba = None              # Tumba de la ultima muerte sin totem (guarda el progreso 10 min)
     crateres = []             # tumbas destruidas por el demonio corrupto
+    cuervo = None             # Pluma de cuervo en vuelo (tumba.CuervoTumba)
     inventario_abierto = False  # [I]: inventario superpuesto (NO pausa el mundo)
     tienda_abierta = None       # [E] junto a un vendedor: su tienda (NO pausa el mundo)
     mensaje_tienda = None
@@ -2389,10 +2391,12 @@ def iniciar_mundo(config):
         asesino = jugador.asesino               # estadistica oculta: se conserva al morir
         hereje = jugador.hereje                 # titulo: se conserva al morir (lo quita perder la tumba)
         permanentes = jugador.talismanes.permanentes()   # anillo de brujula: no se pierde al morir
+        plumas = jugador.talismanes.plumas               # plumas de cuervo: tampoco
         jugador.__init__(**datos_jugador(nuevas, herramienta))
         jugador.asesino = asesino
         jugador.hereje = hereje
         jugador.talismanes.conservar(permanentes)
+        jugador.talismanes.plumas = plumas
         jugador.recalcular_talismanes()
         aplicar_extras_pruebas(jugador)
         camara.update(jugador.posicion)
@@ -2419,6 +2423,23 @@ def iniciar_mundo(config):
         campamento = CD.Campamento(jugador.posicion)
         return f"Campamento montado (te quedan {jugador.talismanes.campamentos})", TL.COLOR_CAMPAMENTO
 
+    def usar_pluma():
+        """[X]: con la energia llena, gasta una pluma de cuervo y toda la energia; un cuervo trae la
+        tumba hasta aqui."""
+        nonlocal cuervo
+        if jugador.talismanes.plumas <= 0:
+            return "No tienes plumas de cuervo", (200, 200, 210)
+        if tumba is None or not tumba.vivo:
+            return "No tienes ninguna tumba", (200, 200, 210)
+        if cuervo is not None:
+            return "El cuervo ya está volando", (200, 200, 210)
+        if jugador.energia < jugador.energia_max:
+            return "La pluma necesita toda tu energía", (200, 200, 210)
+        jugador.talismanes.usar_pluma()
+        jugador.energia = 0.0
+        cuervo = CuervoTumba(jugador.posicion, tumba)
+        return f"Un cuervo va por tu tumba (te quedan {jugador.talismanes.plumas})", TL.COLOR_PLUMA
+
     npc_cerca = []                  # NPC con simulacion completa o intermedia (se rehace cada fotograma)
     while ejecutando:
         dt = reloj.tick(60) / 1000.0  # Delta time en segundos
@@ -2438,6 +2459,13 @@ def iniciar_mundo(config):
                                              jugador.posicion - pygame.Vector2(0, 48), 0.0])
         for crater in crateres:
             crater.actualizar(dt)
+        if cuervo is not None:
+            cuervo.actualizar(dt, vista_camara())
+            if cuervo.terminado:
+                cuervo = None
+                if tumba is not None and tumba.vivo:
+                    textos_flotantes.append(["El cuervo trajo tu tumba", TL.COLOR_PLUMA,
+                                             jugador.posicion - pygame.Vector2(0, 48), 0.0])
         # Titulo Hereje: se quita pasada 1 hora de juego
         if TI.actualizar_hereje(jugador, dt):
             textos_flotantes.append(["Ya no eres Hereje", COLOR_HEREJE, jugador.posicion - pygame.Vector2(0, 70), 0.0])
@@ -2547,6 +2575,11 @@ def iniciar_mundo(config):
                 elif evento.key == pygame.K_g:
                     texto_g, color_g = usar_campamento()
                     textos_flotantes.append([texto_g, color_g, jugador.posicion - pygame.Vector2(0, 48), 0.0])
+
+                # [X] Pluma de cuervo: el cuervo trae la tumba
+                elif evento.key == pygame.K_x:
+                    texto_x, color_x = usar_pluma()
+                    textos_flotantes.append([texto_x, color_x, jugador.posicion - pygame.Vector2(0, 48), 0.0])
 
                 elif evento.key == pygame.K_b:
                     cambiar_hora()
@@ -2684,6 +2717,9 @@ def iniciar_mundo(config):
                         tienda_abierta = None
                     elif click_btn == "__tienda_fondo__":
                         pass                      # clic dentro de la tienda: no mueve al personaje
+                    elif click_btn == "__comprar_pluma__":
+                        if tienda_abierta is not None:
+                            mensaje_tienda = tienda_abierta.comprar_pluma(jugador)
                     elif click_btn in ("__vender_roto__", "__vender_rotos__"):
                         if tienda_abierta is not None:
                             mensaje_tienda = tienda_abierta.comprar_rotos(jugador, click_btn == "__vender_rotos__")
@@ -2884,6 +2920,12 @@ def iniciar_mundo(config):
                 if niveles:
                     textos_flotantes.append([f"NIVEL {jugador.nivel}  +{niveles * MONEDAS_POR_NIVEL} monedas", COLOR_XP_MAX,
                                              jugador.posicion - pygame.Vector2(0, 32), 0.0])
+            # Slime umbrio: Penumbra para quien lo mato
+            penumbra = fauna.tomar_penumbra()
+            if penumbra > 0:
+                jugador.penumbra = max(jugador.penumbra, penumbra)
+                textos_flotantes.append(["Penumbra: la noche te ciega", COLOR_PENUMBRA,
+                                         jugador.posicion - pygame.Vector2(0, 64), 0.0])
             # Monedas de la caza
             monedas = fauna.tomar_monedas() + monedas_vend
             if monedas > 0:
@@ -2992,6 +3034,8 @@ def iniciar_mundo(config):
             fauna.dibujar_cocodrilos(pantalla, vista, desplazamiento)
             fauna.monstruos.dibujar(pantalla, vista, desplazamiento)
             vendedores.dibujar(pantalla, vista, desplazamiento, fuentes["mini"], jugador)
+            if cuervo is not None:
+                cuervo.dibujar(pantalla, desplazamiento)
 
             # Mira roja sobre el enemigo autoapuntado
             if jugador.objetivo_apuntado is not None:
@@ -3051,7 +3095,7 @@ def iniciar_mundo(config):
             # una cueva. Las luces (anillo luminoso, hoguera, fuego, electricidad) la aclaran.
             oculto = ((jugador.oculto or jugador.invisible or fauna.jugador_en_cueva(jugador))
                       and not (jugador.inspector or jugador.en_vacio))
-            noche = 0.0 if jugador.inspector else ciclo.oscuridad()
+            noche = 0.0 if jugador.inspector else LUZ.oscuridad_con_penumbra(ciclo.oscuridad(), jugador)
             alfa_osc, color_osc = LUZ.alfa_oscuridad(noche, jugador.luz_noche, oculto, OSCURECIMIENTO)
             if alfa_osc > 0:
                 capa_oscuridad.dibujar(pantalla, area_mundo_pantalla, alfa_osc, color_osc,

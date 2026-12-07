@@ -16,11 +16,12 @@ import pygame
 from juego.criaturas import fauna as F
 from juego.equipo import habilidades as H
 from juego.equipo import herramientas as T
+from juego.npc import facciones as FC
 from juego.terreno.diseno_mapa import DISENOS
 from juego.criaturas.fauna import AnimalCombatible, MARGEN_CULL, PEZ_MIN_RADIO_LAGO, RugidoOnda, golpear_objetivo
 from juego.equipo.habilidades import (CargaDeFuego, ProyectilFuego, actualizar_anulacion_escudo_magico, anular_escudo_magico,
                          aplicar_desangrado, aplicar_quemadura, aplicar_veneno, factor_dano_infligido)
-from juego.personajes.personaje import REGEN_ESCUDO_POR_SEGUNDO, REGEN_ESCUDO_RETRASO, repartir_dano
+from juego.personajes.personaje import REGEN_ESCUDO_POR_SEGUNDO, REGEN_ESCUDO_RETRASO, Personaje, repartir_dano
 from juego.equipo.talismanes import marcar_agresor, marcar_detectado, distancia_deteccion
 
 VEL_PASEO = 0.6                 # fraccion de su velocidad cuando pasea
@@ -1544,10 +1545,171 @@ class Golem(Hechicero):
 
 
 # -----------------------------
+# NOCTURNOS (07/12/2026, Notas futuras): solo de noche; salen todos al anochecer y desaparecen
+# al amanecer (los que mueres no vuelven hasta la noche siguiente)
+# -----------------------------
+def es_humano(objetivo):
+    """El jugador o un NPC humano (no sus invocaciones ni las otras razas)."""
+    return isinstance(objetivo, Personaje) and FC.raza_de(objetivo) == FC.HUMANOS
+
+
+class SlimeUmbrio(Monstruo):
+    """Slime oscuro de ojos rojos; no se divide. Si lo matas tu (o tus invocaciones) te deja
+    Penumbra PENUMBRA s: la noche te oscurece el doble y tu anillo luminoso alumbra la mitad
+    (iluminacion.py)."""
+    NIVEL, VIDA, DANO, TIPO_DANO, VEL, EMPUJE, RADIO, MASA = 1, 40, 20, "magico", 40.0, 20, 14, 20.0
+    XP, MONEDAS = 3.5, (1.0, 5, 5)
+    MAXIMO, NOCTURNO = 40, True
+    DETECCION, PIERDE, GOLPE_CD = 250.0, 400.0, 1.0
+    PENUMBRA = 10.0                 # s del efecto sobre quien lo mata
+    COLOR = (54, 40, 72)
+    COLOR_OJOS = (230, 40, 45)
+
+    def _dibujar_cuerpo(self, pantalla, px, py, desplazamiento):
+        r = self.radio
+        pulso = round(math.sin(pygame.time.get_ticks() / 250 + id(self) % 7) * r * 0.12)
+        cuerpo = pygame.Rect(px - r - pulso, py - r + pulso, (r + pulso) * 2, r * 2 - pulso)
+        pygame.draw.ellipse(pantalla, self.COLOR, cuerpo)
+        pygame.draw.ellipse(pantalla, (20, 14, 28), cuerpo, 1)
+        pygame.draw.circle(pantalla, (98, 84, 120), (px - r // 3, py - r // 2), max(1, r // 5))
+        lado = round(self.dir_mira.x * r * 0.3)
+        for dx in (-r // 3, r // 3):
+            pygame.draw.circle(pantalla, self.COLOR_OJOS, (px + dx + lado, py + 1), max(1, r // 6))
+
+
+class OndaTerror(RugidoOnda):
+    """Terror del espiritu maligno: los humanos que alcanza huyen de el 'duracion' s (no daña ni
+    frena). La lleva SistemaMonstruos (terrores), asi sigue aunque su autor se aleje."""
+
+    def __init__(self, autor, radio, vel, duracion):
+        super().__init__(autor.posicion, radio, vel, 0.0, 0.0, 0, color=(190, 210, 255))
+        self.autor = autor
+        self.duracion = duracion
+        self._alcanzados = set()
+
+    def actualizar(self, dt, objetivos):
+        self.radio += self.vel * dt
+        for o in objetivos:
+            if id(o) not in self._alcanzados and (o.posicion - self.centro).length() <= self.radio + getattr(o, "radio", 10):
+                self._alcanzados.add(id(o))
+                H.aplicar_huida(o, self.duracion, self.autor)
+        if self.radio >= self.radio_max:
+            self.activa = False
+
+
+class EspirituMaligno(Monstruo):
+    """Espectro blanco y azul. Solo ataca a los humanos; los lobos (tambien los invocados) no
+    pueden atacarlo. Pasea a VEL y, si su objetivo se aleja HUIDA_PARA_PERSEGUIR s seguidos, lo
+    persigue a VEL_PERSECUCION. Tras GOLPES_SEGUIDOS golpes se vuelve invisible INVISIBLE s: te
+    sigue sin atacar y se cura CURA_INVISIBLE por segundo. Terror cada TERROR_CD s. Por debajo de
+    ESCAPE_VIDA lanza Terror y reaparece lejos con toda la vida (siempre)."""
+    NIVEL, VIDA, DANO, TIPO_DANO, VEL, EMPUJE, RADIO, MASA = 1, 60, 20, "magico", 30.0, 20, 15, 30.0
+    ESCUDO_MAGICO = 20
+    XP, MONEDAS = 10.0, (1.0, 10, 10)
+    MAXIMO, NOCTURNO = 40, True
+    INMUNE_A_LOBOS = True           # EntidadInvocada.puede_atacar
+    DETECCION, PIERDE, GOLPE_CD = 200.0, 400.0, 1.0
+    VEL_PERSECUCION, HUIDA_PARA_PERSEGUIR = 80.0, 2.0
+    GOLPES_SEGUIDOS, INVISIBLE, CURA_INVISIBLE = 3, 6.0, 1.0
+    TERROR_CD, TERROR_DURACION, TERROR_RADIO, TERROR_VEL = 12.0, 2.0, 120.0, 300.0
+    ESCAPE_VIDA, ESCAPE_DISTANCIA = 0.10, 1500      # parte de la vida y px del jugador a los que reaparece
+    COLOR = (225, 232, 255)
+    COLOR_BORDE = (120, 150, 225)
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+        self._golpes = 0
+        self._t_invisible = 0.0
+        self._cd_terror = self.TERROR_CD / 2
+        self._t_alejandose = 0.0
+        self._persigue = False
+        self._dist_previa = None
+
+    @property
+    def invisible(self):
+        return self._t_invisible > 0
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        if self._t_invisible > 0:
+            self._t_invisible -= dt
+            self.vida = min(self.vida_max, self.vida + self.CURA_INVISIBLE * dt)
+        self._cd_terror -= dt
+        if self.vivo and self.vida < self.vida_max * self.ESCAPE_VIDA:
+            self._escapar(jugador, sistema)
+        super().actualizar(dt, jugador, [o for o in amenazas if es_humano(o)], sistema)
+
+    def _terror(self, sistema):
+        self._cd_terror = self.TERROR_CD
+        sistema.lanzar_terror(OndaTerror(self, self.TERROR_RADIO, self.TERROR_VEL, self.TERROR_DURACION))
+
+    def _escapar(self, jugador, sistema):
+        """Terror donde esta y reaparece lejos del jugador con la vida y los escudos llenos."""
+        self._terror(sistema)
+        lejos = pygame.Rect(0, 0, self.ESCAPE_DISTANCIA * 2, self.ESCAPE_DISTANCIA * 2)
+        lejos.center = (round(jugador.posicion.x), round(jugador.posicion.y))
+        p = sistema.fauna._punto_mundo(lejos)
+        self.posicion.update(p)
+        self.casa.update(p)
+        self.destino.update(p)
+        self.vida = self.vida_max
+        self.escudo_magico = self.escudo_magico_max
+        self.alertado = self._persigue = False
+        self._golpes, self._t_invisible, self._dist_previa = 0, 0.0, None
+
+    def _pelear(self, dt, objetivo, jugador, sistema):
+        d = self._mirar(objetivo.posicion)
+        if self._dist_previa is not None and d > self._dist_previa:
+            self._t_alejandose += dt
+        else:
+            self._t_alejandose = 0.0
+        self._dist_previa = d
+        if self._t_alejandose >= self.HUIDA_PARA_PERSEGUIR:
+            self._persigue = True
+        if self._cd_terror <= 0 and d <= self.TERROR_RADIO:
+            self._terror(sistema)
+        if d > self.radio + getattr(objetivo, "radio", 10) + self.ALCANCE:
+            self._ir_hacia(objetivo.posicion, dt, self.VEL_PERSECUCION if self._persigue else self.VEL)
+            return
+        self._persigue = False
+        if not self.invisible and self._cd_golpe <= 0:
+            self._cd_golpe = self.GOLPE_CD
+            self._golpear(objetivo)
+            self._golpes += 1
+            if self._golpes >= self.GOLPES_SEGUIDOS:
+                self._golpes, self._t_invisible = 0, self.INVISIBLE
+
+    def _deambular(self, dt):
+        self._persigue, self._dist_previa, self._t_alejandose = False, None, 0.0
+        super()._deambular(dt)
+
+    def _dibujar_cuerpo(self, pantalla, px, py, desplazamiento):
+        """Vestido de novia roto: cuerpo claro que acaba en jirones, con borde azul."""
+        r, t = self.radio, pygame.time.get_ticks() / 1000
+        py += round(math.sin(t * 2.0 + id(self) % 5) * 3)
+        falda = [(px - r, py)]
+        for i in range(7):                                                      # jirones del borde
+            x = px - r + i * r / 3
+            falda.append((x, py + r + 8 + (5 if i % 2 else 0) + round(math.sin(t * 4 + i) * 2)))
+        falda.append((px + r, py))
+        pygame.draw.polygon(pantalla, self.COLOR, falda)
+        pygame.draw.polygon(pantalla, self.COLOR_BORDE, falda, 1)
+        pygame.draw.circle(pantalla, self.COLOR, (px, py - 2), r - 2)
+        pygame.draw.circle(pantalla, self.COLOR_BORDE, (px, py - 2), r - 2, 1)
+        lado = round(self.dir_mira.x * 3)
+        for dx in (-4, 4):
+            pygame.draw.circle(pantalla, (20, 30, 70), (px + dx + lado, py - 4), 2)
+
+
+# -----------------------------
 # SISTEMA
 # -----------------------------
 ESPECIES = (SlimePequeno, Slime, GranSlime, RanaVenenosa, Armadillo, TigreBlanco, Minotauro, EspirituFuego,
             EspirituViento, EspirituAgua, EspirituTierra, DemonioBajo, Dragon, Golem, DemonioSuperior)   # las que andan sueltas
+NOCTURNOS = (SlimeUmbrio, EspirituMaligno)      # sueltas, solo de noche (sin reaparicion)
+# Poblacion de dia y de noche (07/12/2026): tope de cada especie suelta, cabañas y grupos de ogros.
+# Los de tope 1 (dragon, golem, demonios, espiritus elementales) no cambian.
+FACTOR_DIA, FACTOR_NOCHE = 0.75, 1.5
+AJUSTE_POBLACION_CADA = 1.0     # s entre dos repasos de la poblacion
 GRUPOS_OGROS = 4
 DISTANCIA_CASA = 3000.0         # desde el nivel 12 ninguna especie aparece mas cerca de la casa
 CERCA_MONTANA = 1500            # px hasta la Gran Montaña Antigua
@@ -1567,7 +1729,10 @@ class SistemaMonstruos:
         self.proyectiles = []           # (quien lo lanzo, proyectil)
         self.impactos = []              # golpes en area anunciados
         self.corrupto = None            # DemonioCorrupto del jugador
+        self.terrores = []              # Terror de los espiritus malignos
         self._t_reaparicion = {c: 0.0 for c in ESPECIES}
+        self._noche = None              # fase de la ultima vez que se ajusto la poblacion
+        self._t_poblacion = 0.0
 
     # ---- Aparicion
     def subir_nivel(self, nivel, evitar=None):
@@ -1575,10 +1740,15 @@ class SistemaMonstruos:
         antes, self.nivel = self.nivel, nivel
         for clase in ESPECIES:
             if antes < clase.NIVEL <= nivel:
-                for _ in range(clase.MAXIMO):
+                for _ in range(self.tope(clase.MAXIMO)):
                     self._aparecer(clase, evitar)
+        if getattr(self.fauna, "noche", False):
+            for clase in NOCTURNOS:
+                if antes < clase.NIVEL <= nivel:
+                    for _ in range(clase.MAXIMO):
+                        self._aparecer(clase, evitar)
         if antes < Goblin.NIVEL <= nivel:
-            for _ in range(CABANAS):
+            for _ in range(self.tope(CABANAS)):
                 self._nueva_cabana(evitar)
         elif any(antes < c.NIVEL <= nivel for c in (GoblinMago, GoblinGeneral)):
             for cabana in self.cabanas:         # grupos nuevos, que ya pueden traer mago o general
@@ -1587,7 +1757,7 @@ class SistemaMonstruos:
                     self.vivos = [m for m in self.vivos if m not in cabana.goblins]
                     self.vivos += cabana.poblar(nivel)
         if antes < Ogro.NIVEL <= nivel:
-            for _ in range(GRUPOS_OGROS):
+            for _ in range(self.tope(GRUPOS_OGROS)):
                 self._nuevo_grupo_ogros(evitar)
         elif antes < OgroGeneral.NIVEL <= nivel:
             for grupo in self.ogros:            # el tercer ogro evoluciona a General
@@ -1595,6 +1765,62 @@ class SistemaMonstruos:
                                                                    for m in grupo.miembros):
                     self.vivos = [m for m in self.vivos if m not in grupo.miembros]
                     self.vivos += grupo.poblar(nivel)
+
+    # ---- Dia y noche
+    def tope(self, maximo):
+        """Cuantos puede haber ahora de algo con tope 'maximo': FACTOR_DIA o FACTOR_NOCHE (los de
+        tope 1 no cambian)."""
+        if maximo <= 1:
+            return maximo
+        return max(1, round(maximo * (FACTOR_NOCHE if getattr(self.fauna, "noche", False) else FACTOR_DIA)))
+
+    def _ajustar_poblacion(self, dt, zona):
+        """Al anochecer salen los nocturnos y las especies llegan a su tope de noche; al amanecer
+        desaparecen los nocturnos. Cada AJUSTE_POBLACION_CADA s se quitan los que sobran, fuera de
+        'zona' y sin estar peleando."""
+        noche = getattr(self.fauna, "noche", False)
+        if noche != self._noche:
+            self._noche = noche
+            if noche:
+                for clase in NOCTURNOS:
+                    if self.nivel >= clase.NIVEL:
+                        for _ in range(clase.MAXIMO - sum(type(m) is clase for m in self.vivos)):
+                            self._aparecer(clase, zona)
+                for clase in ESPECIES:
+                    if self.nivel >= clase.NIVEL:
+                        for _ in range(self.tope(clase.MAXIMO) - sum(type(m) is clase for m in self.vivos)):
+                            self._aparecer(clase, zona)
+                if self.nivel >= Goblin.NIVEL:
+                    for _ in range(self.tope(CABANAS) - len(self.cabanas)):
+                        self._nueva_cabana(zona)
+                if self.nivel >= Ogro.NIVEL:
+                    for _ in range(self.tope(GRUPOS_OGROS) - len(self.ogros)):
+                        self._nuevo_grupo_ogros(zona)
+            else:
+                self.vivos = [m for m in self.vivos if not getattr(m, "NOCTURNO", False)]
+            self._t_poblacion = AJUSTE_POBLACION_CADA
+        self._t_poblacion += dt
+        if self._t_poblacion < AJUSTE_POBLACION_CADA:
+            return
+        self._t_poblacion = 0.0
+        fuera = lambda m: not zona.collidepoint(m.posicion) and not m.alertado
+        for clase in ESPECIES:
+            sobran = sum(type(m) is clase for m in self.vivos) - self.tope(clase.MAXIMO)
+            if sobran > 0:
+                quitar = [m for m in self.vivos if type(m) is clase and fuera(m)][:sobran]
+                self.vivos = [m for m in self.vivos if m not in quitar]
+        for cabana in list(self.cabanas):
+            if len(self.cabanas) <= self.tope(CABANAS):
+                break
+            if not zona.collidepoint(cabana.posicion) and all(fuera(g) for g in cabana.goblins):
+                self.cabanas.remove(cabana)
+                self.vivos = [m for m in self.vivos if m not in cabana.goblins]
+        for grupo in list(self.ogros):
+            if len(self.ogros) <= self.tope(GRUPOS_OGROS):
+                break
+            if all(fuera(m) for m in grupo.miembros):
+                self.ogros.remove(grupo)
+                self.vivos = [m for m in self.vivos if m not in grupo.miembros]
 
     def _punto_de_zona(self, zona, evitar=None, radio=25):
         """Hueco libre de una zona, fuera de 'evitar' y lejos de la casa. None si no lo encuentra."""
@@ -1713,7 +1939,7 @@ class SistemaMonstruos:
             # los slimes solo vuelven si queda alguno de su tipo (los pequeños, de cualquiera)
             if issubclass(clase, SlimePequeno) and not any(isinstance(m, clase) for m in self.vivos):
                 continue
-            for _ in range(min(clase.REAPARECEN, clase.MAXIMO - hay)):
+            for _ in range(min(clase.REAPARECEN, self.tope(clase.MAXIMO) - hay)):
                 if self._aparecer(clase, zona):
                     self.fauna._pagar(nombre)
         for cabana in list(self.cabanas):
@@ -1760,8 +1986,13 @@ class SistemaMonstruos:
         for impacto in self.impactos:
             impacto.actualizar(dt, objetivos)
         self.impactos = [i for i in self.impactos if i.activo]
+        humanos = [o for o in objetivos if es_humano(o)]
+        for terror in self.terrores:
+            terror.actualizar(dt, humanos)
+        self.terrores = [t for t in self.terrores if t.activa]
         self._actualizar_proyectiles(dt, objetivos)
         self._reaparecer(dt, zona)
+        self._ajustar_poblacion(dt, zona)
 
     def actualizar_corrupcion(self, jugador):
         """Con Darkness corrompida del todo, el jugador se divide y pelea con su otra mitad. Devuelve lo
@@ -1788,6 +2019,9 @@ class SistemaMonstruos:
 
     def lanzar_onda(self, onda):
         self.fauna.rugidos.append(onda)
+
+    def lanzar_terror(self, onda):
+        self.terrores.append(onda)
 
     def disparar(self, autor, proyectil):
         self.proyectiles.append((autor, proyectil))
@@ -1852,6 +2086,8 @@ class SistemaMonstruos:
         zona = vista.inflate(MARGEN_CULL * 2, MARGEN_CULL * 2)
         for impacto in self.impactos:
             impacto.dibujar(pantalla, desplazamiento)
+        for terror in self.terrores:
+            terror.dibujar(pantalla, desplazamiento)
         for m in self.vivos:
             if zona.collidepoint(m.posicion):
                 m.dibujar_efectos(pantalla, desplazamiento)

@@ -737,6 +737,8 @@ Reglas comunes:
 - **Luces:** aclaran la oscuridad (más en el centro, menos hacia el borde): el **Anillo luminoso** (300 → 900 px), la **hoguera** del campamento, el **fuego** (Carga de Fuego, Estrella Ígnea, suelo en llamas y explosiones del combustible) y, muy poco, las habilidades **eléctricas** (Aura Eléctrica, Vestigios Míticos, Relámpago). Detalle en `iluminacion.py`.
 - **Fauna de noche:** no hay mariposas, solo **luciérnagas** (de día, al revés). Los **conejos** vuelven a su madriguera y no salen hasta el amanecer. Los **venados** se tumban a descansar y su distancia de alerta baja al 70 %, pero si los asustas huyen igual. Los **lobos** (manada y solitarios) van un **10 % más rápido**.
 - **Dormir:** con un **Campamento rápido** (ver Gacha_Talismanes.md), [G] de noche a su lado salta al amanecer con todo lleno.
+- **Monstruos de noche (07/12/2026):** de día hay un 75 % de cada especie de monstruo y de noche un 150 % (los únicos de su especie no cambian). Al anochecer salen 40 **slimes umbríos** (su muerte te deja *Penumbra*: noche al doble y anillo luminoso a la mitad 10 s) y 40 **espíritus malignos** (solo atacan a los humanos; invisibles tras 3 golpes, *Terror* que te hace huir 2 s y reaparecen lejos con toda la vida bajo el 10 %). Al amanecer desaparecen. Detalle en Fauna.md.
+- **Pluma de cuervo (07/12/2026):** se compra al vendedor (máximo 2, no se pierde al morir). [X] con la energía llena la gasta: un cuervo trae tu tumba hasta ti. Detalle en Gacha_Talismanes.md.
 
 ---
 
@@ -777,6 +779,7 @@ Reglas comunes:
 | [E] | Junto a un **vendedor ambulante**: abrir / cerrar su tienda de anillos |
 | [T] | (Prueba) Conseguir un talismán al azar (anillo o Tótem de vida; si ya está al máximo, un anillo roto) |
 | [G] | **Campamento rápido**: montar uno donde estás o, de noche y a su lado, dormir hasta el amanecer |
+| [X] | **Pluma de cuervo** (con la energía llena): un cuervo trae tu tumba hasta donde estás |
 | [N] | (Prueba) Pasar al principio de la noche o del día |
 | [Y] | (Prueba) Conseguir una herramienta o habilidad que no tengas, a nivel 1 |
 | [K] | (Prueba) +100 monedas para probar el Gacha |

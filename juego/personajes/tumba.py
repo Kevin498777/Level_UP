@@ -7,13 +7,15 @@ vieja desaparece y la nueva guarda la vida que llevabas.
 """
 import math
 import pygame
-from juego.equipo.talismanes import LUNA_EXPLOSION
+from juego.equipo.talismanes import COLOR_PLUMA, COLOR_PLUMA_NEGRO, LUNA_EXPLOSION
 
 DURACION_TUMBA = 600.0          # s (10 min de juego, también con la pantalla de muerte abierta)
 GOLPES_TUMBA = 3                # golpes directos para romperla
 RADIO_TUMBA = 14                # px (cuerpo sólido)
 AVISO_ULTIMO_MINUTO = 60.0      # s finales en los que parpadea
 DURACION_DESTELLO_GOLPE = 0.15  # s del destello blanco al recibir un golpe
+CUERVO_VEL = 900.0              # px/s del cuervo de la Pluma de cuervo
+CUERVO_FUERA = 1.0              # s fuera de la pantalla hasta que vuelve con la tumba
 COLOR_TUMBA = (150, 150, 160)
 COLOR_TUMBA_BORDE = (70, 70, 80)
 COLOR_INDICADOR = (220, 220, 235)
@@ -25,7 +27,7 @@ CAMPOS_TRANSITORIOS = (
     "objetivo_apuntado", "mensaje_apuntado", "tiempo_mensaje_apuntado", "efectos_extra",
     "arbusto_actual", "oculto", "en_agua", "en_agua_profunda", "tiempo_dano_lago",
     "ultimo_agresor", "t_agresor", "visibilidad", "mantiene_ataque", "niebla_previa", "asesino",
-    "es_noche", "hora_dia", "ondas_sobrecarga", "_escudo_magico_previo",
+    "es_noche", "hora_dia", "ondas_sobrecarga", "_escudo_magico_previo", "penumbra",
     "hereje",                    # titulo: el tiempo sigue corriendo, la tumba no lo devuelve
 )
 
@@ -41,9 +43,11 @@ def restaurar_estado(jugador, estado):
     donde está, con la vida, la energía y los escudos llenos y sin efectos."""
     actuales = {k: jugador.__dict__[k] for k in CAMPOS_TRANSITORIOS if k in jugador.__dict__}
     permanentes = jugador.talismanes.permanentes()   # anillo de brujula de la vida nueva
+    plumas = jugador.talismanes.plumas               # las plumas de cuervo son las de ahora
     jugador.__dict__.update(estado)
     jugador.__dict__.update(actuales)
     jugador.talismanes.conservar(permanentes)
+    jugador.talismanes.plumas = plumas
     jugador.efectos_extra = []
     for efecto in estado["efectos_extra"]:      # lo que daba suerte al morir se termina
         efecto.estado = "COOLDOWN"
@@ -196,3 +200,61 @@ class Tumba:
         pygame.draw.polygon(pantalla, COLOR_TUMBA_BORDE, [p1, p2, p3], 1)
         pos_t = punta - dn * 24
         pantalla.blit(texto, (round(pos_t.x - texto.get_width() / 2), round(pos_t.y - texto.get_height() / 2)))
+
+
+class CuervoTumba:
+    """Cuervo de la Pluma de cuervo: sale de 'origen' volando hacia la tumba; al alcanzarla, o
+    CUERVO_FUERA s despues de salir de la pantalla, vuelve con ella y la deja en 'origen'."""
+    RADIO = 9
+
+    def __init__(self, origen, tumba):
+        self.origen = pygame.Vector2(origen)
+        self.posicion = pygame.Vector2(origen)
+        self.tumba = tumba
+        self.volviendo = False
+        self.terminado = False
+        self._t_fuera = 0.0
+        self.direccion = pygame.Vector2(1, 0)
+
+    def actualizar(self, dt, vista):
+        """'vista': rect del mundo que se ve en pantalla."""
+        destino = self.origen if self.volviendo else self.tumba.posicion
+        hacia = destino - self.posicion
+        paso = CUERVO_VEL * dt
+        if hacia.length_squared() > 0:
+            self.direccion = hacia.normalize()
+        if hacia.length() <= paso:
+            self.posicion.update(destino)
+            if self.volviendo:
+                self.tumba.posicion.update(self.origen)     # deja la tumba donde lo invocaste
+                self.terminado = True
+            else:
+                self.volviendo = True
+            return
+        self.posicion += self.direccion * paso
+        if not self.volviendo and not vista.collidepoint(self.posicion):
+            self._t_fuera += dt
+            if self._t_fuera >= CUERVO_FUERA:
+                self.volviendo = True
+
+    def dibujar(self, pantalla, desplazamiento):
+        cx, cy = round(self.posicion.x - desplazamiento[0]), round(self.posicion.y - desplazamiento[1])
+        r = self.RADIO
+        frente = self.direccion
+        lado = pygame.Vector2(-frente.y, frente.x)
+        if self.volviendo:                                  # la tumba colgando de sus patas
+            pygame.draw.rect(pantalla, COLOR_TUMBA, (cx - 5, cy + r, 10, 12), border_top_left_radius=5,
+                             border_top_right_radius=5)
+            pygame.draw.rect(pantalla, COLOR_TUMBA_BORDE, (cx - 5, cy + r, 10, 12), 1, border_top_left_radius=5,
+                             border_top_right_radius=5)
+        aleteo = math.sin(pygame.time.get_ticks() / 60) * 0.6
+        centro = pygame.Vector2(cx, cy)
+        for s in (-1, 1):                                   # alas
+            punta = centro + lado * s * r * 2.2 - frente * r * (0.4 + aleteo * s * 0.5)
+            pygame.draw.polygon(pantalla, COLOR_PLUMA_NEGRO, [centro + frente * 4, punta, centro - frente * 6])
+        pygame.draw.circle(pantalla, COLOR_PLUMA_NEGRO, centro, r - 2)
+        pygame.draw.circle(pantalla, COLOR_PLUMA, centro, r - 2, 1)
+        cabeza = centro + frente * (r - 1)
+        pygame.draw.circle(pantalla, COLOR_PLUMA_NEGRO, cabeza, 5)
+        pygame.draw.polygon(pantalla, (210, 180, 90), [cabeza + frente * 8, cabeza + lado * 2, cabeza - lado * 2])
+        pygame.draw.circle(pantalla, (200, 120, 255), cabeza + lado * 2, 1)

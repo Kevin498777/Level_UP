@@ -5,7 +5,8 @@
   luego un anillo de esa rareza que el jugador aun pueda subir. Precio segun la rareza.
   Con el titulo Hereje (titulos.py) cuesta un 30 % mas.
 - Se compra con [E] a RANGO_TIENDA px: un anillo nuevo o +1 nivel (igual que el Gacha). Tambien
-  compra los Anillos rotos a TL.PRECIO_ANILLO_ROTO monedas cada uno.
+  compra los Anillos rotos a TL.PRECIO_ANILLO_ROTO monedas cada uno y vende Plumas de cuervo a
+  PRECIO_PLUMA (todos los vendedores, sin limite de existencias; tu tope es TL.PLUMA_MAX).
 - Pasea despacio por el mapa. Si recibe dano (de ti o de la fauna) se vuelve invisible
   DURACION_PASO0 s y huye; al terminar se cura entero. Si muere, otro aparece a los
   REAPARICION s en un punto al azar con anillos nuevos. Si lo mata el jugador da XP y monedas.
@@ -22,6 +23,7 @@ from juego.personajes import titulos as TI
 VENDEDORES = 3
 ANILLOS_POR_VENDEDOR = 5
 PRECIOS = {TL.COMUN: 100, TL.ESPECIAL: 200, TL.EPICO: 400, TL.LEGENDARIO: 1000}
+PRECIO_PLUMA = 200              # Pluma de cuervo (07/12/2026; provisional)
 PROB_RAREZA_TIENDA = {TL.COMUN: 0.50, TL.ESPECIAL: 0.30, TL.EPICO: 0.15, TL.LEGENDARIO: 0.05}
 VIDA_VENDEDOR = 20
 RADIO_VENDEDOR = 18
@@ -118,7 +120,8 @@ class Vendedor:
 
     def puede_comerciar(self, jugador):
         """Paseando, a tu alcance y con algo que venderte o anillos rotos que comprarte."""
-        hay_trato = not todos_al_maximo(jugador) or jugador.talismanes.anillos_rotos > 0
+        hay_trato = (not todos_al_maximo(jugador) or jugador.talismanes.anillos_rotos > 0
+                     or jugador.talismanes.plumas < TL.PLUMA_MAX)
         return (self.apuntable and self.estado == "paseo" and hay_trato
                 and (self.posicion - jugador.posicion).length() <= RANGO_TIENDA + self.radio + jugador.radio)
 
@@ -166,6 +169,17 @@ class Vendedor:
         item["vendido"] = True
         nivel = jugador.talismanes.anillos[item["anillo"]]
         return (f"{nombre} {TL.texto_resultado(resultado, roto)} (nv{nivel})", False)
+
+    def comprar_pluma(self, jugador):
+        """Compra una Pluma de cuervo. Devuelve (texto, es_error)."""
+        if jugador.talismanes.plumas >= TL.PLUMA_MAX:
+            return (f"Ya tienes {TL.PLUMA_MAX} plumas de cuervo", True)
+        precio = TI.precio(PRECIO_PLUMA, jugador)          # Hereje: +30 %
+        if jugador.monedas < precio:
+            return (f"Te faltan {precio - jugador.monedas} monedas", True)
+        jugador.monedas -= precio
+        jugador.talismanes.agregar_pluma()
+        return (f"Pluma de cuervo (x{jugador.talismanes.plumas}) · [X] con la energía llena", False)
 
     def comprar_rotos(self, jugador, todos=False):
         """El vendedor te compra un anillo roto (o todos). Devuelve (texto, es_error)."""
@@ -332,7 +346,7 @@ class SistemaVendedores:
 
 # ------------------------------------------------------------------ Ventana de la tienda
 ANCHO_TIENDA = 640
-ALTO_TIENDA = 330
+ALTO_TIENDA = 362
 COLOR_FONDO_TIENDA = (18, 21, 29)
 COLOR_TARJETA = (27, 31, 42)
 COLOR_TARJETA_HOVER = (34, 40, 55)
@@ -345,8 +359,8 @@ def rect_tienda(area):
 
 
 def dibujar_tienda(pantalla, area, vendedor, jugador, fuentes, tiempo, mensaje=None):
-    """Ventana de compra (no pausa). Devuelve botones {"__tienda__N", "__vender_roto__",
-    "__vender_rotos__", "__cerrar_tienda__", "__tienda_fondo__": Rect}."""
+    """Ventana de compra (no pausa). Devuelve botones {"__tienda__N", "__comprar_pluma__",
+    "__vender_roto__", "__vender_rotos__", "__cerrar_tienda__", "__tienda_fondo__": Rect}."""
     raton = pygame.mouse.get_pos()
     botones = {}
     caja = rect_tienda(area)
@@ -368,7 +382,7 @@ def dibujar_tienda(pantalla, area, vendedor, jugador, fuentes, tiempo, mensaje=N
     y0 = caja.y + 60
     for i, item in enumerate(vendedor.stock):
         datos = TL.ANILLOS[item["anillo"]]
-        tarjeta = pygame.Rect(caja.x + margen + i * (ancho + margen), y0, ancho, caja.height - 146)
+        tarjeta = pygame.Rect(caja.x + margen + i * (ancho + margen), y0, ancho, caja.height - 178)
         nivel = jugador.talismanes.anillos.get(item["anillo"], 0)
         al_max = nivel >= datos["nivel_max"]
         bloqueado = item["vendido"] or al_max
@@ -399,6 +413,22 @@ def dibujar_tienda(pantalla, area, vendedor, jugador, fuentes, tiempo, mensaje=N
         pantalla.blit(sup, (tarjeta.centerx - sup.get_width() // 2, tarjeta.bottom - 28))
         if not bloqueado:
             botones[f"__tienda__{i}"] = tarjeta
+    # Pluma de cuervo: se compra de una en una hasta TL.PLUMA_MAX
+    plumas = jugador.talismanes.plumas
+    fila = pygame.Rect(caja.x + margen, caja.bottom - 112, caja.width - 2 * margen, 30)
+    TL.dibujar_pluma(pantalla, (fila.x + 14, fila.centery), 11)
+    precio = TI.precio(PRECIO_PLUMA, jugador)
+    sup = f_txt.render(f"Pluma de cuervo: {plumas}/{TL.PLUMA_MAX} · trae tu tumba ([X], energía llena) · {precio} monedas",
+                       True, (190, 186, 180))
+    pantalla.blit(sup, (fila.x + 32, fila.centery - sup.get_height() // 2))
+    boton = pygame.Rect(fila.right - 78, fila.y + 3, 78, 24)
+    activo = plumas < TL.PLUMA_MAX and jugador.monedas >= precio
+    pygame.draw.rect(pantalla, (60, 52, 30) if activo and boton.collidepoint(raton) else (36, 34, 30), boton, border_radius=6)
+    pygame.draw.rect(pantalla, (245, 200, 70) if activo else (80, 80, 80), boton, 1, border_radius=6)
+    st = f_txt.render("Comprar", True, (245, 200, 70) if activo else (110, 110, 110))
+    pantalla.blit(st, st.get_rect(center=boton.center))
+    if plumas < TL.PLUMA_MAX:
+        botones["__comprar_pluma__"] = boton       # sin monedas: el clic explica cuantas faltan
     # Anillos rotos: el vendedor los compra a TL.PRECIO_ANILLO_ROTO cada uno
     rotos = jugador.talismanes.anillos_rotos
     fila = pygame.Rect(caja.x + margen, caja.bottom - 80, caja.width - 2 * margen, 30)

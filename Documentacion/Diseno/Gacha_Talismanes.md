@@ -256,6 +256,14 @@ Especial, 7 niveles, dorado. "Lo ajeno siempre encuentra tu bolsillo": **+10 % �
 - Vale para lobos (manada y solitario), osos, monstruos y NPC (la distancia "a la vista" del odio). La distancia a la que dejan de perseguirte no cambia.
 - "Detectado": un enemigo te persigue o te ataca; el +10 % vuelve 1 s después de la última vez.
 
+### Pluma de cuervo (07/12/2026)
+
+Pluma negra con una franja morada en medio. Objeto sin hueco, como el Campamento rápido.
+
+- Se **compra a los vendedores ambulantes** por **200 monedas** (provisional; +30 % con el título Hereje). No sale en el Gacha. Se tienen como mucho **2**.
+- **No se pierde al morir** (tampoco al recuperar la tumba: quedan las plumas que tengas ahora).
+- **[X]** con la **energía llena**: gasta una pluma y **toda la energía** e invoca un cuervo oscuro. El cuervo vuela rápido (900 px/s) hacia tu tumba; si la alcanza, o 1 s después de salir de la pantalla, vuelve con ella y la deja donde lo invocaste. Sin tumba no se puede usar.
+
 ### Prueba
 
 Teclas de prueba: **[K]** da 100 monedas para probar el Gacha, **[T]** da un talismán al azar (un anillo con las probabilidades de rareza de arriba o, 1 de cada 5 veces, un tótem) y **[Y]** da una herramienta o habilidad que no tengas.

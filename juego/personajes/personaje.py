@@ -199,6 +199,7 @@ class Personaje:
         self.bono_sigilo = 0.0           # anillo fantasma: +% de velocidad mientras nadie te detecta
         self.t_detectado = 0.0           # s que sigues contando como detectado (talismanes.marcar_detectado)
         self.es_noche = False            # la pone el mundo cada fotograma (ciclo de día y noche)
+        self.penumbra = 0.0              # s de Penumbra (mataste un slime umbrío): iluminacion.py
         self.dano_sobrecarga = 0.0       # anillo de sobrecarga: daño de la onda (0 = sin anillo)
         self.ondas_sobrecarga = []       # [centro, segundos] de las ondas que se están viendo
         self._escudo_magico_previo = 0.0
@@ -500,7 +501,8 @@ class Personaje:
         cada intervalo, en todo momento. Anillo de retirada veloz: por debajo de RETIRADA_UMBRAL de
         la vida da su velocidad unos segundos y después espera su recarga (ambos según el nivel).
         Anillo luminoso: gasta 1 de durabilidad por segundo mientras está equipado (apagado no ilumina).
-        Anillo fantasma: cuenta el tiempo que sigues detectado."""
+        Anillo fantasma: cuenta el tiempo que sigues detectado. También descuenta la Penumbra."""
+        self.penumbra = max(0.0, self.penumbra - dt)
         col = self.talismanes
         if (col.esta_equipado("regen_vital") and self.energia < self.energia_max
                 and col.desgastar("regen_vital", dt)):

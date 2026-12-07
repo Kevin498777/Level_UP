@@ -604,7 +604,8 @@ def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, 
         objetos = [TL.TOTEM] + objetos
     _texto(pantalla, f_sub, "Colección", COLOR_TEXTO, (x0, y))
     _texto(pantalla, f_mini, f"{len(col.anillos)} de {len(TL.ANILLOS)} anillos · tótems {col.totems}/{TL.TOTEM_MAX}"
-           f" · campamentos {col.campamentos}/{TL.CAMPAMENTO_MAX} [G] · anillos rotos {col.anillos_rotos}",
+           f" · campamentos {col.campamentos}/{TL.CAMPAMENTO_MAX} [G] · plumas {col.plumas}/{TL.PLUMA_MAX} [X]"
+           f" · anillos rotos {col.anillos_rotos}",
            COLOR_TEXTO_SUAVE, (x0 + 100, y + 4))
     y += 26
     if not objetos:

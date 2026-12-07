@@ -15,6 +15,9 @@ Talismanes: anillos y Tótem de vida (fase 1 del sistema de Gacha).
   oscuros y con grietas, sin efecto) y otro igual los repara (y sube de nivel si puede).
 - Anillo luminoso (07/12/2026): también tiene durabilidad, pero al gastarla solo se apaga (sin
   grietas) y se vuelve a encender con energía (LUMINOSO_RECARGA_ENERGIA) desde su tarjeta.
+- Pluma de cuervo (07/12/2026): objeto sin hueco que se compra al vendedor (hasta PLUMA_MAX) y no
+  se pierde al morir. Con la energía llena, [X] la gasta (y toda la energía): un cuervo trae tu
+  tumba hasta donde lo invocaste (tumba.CuervoTumba).
 """
 import math
 import pygame
@@ -193,6 +196,9 @@ TOTEM_MAX = 5
 COLOR_TOTEM = (90, 200, 120)
 CAMPAMENTO_MAX = 5                     # campamentos rápidos acumulables
 COLOR_CAMPAMENTO = (225, 150, 70)
+PLUMA_MAX = 2                          # plumas de cuervo acumulables
+COLOR_PLUMA = (150, 90, 210)           # morado del centro de la pluma
+COLOR_PLUMA_NEGRO = (24, 20, 30)
 COLOR_ROTO = (150, 84, 46)             # anillo roto del Gacha: hierro oxidado
 COLOR_OXIDO_OSCURO = (92, 48, 26)
 COLOR_GRIETA = (28, 22, 20)                 # grietas del anillo oxidado
@@ -633,6 +639,7 @@ class ColeccionTalismanes:
         self.durabilidad = {}                  # id -> durabilidad actual (solo anillos con "durabilidad")
         self.campamentos = 0                   # campamentos rápidos (sin hueco: se montan con [G])
         self.anillos_rotos = 0                 # sin efecto ni tope: se venden al vendedor
+        self.plumas = 0                        # plumas de cuervo (sin hueco; no se pierden al morir)
 
     # ---- Conseguir
     def agregar_anillo(self, id_anillo):
@@ -725,6 +732,20 @@ class ColeccionTalismanes:
         if self.campamentos <= 0:
             return False
         self.campamentos -= 1
+        return True
+
+    def agregar_pluma(self):
+        """'nuevo' / 'mas' o 'maximo' (ya tienes PLUMA_MAX)."""
+        if self.plumas >= PLUMA_MAX:
+            return "maximo"
+        self.plumas += 1
+        return "nuevo" if self.plumas == 1 else "mas"
+
+    def usar_pluma(self):
+        """Gasta una pluma de cuervo. False si no te queda ninguna."""
+        if self.plumas <= 0:
+            return False
+        self.plumas -= 1
         return True
 
     def agregar_roto(self):
@@ -944,6 +965,20 @@ def dibujar_campamento(pantalla, centro, radio):
     pygame.draw.line(pantalla, (110, 70, 40), (fx - 4, fy + 2), (fx + 4, fy - 1), 2)
     pygame.draw.circle(pantalla, (255, 150, 40), (fx, fy - 3), max(2, radio // 6))
     pygame.draw.circle(pantalla, (255, 230, 120), (fx, fy - 3), max(1, radio // 10))
+
+
+def dibujar_pluma(pantalla, centro, radio):
+    """Pluma de cuervo: pluma negra inclinada con una franja morada en medio."""
+    cx, cy = centro
+    eje = pygame.Vector2(0.55, -1).normalize()
+    lado = pygame.Vector2(-eje.y, eje.x)
+    punta, base = pygame.Vector2(cx, cy) + eje * radio, pygame.Vector2(cx, cy) - eje * radio
+    contorno = [punta, pygame.Vector2(cx, cy) + lado * radio * 0.45, base + eje * radio * 0.3,
+                pygame.Vector2(cx, cy) - lado * radio * 0.45]
+    pygame.draw.polygon(pantalla, COLOR_PLUMA_NEGRO, contorno)
+    pygame.draw.polygon(pantalla, COLOR_PLUMA, [punta - eje * radio * 0.5, pygame.Vector2(cx, cy) + lado * radio * 0.2,
+                                                base + eje * radio * 0.6, pygame.Vector2(cx, cy) - lado * radio * 0.2])
+    pygame.draw.line(pantalla, (70, 60, 80), base, punta, 1)          # cañón
 
 
 def dibujar_objeto(pantalla, centro, radio, id_obj, tiempo=0.0, gastado=False):
