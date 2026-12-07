@@ -10,7 +10,7 @@
 - El centro del lienzo es el centro del objeto, salvo en los árboles (base del tronco abajo y en el centro).
 - Si hay varias casillas, van en un solo PNG, pegadas, del mismo tamaño y sin líneas de separación.
 - El campo es verde claro (#8FDE5D): usa un contorno oscuro en todo lo que sea verde.
-- Cuando termines un dibujo, guárdalo en Documentacion/Sprits_PixelArt. El juego no lee esa carpeta: hay que conectarlo después.
+- Cuando termines un dibujo, guárdalo en Documentacion/PixelArt/Sprits_PixelArt. El juego no lee esa carpeta: hay que conectarlo después.
 
 ## Resumen
 

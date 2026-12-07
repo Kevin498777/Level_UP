@@ -19,7 +19,7 @@ MASA_PERSONAJE = 100.0
 # Huecos de habilidades: tecla de pygame y texto de cada uno ([2] [3] [4])
 TECLAS_HUECOS = ((pygame.K_2, "2"), (pygame.K_3, "3"), (pygame.K_4, "4"))
 
-# Experiencia (Documentacion/sistema_xp.md). XP_POR_NIVEL[n - 1] = XP para pasar del nivel n
+# Experiencia (Documentacion/Diseno/sistema_xp.md). XP_POR_NIVEL[n - 1] = XP para pasar del nivel n
 # al n + 1. Niveles 1-20: 1048 XP (unas 2 horas de caza). Niveles 20-40 (tras el nivel 20 se
 # habilita el Gacha mejorado): 8410 XP mas, pensados para los enemigos futuros que daran mas XP.
 # Niveles 40-50: 9630 XP mas (19 088 en total).

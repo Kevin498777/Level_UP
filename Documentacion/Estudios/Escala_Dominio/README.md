@@ -1,4 +1,4 @@
-﻿# Estudio de Escala de Dominio (600px) — Level_UP
+﻿﻿# Estudio de Escala de Dominio (600px) — Level_UP
 
 Carpeta de pruebas para visualizar las proporciones de una **Expansión de Dominio** (o área circular de 600 px) sobre el mapa del juego (`principal_vista.png`).
 
@@ -29,7 +29,7 @@ Carpeta de pruebas para visualizar las proporciones de una **Expansión de Domin
 * **Si el Dominio mide 600 px en el motor de juego (`600 px de mundo`):**
   * Abarca aproximadamente la pantalla que ve el jugador en resolución estándar.
   * Encierra holgadamente al jugador, a los enemigos cercanos que se encuentren en un radio de combate cuerpo a cuerpo y la casa central.
-  * Coincide exactamente con la nota en `Documentacion/Notas_Futuras.md`: *"Al activar el dominio atrapa a todos los que estén a su alrededor en un área de unos 500-600 px"*.
+  * Coincide exactamente con la nota en `Documentacion/Planes/Notas_Futuras.md`: *"Al activar el dominio atrapa a todos los que estén a su alrededor en un área de unos 500-600 px"*.
 * **Si el Dominio mide 600 px en la vista previa del mapa (`6 000 px de mundo`):**
   * Cubre más de 3 casillas completas de la cuadrícula (ej. de C5 a F5).
   * Afectaría a biomas enteros (medio bosque o un lago completo), funcionando como un evento de distorsión geográfica global más que como una barrera de combate personal.

@@ -1,6 +1,6 @@
 # LEVEL_UP — Hoja de ruta de las notas futuras
 
-> Organiza todo lo que hay en `Documentacion/Notas_Futuras.md` (02/12/2026) por **temas** y por **fases**,
+> Organiza todo lo que hay en `Documentacion/Planes/Notas_Futuras.md` (02/12/2026) por **temas** y por **fases**,
 > según lo que cada cosa necesita para poder programarse. No cambia ningún valor del diseño: los valores
 > están copiados tal cual en los archivos de cada tema. Lo que falta o no cuadra está en **Dudas** al final.
 > `Notas_Futuras.md` se deja intacto como borrador original.

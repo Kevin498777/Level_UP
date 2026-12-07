@@ -1,7 +1,7 @@
 """Pixel art del juego (`assets/sprites/`): el suelo del campo y el personaje del jugador.
 
 Si falta una imagen, el juego sigue con el dibujo por codigo de siempre. Para cambiar un dibujo basta
-con reemplazar su PNG (mismo nombre y medidas, ver Documentacion/Medidas_PixelArt.md)."""
+con reemplazar su PNG (mismo nombre y medidas, ver Documentacion/PixelArt/Medidas_PixelArt.md)."""
 import os
 import pygame
 

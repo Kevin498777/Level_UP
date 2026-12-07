@@ -42,7 +42,7 @@ Di dinero · CM cantidad en el mapa · R reaparición · EM/EF escudo mágico/f�
 
 ---
 
-## Fase C — nivel 1 a 10 (HECHA el 03/12/2026, valores finales en `../Fauna.md`)
+## Fase C — nivel 1 a 10 (HECHA el 03/12/2026, valores finales en `../../Diseno/Fauna.md`)
 
 ### Ya existen (solo se les pone nivel de aparición)
 
@@ -118,7 +118,7 @@ Golpe brutal: golpe al suelo que genera una onda sonora de 40 de daño mágico y
 
 ---
 
-## Fase E — nivel 12 a 15 (HECHA el 04/12/2026, valores finales en `../Fauna.md`)
+## Fase E — nivel 12 a 15 (HECHA el 04/12/2026, valores finales en `../../Diseno/Fauna.md`)
 
 **Ogros** (nv12) — usan Mandoble. |120 HP|D=25(F)|V=50|XP=20|Di=20|CM=4 grupos|E=15|DF=30|
 Tienen un lobo normal de mascota; atacan el lobo y el ogro. Grupos de 2 ogros y un Ogro General.
@@ -140,7 +140,7 @@ Tiene un lobo normal de mascota. Primero atacan los ogros normales; si muere alg
 
 ---
 
-## Fase F — nivel 30 a 35 (HECHA el 04/12/2026, valores finales en `../Fauna.md`)
+## Fase F — nivel 30 a 35 (HECHA el 04/12/2026, valores finales en `../../Diseno/Fauna.md`)
 
 **Demonios de rango bajo** (nv30) — |500 HP|D=50(M)|V=100|XP=100|Di=60|CM=1|E=30|DF=70/DM=70|
 Activa: Palabras Malditas al máximo. Pasiva: regeneración 1 de vida por segundo.

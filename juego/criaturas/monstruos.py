@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Monstruos que aparecen segun el nivel del mundo (Fases C, E y F de Documentacion/Futuro/02_Fauna.md).
+"""Monstruos que aparecen segun el nivel del mundo (Fases C, E y F de Documentacion/Planes/Futuro/02_Fauna.md).
 
 Slimes (se dividen al morir), ranas venenosas, armadillo magico, goblins con sus cabañas, ogros,
 tigres blancos, minotauros, espiritus elementales, demonios, dragones y golems. El nivel

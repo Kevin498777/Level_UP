@@ -1,4 +1,4 @@
-"""Expansiones de dominio (Fase H): diseño en Documentacion/Futuro/03_Dominios.md.
+"""Expansiones de dominio (Fase H): diseño en Documentacion/Planes/Futuro/03_Dominios.md.
 
 - Se consiguen en el Gacha desde el nivel 50 (gacha.py); solo se tiene uno y va en la tecla [5]
   (Personaje.dominio). Nivel máximo 3, con puntos.

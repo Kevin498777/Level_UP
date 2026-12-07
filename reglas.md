@@ -42,7 +42,7 @@ comportamiento), `DOCS` (documentación).
 ## 3. Actualizar el documento de contexto cada 3 cambios grandes
 
 Llevar la cuenta de los cambios grandes. **Cada 3 cambios grandes**, actualizar
-`Documentacion/Level_UP_Especificaciones.md` con la información nueva, para que el documento
+`Documentacion/Diseno/Level_UP_Especificaciones.md` con la información nueva, para que el documento
 refleje siempre el estado real del proyecto y se pueda ver cómo avanza.
 
 - Un "cambio grande" es una nueva mecánica, herramienta, habilidad, sistema o un

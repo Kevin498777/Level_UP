@@ -23,7 +23,7 @@ MARGEN_CULL = 90
 PIXELES_POR_PUNTO_EMPUJE = 6   # igual que en el juego: puntos de arma -> px de empuje
 
 # Experiencia que da cada animal al morir a manos del jugador o de sus invocaciones
-# (Documentacion/sistema_xp.md). Lo que matan los depredadores salvajes no da XP.
+# (Documentacion/Diseno/sistema_xp.md). Lo que matan los depredadores salvajes no da XP.
 XP_CONEJO = 0.5
 XP_VENADO = 2.0
 XP_ZORRO = 3.0
