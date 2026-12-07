@@ -16,17 +16,17 @@
 
 | Fase | Contenido | PNG |
 |---|---|---|
-| — | Terminado | 8 |
+| — | Terminado | 9 |
 | 1 | Flora | 18 |
 | 2 | Suelos, lagos, rocas y construcciones | 29 |
-| 3 | Personaje y razas | 11 |
+| 3 | Personaje y razas | 10 |
 | 4 | Animales | 16 |
 | 5 | Enemigos | 23 |
 | 6 | Herramientas (armas) | 20 |
 | 7 | Habilidades | 54 |
 | 8 | Gacha y objetos | 11 |
 | 9 | Paneles e interfaz | 15 |
-| | **Total pendiente** | **197** |
+| | **Total pendiente** | **196** |
 
 ## Terminado (ya está en el juego)
 
@@ -40,6 +40,7 @@
 | Personaje: caminar al sur | 40 × 40 | 1 PNG de 160 × 120 (12 casillas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 0.06 s por fotograma. Parpadea cada 6 s |
 | Personaje: caminar al norte | 40 × 40 | 1 PNG de 160 × 160 (16 casillas) | `#272736` `#43434F` `#26262A` | 0.06 s por fotograma |
 | Personaje: caminar al noreste | 40 × 40 | 1 PNG de 160 × 160 (16 casillas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 0.06 s por fotograma. El noroeste sale en espejo |
+| Personaje: caminar al este | 40 × 40 | 1 PNG de 200 × 160 (17 casillas; las vacías se ignoran) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` `#FFFFFF` `#B0305C` | 0.06 s por fotograma. El oeste sale en espejo |
 
 ## Fase 1. Flora
 
@@ -150,7 +151,6 @@ En cada casilla, el juego borra la zona de x 33 a 39 e y 21 a 27 (ahí iba la ma
 | Objeto | Lienzo (px) | PNG | Colores | Notas |
 |---|---|---|---|---|
 | Caminar al sureste | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas; el suroeste sale en espejo |
-| Caminar al este | 40 × 40 | 1 PNG de 120 × 80 (3 columnas × 2 filas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 6 fotogramas; el oeste sale en espejo |
 
 ### 3.2 Razas
 

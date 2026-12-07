@@ -63,17 +63,19 @@ for c in range(1800):                                   # 18 s andando, cada 0.0
 veces = sum(b and not a for a, b in zip(cerrados, cerrados[1:]))
 comprobar(veces == 3 and sum(cerrados) < 150, "parpadea 1 vez cada 6 s (%d en 18 s)" % veces)
 comprobar(all(q.get_at((36, 24)).a == 0 for q in g.poses + g.caminar[0]), "la marca de direccion no se ve")
-for angulo, k, nombre in ((0, 4, "norte"), (45, 3, "noreste"), (315, 5, "noroeste")):
+for angulo, k, nombre, n in ((0, 4, "norte", 16), (45, 3, "noreste", 16), (315, 5, "noroeste", 16), (90, 2, "este", 17), (270, 6, "oeste", 17)):
     p.angulo = angulo; p.destino = p.posicion + pygame.Vector2(1000, 0).rotate(-angulo - 90)
     cuadros = g.caminar.get(k, [])
     vistos = set()
     for c in range(len(cuadros)):
         p.reloj = (c + 0.5) * sprites.SEGUNDOS_POR_CUADRO
         vistos.add(id(g.cuadro(p)))
-    comprobar(len(cuadros) == 16 and len(vistos) == 16, "caminando al %s recorre los 16 cuadros" % nombre)
+    comprobar(len(cuadros) == n and len(vistos) == n, "caminando al %s recorre los %d cuadros" % (nombre, n))
 comprobar(all(pygame.image.tobytes(pygame.transform.flip(a, True, False), "RGBA") == pygame.image.tobytes(b, "RGBA")
-              for a, b in zip(g.caminar[3], g.caminar[5])), "el noroeste es el noreste en espejo")
-p.destino = pygame.Vector2(p.posicion)
+              for a, b in zip(g.caminar[3] + g.caminar[2], g.caminar[5] + g.caminar[6])), "noroeste y oeste son noreste y este en espejo")
+comprobar(all(q.get_bounding_rect().width and q.get_at((36, 24)).a == 0 for k in g.caminar for q in g.caminar[k]),
+          "ningun cuadro de caminar esta vacio ni ensena la marca de direccion")
+p.angulo = 315; p.destino = pygame.Vector2(p.posicion)
 comprobar(g.cuadro(p) is g.poses[5], "quieto al noroeste usa su pose")
 leer = sprites._leer
 sprites._leer = lambda *a: None

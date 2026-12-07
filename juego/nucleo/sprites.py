@@ -1,5 +1,5 @@
 """Pixel art del juego (`assets/sprites/`): el suelo del campo y el personaje del jugador
-(8 poses; caminar al sur, norte, noreste y noroeste, este en espejo del noreste).
+(8 poses; caminar al sur, este, noreste y norte; el oeste y el noroeste salen en espejo).
 
 Si falta una imagen, el juego sigue con el dibujo por codigo de siempre. Para cambiar un dibujo basta
 con reemplazar su PNG (mismo nombre y medidas, ver Documentacion/PixelArt/Medidas_PixelArt.md)."""
@@ -140,8 +140,9 @@ def _cortar(hoja):
 
 
 # Hojas de caminar: indice de direccion -> archivo. Las de ESPEJOS salen volteando otra en horizontal.
-HOJAS_CAMINAR = {0: "guerrero_caminar_sur.png", 3: "guerrero_caminar_noreste.png", 4: "guerrero_caminar_norte.png"}
-ESPEJOS = {5: 3}                             # noroeste = noreste volteado
+HOJAS_CAMINAR = {0: "guerrero_caminar_sur.png", 2: "guerrero_caminar_este.png", 3: "guerrero_caminar_noreste.png",
+                 4: "guerrero_caminar_norte.png"}
+ESPEJOS = {5: 3, 6: 2}                       # noroeste = noreste y oeste = este, volteados
 
 
 def cargar_guerrero():
@@ -153,7 +154,7 @@ def cargar_guerrero():
     for k, archivo in HOJAS_CAMINAR.items():
         hoja = _leer("personaje", archivo)
         if hoja is not None:
-            caminar[k] = _cortar(hoja)
+            caminar[k] = [c for c in _cortar(hoja) if c.get_bounding_rect().width]   # sin casillas vacias
     for k, origen in ESPEJOS.items():
         if origen in caminar and k not in caminar:
             caminar[k] = [pygame.transform.flip(c, True, False) for c in caminar[origen]]
