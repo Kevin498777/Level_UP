@@ -1,4 +1,4 @@
-"""Pixel art del juego (`assets/sprites/`): el suelo del campo, el arbol frondoso y el personaje del jugador
+"""Pixel art del juego (`assets/sprites/`): el suelo del campo, el arbol frondoso, el pino y el personaje del jugador
 (8 poses; caminar al sur, este, noreste y norte; el oeste y el noroeste salen en espejo).
 
 Si falta una imagen, el juego sigue con el dibujo por codigo de siempre. Para cambiar un dibujo basta
@@ -211,19 +211,24 @@ def cargar_guerrero():
     return SpritePersonaje(direcciones, caminar)
 
 
-# --- Arbol frondoso (vista de frente). Cada hoja trae 2 casillas pegadas: [arbol completo | tronco solo].
-# La copa sale restando el tronco al arbol completo. Si falta la hoja grande, se hace ampliando la pequena.
-ARBOL_HOJAS = {"pequeno": "arbol_frondoso_pequeno.png", "grande": "arbol_frondoso_grande.png"}
+# --- Arboles con pixel art (frondoso y pino, vista de frente). Cada hoja trae 2 casillas pegadas:
+# [arbol completo | tronco solo]. La copa sale restando el tronco al arbol completo. Si falta la hoja
+# grande, se hace ampliando la pequena. Los dos tipos usan los mismos lienzos y anclas.
+HOJAS_ARBOL = {
+    "frondoso": {"pequeno": "arbol_frondoso_pequeno.png", "grande": "arbol_frondoso_grande.png"},
+    "pino": {"pequeno": "pino_pequeno.png", "grande": "pino_grande.png"},
+}
+ARBOL_HOJAS = HOJAS_ARBOL["frondoso"]
 ARBOL_LIENZO = {"pequeno": (80, 112), "grande": (112, 144)}
 ARBOL_ANCLA = {"pequeno": (40, 100), "grande": (56, 129)}   # pixel del lienzo que va en el centro del tronco
 ARBOL_ESCALA_GRANDE = 1.45                   # desde esta escala del arbol se usa el dibujo grande
 ARBOL_ALFA_DESVANECIDA = 95                  # copa con una entidad debajo
 ARBOL_SOMBRA = {"pequeno": (56, 14), "grande": (76, 18)}   # elipse a los pies (ancho, alto)
-_arboles = None                              # {tamano: ArbolSprite}; vacio si falta la hoja pequena
+_arboles = {}                                # {tipo: {tamano: ArbolSprite}}; vacio si falta la hoja pequena
 
 
 class ArbolSprite:
-    """Capas de un arbol frondoso de un tamano: tronco (va en el fondo), copa y copa desvanecida."""
+    """Capas de un arbol (frondoso o pino) de un tamano: tronco (va en el fondo), copa y copa desvanecida."""
 
     def __init__(self, completo, tronco, ancla, sombra):
         self.tronco = tronco
@@ -257,21 +262,26 @@ def _casillas_arbol(hoja, lienzo):
     return completo, tronco
 
 
-def arboles_frondosos():
-    """{'pequeno': ArbolSprite, 'grande': ArbolSprite}, o {} si falta el dibujo pequeno."""
-    global _arboles
-    if _arboles is None:
-        _arboles = {}
-        hoja = _leer("flora", ARBOL_HOJAS["pequeno"])
+def arboles(tipo):
+    """{'pequeno': ArbolSprite, 'grande': ArbolSprite} de un tipo de HOJAS_ARBOL, o {} si falta su
+    dibujo pequeno (o el tipo no tiene pixel art)."""
+    if tipo not in _arboles:
+        _arboles[tipo] = sprites_tipo = {}
+        hojas = HOJAS_ARBOL.get(tipo)
+        hoja = _leer("flora", hojas["pequeno"]) if hojas else None
         pequeno = _casillas_arbol(hoja, ARBOL_LIENZO["pequeno"]) if hoja is not None else None
         if pequeno is not None:
-            hoja = _leer("flora", ARBOL_HOJAS["grande"])
+            hoja = _leer("flora", hojas["grande"])
             grande = _casillas_arbol(hoja, ARBOL_LIENZO["grande"]) if hoja is not None else None
             if grande is None:                   # provisional: la pequena ampliada sin suavizar
                 grande = tuple(pygame.transform.scale(c, ARBOL_LIENZO["grande"]) for c in pequeno)
             for tam, capas in (("pequeno", pequeno), ("grande", grande)):
-                _arboles[tam] = ArbolSprite(*capas, ARBOL_ANCLA[tam], ARBOL_SOMBRA[tam])
-    return _arboles
+                sprites_tipo[tam] = ArbolSprite(*capas, ARBOL_ANCLA[tam], ARBOL_SOMBRA[tam])
+    return _arboles[tipo]
+
+
+def arboles_frondosos():
+    return arboles("frondoso")
 
 
 def tamano_arbol(escala):
@@ -279,7 +289,7 @@ def tamano_arbol(escala):
 
 
 def caja_arbol(centro, escala):
-    """Rect del mundo que ocupa el dibujo de un arbol frondoso (exista o no la imagen)."""
+    """Rect del mundo que ocupa el dibujo de un arbol con pixel art (exista o no la imagen)."""
     tam = tamano_arbol(escala)
     ax, ay = ARBOL_ANCLA[tam]
     return pygame.Rect(round(centro.x) - ax, round(centro.y) - ay, *ARBOL_LIENZO[tam])

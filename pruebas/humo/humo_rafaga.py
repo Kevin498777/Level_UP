@@ -71,7 +71,7 @@ def falso(*a, **k):
     if f == 155:
         st["cap"] = "rafaga_inventario.png"
     if f == 157:
-        ev.append(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=st["b"]["__inv__tab__equipo"].center))
+        ev.append(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=st["b"]["__inv__tab__habilidades"].center))
     if f == 160:
         st["cap"] = "rafaga_equipo.png"
     if f >= 162:

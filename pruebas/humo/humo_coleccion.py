@@ -78,7 +78,7 @@ check(not j.invisible and paso.estado == "COOLDOWN", "quitar Paso 0 activo termi
 j2 = nuevo(habs=("Destello",))
 check(j2.huecos_habilidades[1] is None and j2.agregar_habilidad("Cortar") in j2.huecos_habilidades, "si hay hueco libre la nueva se equipa sola")
 
-# ---------------- bucle real: [Y], pestana Equipo, clics, teclas, muerte y totem
+# ---------------- bucle real: [Y], pestanas Herramientas y Habilidades, clics, teclas, muerte y totem
 pygame.display.Info = lambda: type("I", (), {"current_w": 1600, "current_h": 900})()
 _sm = pygame.display.set_mode
 pygame.display.set_mode = lambda size, flags=0: _sm(size)
@@ -106,7 +106,7 @@ def falso(*a, **k):
         check(len(j.coleccion_herramientas) + len(j.coleccion_habilidades) > 12, "[Y] da herramientas y habilidades (%d + %d)" % (len(j.coleccion_herramientas), len(j.coleccion_habilidades)))
         ev.append(tecla(pygame.K_i))
     if f == 7:
-        ev.append(clic(st["b"]["__inv__tab__equipo"].center))
+        ev.append(clic(st["b"]["__inv__tab__herramientas"].center))
     if f == 9:
         b = st["b"]
         k_herr = next(k for k in b if k.startswith("__inv__herr__"))
@@ -114,6 +114,8 @@ def falso(*a, **k):
         ev.append(clic(b[k_herr].center))
     if f == 11:
         check(j.herramienta is st["herr_obj"], "clic en Equipar cambia la herramienta (%s)" % j.herramienta.nombre)
+        ev.append(clic(st["b"]["__inv__tab__habilidades"].center))
+    if f == 12:
         b = st["b"]
         k_hab = next(k for k in b if k.startswith("__inv__hab__") and j.coleccion_habilidades[int(k.split("__")[3])] not in j.huecos_habilidades and k.endswith("__0"))
         st["hab_obj"] = j.coleccion_habilidades[int(k_hab.split("__")[3])]

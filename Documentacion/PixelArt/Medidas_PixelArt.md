@@ -16,8 +16,8 @@
 
 | Fase | Contenido | PNG |
 |---|---|---|
-| — | Terminado | 10 |
-| 1 | Flora | 16 |
+| — | Terminado | 12 |
+| 1 | Flora | 14 |
 | 2 | Suelos, lagos, rocas y construcciones | 29 |
 | 3 | Personaje y razas | 10 |
 | 4 | Animales | 16 |
@@ -26,7 +26,7 @@
 | 7 | Habilidades | 54 |
 | 8 | Gacha y objetos | 11 |
 | 9 | Paneles e interfaz | 15 |
-| | **Total pendiente** | **194** |
+| | **Total pendiente** | **192** |
 
 ## Terminado (ya está en el juego)
 
@@ -42,6 +42,8 @@
 | Personaje: caminar al noreste | 40 × 40 | 1 PNG de 160 × 160 (16 casillas) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` | 0.06 s por fotograma. El noroeste sale en espejo |
 | Personaje: caminar al este | 40 × 40 | 1 PNG de 200 × 160 (17 casillas; las vacías se ignoran) | `#272736` `#43434F` `#26262A` `#FFFFEB` `#4DA6FF` `#FFFFFF` `#B0305C` | 0.06 s por fotograma. El oeste sale en espejo |
 | Árbol frondoso pequeño | 80 × 112 | 1 PNG de 160 × 112: [árbol completo \| tronco solo] | `#5DBB63` `#146E41` `#13422B` `#000000` `#8A6240` `#5C4030` `#41332B` | La copa sale restando el tronco. Se usa hasta escala 1.45; el centro del tronco (lo que choca) va en el píxel (40, 100) |
+| Árbol frondoso grande | 112 × 144 | 1 PNG de 224 × 144: [árbol completo \| tronco solo] | `#5DBB63` `#6FD675` `#146E41` `#13422B` `#000000` `#8A6240` `#5C4030` `#41332B` | Escala 1.45 a 1.9; el centro del tronco va en el píxel (56, 129). El original (`Arbol_Grande.png`, 224 × 288 con tronco, copa y completo) se reacomodó al formato del juego |
+| Pino pequeño | 80 × 112 | 1 PNG de 160 × 112: [pino completo \| tronco solo], como el frondoso | `#13422B` `#0F1814` `#11241B` `#146E41` `#000000` `#41332B` `#231D1A` `#2E2520` `#4B392E` | 735 pinos. Hasta escala 1.45; centro del tronco en el píxel (40, 100), como el frondoso. El original (`Pino_Pequeño.png`, 160 × 224) se reacomodó al formato del juego. El pino grande es por ahora el pequeño ampliado |
 
 ## Fase 1. Flora
 
@@ -53,9 +55,7 @@ Vista frontal, con la base del tronco abajo y en el centro. El tronco y la copa 
 
 | Objeto | Lienzo (px) | PNG | Colores | Notas |
 |---|---|---|---|---|
-| Árbol frondoso grande | 112 × 144 | 1 PNG de 224 × 144: [árbol completo \| tronco solo], como el pequeño | `#5DBB63` `#146E41` `#13422B` `#000000` `#8A6240` `#5C4030` `#41332B` | Escala 1.45 a 1.9. Centro del tronco en el píxel (56, 129). Hoy es el pequeño ampliado por código (provisional): guárdalo como `assets/sprites/flora/arbol_frondoso_grande.png` y se usa solo |
-| Pino pequeño | 80 × 112 | 2 PNG | `#3CA370` `#265C38` `#163A26` `#B58A55` `#8A6240` `#5C4030` | Tronco + copa. 735 pinos. Más oscuro que el frondoso |
-| Pino grande | 112 × 144 | 2 PNG | `#3CA370` `#265C38` `#163A26` `#B58A55` `#8A6240` `#5C4030` | Tronco + copa |
+| Pino grande | 112 × 144 | 1 PNG de 224 × 144: [pino completo \| tronco solo], como el frondoso grande | Los del pino pequeño | Escala 1.45 a 1.9; centro del tronco en el píxel (56, 129). Hoy es el pequeño ampliado por código (provisional): guárdalo como `assets/sprites/flora/pino_grande.png` y se usa solo |
 | Árbol seco pequeño | 80 × 112 | 1 PNG | `#B58A55` `#8A6240` `#5C4030` | Sin copa, una sola capa. 216 secos |
 | Árbol seco grande | 112 × 144 | 1 PNG | `#B58A55` `#8A6240` `#5C4030` | Sin copa, una sola capa |
 

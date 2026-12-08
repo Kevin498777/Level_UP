@@ -310,7 +310,7 @@ class Arbol:
         self.radio_copa = radio_copa
         ext = radio_copa + 6
         self.rect = pygame.Rect(round(x - ext), round(y - ext), ext * 2, ext * 2)
-        if tipo == "frondoso":           # el pixel art se dibuja de frente, con la copa hacia arriba
+        if tipo in sprites.HOJAS_ARBOL:  # el pixel art se dibuja de frente, con la copa hacia arriba
             self.rect = self.rect.union(sprites.caja_arbol(self.centro, escala))
         # Lobulos de copa (estables, precomputados) para frondoso/pino
         self.lobulos = []
@@ -331,10 +331,10 @@ class Arbol:
 
     @property
     def sprite(self):
-        """Pixel art de este arbol (solo frondosos), o None si se dibuja por codigo."""
-        if self.tipo != "frondoso":
+        """Pixel art de este arbol (frondosos y pinos), o None si se dibuja por codigo."""
+        if self.tipo not in sprites.HOJAS_ARBOL:
             return None
-        return sprites.arboles_frondosos().get(sprites.tamano_arbol(self.escala))
+        return sprites.arboles(self.tipo).get(sprites.tamano_arbol(self.escala))
 
     def _origen(self, sprite, desplazamiento):
         """Esquina del lienzo del dibujo en pantalla."""

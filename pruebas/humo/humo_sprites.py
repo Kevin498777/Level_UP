@@ -42,22 +42,28 @@ comprobar(sprites.dibujar_campo(lienzo, pygame.Rect(10, 10, 100, 100), (0, 0)), 
 comprobar(lienzo.get_at((9, 50))[:3] == (255, 0, 255) == lienzo.get_at((110, 50))[:3] and lienzo.get_at((10, 10))[:3] != (255, 0, 255)
           and lienzo.get_clip() == lienzo.get_rect(), "el suelo no se sale de su zona")
 
-# ------------------------------------------------------------ Arbol frondoso
+# ------------------------------------------------------------ Arbol frondoso y pino
 from juego.terreno import vegetacion as V
-arb = sprites.arboles_frondosos()
-comprobar(set(arb) == {"pequeno", "grande"}, "arbol frondoso pequeno y grande cargados")
-for tam, sp in arb.items():
-    junto = sp.tronco.copy(); junto.blit(sp.copa, (0, 0))
-    hoja = sprites._leer("flora", sprites.ARBOL_HOJAS["pequeno"]) if tam == "pequeno" else None
-    if hoja is not None:
-        completo = pygame.Surface(sprites.ARBOL_LIENZO[tam], pygame.SRCALPHA); completo.blit(hoja, (0, 0))
-        comprobar(pygame.image.tobytes(junto, "RGBA") == pygame.image.tobytes(completo, "RGBA"), "tronco + copa = arbol completo")
-    comprobar(sp.tronco.get_size() == sprites.ARBOL_LIENZO[tam] and sp.caja_copa.bottom < sp.ancla.y, "%s: lienzo y copa encima del tronco" % tam)
-for escala, tam in ((1.0, "pequeno"), (1.44, "pequeno"), (1.45, "grande"), (1.9, "grande")):
-    a = V.Arbol(500, 500, "frondoso", escala, 7, 34)
-    comprobar(a.sprite is arb[tam] and a.rect.contains(sprites.caja_arbol(a.centro, escala)), "escala %.2f usa el arbol %s y su rect lo cubre" % (escala, tam))
-comprobar(V.Arbol(500, 500, "pino", 1.0, 7, 34).sprite is None and V.Arbol(500, 500, "seco", 1.0, 7, 34).sprite is None,
-          "pinos y secos siguen dibujados por codigo")
+# hojas que ya dibujo el usuario (las que falten salen del pequeno ampliado)
+HOJAS_DIBUJADAS = {("frondoso", "pequeno"), ("frondoso", "grande"), ("pino", "pequeno")}
+for tipo in ("frondoso", "pino"):
+    arb = sprites.arboles(tipo)
+    comprobar(set(arb) == {"pequeno", "grande"}, "%s pequeno y grande cargados" % tipo)
+    for tam, sp in arb.items():
+        junto = sp.tronco.copy(); junto.blit(sp.copa, (0, 0))
+        hoja = sprites._leer("flora", sprites.HOJAS_ARBOL[tipo][tam])
+        if (tipo, tam) in HOJAS_DIBUJADAS:
+            comprobar(hoja is not None and hoja.get_size() == (sprites.ARBOL_LIENZO[tam][0] * 2, sprites.ARBOL_LIENZO[tam][1]),
+                      "%s %s: hoja [completo | tronco] con su tamano" % (tipo, tam))
+        if hoja is not None:
+            completo = pygame.Surface(sprites.ARBOL_LIENZO[tam], pygame.SRCALPHA); completo.blit(hoja, (0, 0))
+            comprobar(pygame.image.tobytes(junto, "RGBA") == pygame.image.tobytes(completo, "RGBA"), "%s %s: tronco + copa = arbol completo" % (tipo, tam))
+        comprobar(sp.tronco.get_size() == sprites.ARBOL_LIENZO[tam] and sp.caja_copa.bottom < sp.ancla.y, "%s %s: lienzo y copa encima del tronco" % (tipo, tam))
+    for escala, tam in ((1.0, "pequeno"), (1.44, "pequeno"), (1.45, "grande"), (1.9, "grande")):
+        a = V.Arbol(500, 500, tipo, escala, 7, 34)
+        comprobar(a.sprite is arb[tam] and a.rect.contains(sprites.caja_arbol(a.centro, escala)), "%s escala %.2f usa el dibujo %s y su rect lo cubre" % (tipo, escala, tam))
+comprobar(sprites.arboles("frondoso")["pequeno"] is not sprites.arboles("pino")["pequeno"], "frondoso y pino son dibujos distintos")
+comprobar(V.Arbol(500, 500, "seco", 1.0, 7, 34).sprite is None, "los arboles secos siguen dibujados por codigo")
 a = V.Arbol(100, 150, "frondoso", 1.0, 7, 34)
 class _E:
     def __init__(self, x, y): self.posicion = pygame.Vector2(x, y); self.radio = 20

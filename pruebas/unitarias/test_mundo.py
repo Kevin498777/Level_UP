@@ -122,9 +122,11 @@ else:
     print("AVISO no se pudo consumir el frutal en la prueba (se omite)")
 
 # 7. Copas: transparentes con cualquier entidad debajo (jugador, maniqui, invocaciones).
-# Copa redonda dibujada por codigo (pino); la del frondoso en pixel art se prueba en humo_sprites.py
+# Copa redonda dibujada por codigo (como si faltara el PNG del pino); el pixel art se prueba en humo_sprites.py
 llamadas = []
 orig = V.Arbol.dibujar_copa
+orig_sprite = V.Arbol.sprite
+V.Arbol.sprite = property(lambda self: None)
 V.Arbol.dibujar_copa = lambda self, pant, desp, desvanecer=False: llamadas.append(desvanecer)
 arbol = V.Arbol(500, 500, "pino", 1.0, 7, 34)
 veg.arboles = [arbol]
@@ -142,6 +144,9 @@ for ents, esperado, msg in casos:
     veg.dibujar_arboles_copas(pant, vista, (0, 0), ents)
     check(llamadas == [esperado], msg)
 V.Arbol.dibujar_copa = orig
+s = pygame.Surface((200, 200)); arbol.dibujar_copa(s, (400, 400), True); arbol.dibujar_copa(s, (400, 400), False)
+check(True, "copa por codigo (opaca y transparente) sin errores")
+V.Arbol.sprite = orig_sprite
 s = pygame.Surface((200, 200)); arbol.dibujar_copa(s, (400, 400), True); arbol.dibujar_copa(s, (400, 400), False)
 check(True, "dibujar_copa real (opaca y transparente) sin errores")
 
