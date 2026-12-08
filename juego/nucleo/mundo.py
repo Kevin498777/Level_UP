@@ -1735,12 +1735,14 @@ def dibujar_capas(pantalla, area, datos_mapa, rocas, vista, z, fuente):
             pygame.draw.circle(pantalla, (255, 255, 255), a_pantalla(r.rect.center), max(6, round(r.rect.width * z)), 2)
 
 
-def dibujar_botones_inspector(pantalla, area, zoom, capas, fuente):
-    """Botones de ShadowGOD arriba a la derecha del mundo: acercar, alejar y capas."""
+def dibujar_botones_inspector(pantalla, area, zoom, capas, fuente, es_pruebas=False):
+    """Botones de vista arriba a la derecha del mundo: dia/noche (solo shadow498), capas y zoom."""
     botones = {}
     x = area.right - 12
-    for clave, texto in (("__capas__", "Capas [V]" + (" *" if capas else "")),
-                         ("__zoom_menos__", "-"), ("__zoom_mas__", "+")):
+    opciones = ([("__dia_noche__", "Dia/Noche [N]")] if es_pruebas else []) + [
+        ("__capas__", "Capas [V]" + (" *" if capas else "")),
+        ("__zoom_menos__", "-"), ("__zoom_mas__", "+")]
+    for clave, texto in opciones:
         sup = fuente.render(texto, True, (235, 235, 245))
         rect = pygame.Rect(0, 0, max(34, sup.get_width() + 16), 30)
         rect.topright = (x, area.y + 12)
@@ -1749,7 +1751,7 @@ def dibujar_botones_inspector(pantalla, area, zoom, capas, fuente):
         pantalla.blit(sup, sup.get_rect(center=rect.center))
         botones[clave] = rect
         x = rect.left - 8
-    txt = fuente.render("ShadowGOD  zoom x%.2f  (rueda, + / -)" % zoom, True, COLOR_BORDE_INSPECTOR)
+    txt = fuente.render("zoom x%.2f  (rueda, + / -)" % zoom, True, COLOR_BORDE_INSPECTOR)
     pantalla.blit(txt, (x - txt.get_width() - 8, area.y + 18))
     return botones
 
@@ -2221,7 +2223,7 @@ def iniciar_mundo(config):
     imagen_minimapa = [None]   # terreno del anillo de mapa (se crea la primera vez que se necesita)
 
     def zoom_actual():
-        return NIVELES_ZOOM[zoom_inspector[0]] if jugador.inspector else 1.0
+        return NIVELES_ZOOM[zoom_inspector[0]] if (jugador.inspector or jugador.es_pruebas) else 1.0
 
     def vista_dibujo():
         """Rectángulo del mundo que se dibuja (más grande con la vista alejada de ShadowGOD)."""
@@ -2630,11 +2632,11 @@ def iniciar_mundo(config):
                     cambiar_modo_arma()
 
                 # ShadowGOD: [+] / [-] acercan y alejan la vista, [V] muestra las capas del mapa
-                elif jugador.inspector and evento.key in TECLAS_ACERCAR:
+                elif (jugador.inspector or jugador.es_pruebas) and evento.key in TECLAS_ACERCAR:
                     cambiar_zoom(-1)
-                elif jugador.inspector and evento.key in TECLAS_ALEJAR:
+                elif (jugador.inspector or jugador.es_pruebas) and evento.key in TECLAS_ALEJAR:
                     cambiar_zoom(1)
-                elif jugador.inspector and evento.key == pygame.K_v:
+                elif (jugador.inspector or jugador.es_pruebas) and evento.key == pygame.K_v:
                     mostrar_capas = not mostrar_capas
 
                 # [Espacio] Golpe cuerpo a cuerpo con el arma (manual); con el Arco empieza a cargar
@@ -2669,7 +2671,7 @@ def iniciar_mundo(config):
             elif evento.type == pygame.MOUSEWHEEL:
                 if inventario_abierto and not muerto:   # rueda = desplazar la coleccion del inventario
                     estado_inv["scroll"] = max(0, estado_inv.get("scroll", 0) - evento.y * 40)
-                elif jugador.inspector:                 # rueda arriba = acercar, abajo = alejar
+                elif (jugador.inspector or jugador.es_pruebas):                 # rueda arriba = acercar, abajo = alejar
                     cambiar_zoom(-1 if evento.y > 0 else 1)
 
             elif evento.type == pygame.MOUSEBUTTONDOWN:
@@ -2715,6 +2717,11 @@ def iniciar_mundo(config):
                         cambiar_zoom(1)
                     elif click_btn == "__capas__":
                         mostrar_capas = not mostrar_capas
+                    elif click_btn == "__dia_noche__":
+                        if isinstance(jugador.dominio, DO.ElUnico) and ciclo.tiempo < DO.ElUnico.INICIO_MEDIODIA:
+                            ciclo.tiempo = DO.ElUnico.INICIO_MEDIODIA
+                        else:
+                            ciclo.saltar_fase()
                     elif click_btn == "__toggle_anim__":
                         info_abierta = None
                         set_animaciones_activas(not animaciones_activas())
@@ -3132,10 +3139,10 @@ def iniciar_mundo(config):
                 if imagen_lejana[0] is None:
                     imagen_lejana[0] = MAPA.imagen_terreno(charcos, vegetacion, rocas, ESCALA_MAPA_LEJANO)
                 dibujar_mapa_lejano(pantalla, area_mundo_pantalla, imagen_lejana[0], vista, z)
-        if mostrar_capas and jugador.inspector:
+        if mostrar_capas and (jugador.inspector or jugador.es_pruebas):
             dibujar_capas(pantalla, area_mundo_pantalla, datos_mapa, rocas, vista, z, fuentes["mini"])
-        if jugador.inspector and z < 1.0:
-            # el propio ShadowGOD, siempre visible aunque la vista este muy lejos
+        if (jugador.inspector or jugador.es_pruebas) and z < 1.0:
+            # el propio jugador, siempre visible aunque la vista este muy lejos
             px = area_mundo_pantalla.x + (jugador.posicion.x - vista.x) * z
             py = area_mundo_pantalla.y + (jugador.posicion.y - vista.y) * z
             pygame.draw.circle(pantalla, (0, 0, 0), (round(px), round(py)), 8)
@@ -3349,9 +3356,9 @@ def iniciar_mundo(config):
                 GACHA.dibujar_ruleta_mundo(pantalla, area_mundo_pantalla, ruleta_mundo, t_ruleta, fuentes)
 
         botones_muerte = dibujar_pantalla_muerte(pantalla, area_mundo_pantalla, fuentes) if muerto else {}
-        if jugador.inspector:
+        if (jugador.inspector or jugador.es_pruebas):
             botones_stats.update(dibujar_botones_inspector(pantalla, area_mundo_pantalla, zoom_actual(),
-                                                           mostrar_capas, fuentes["sub"]))
+                                                           mostrar_capas, fuentes["sub"], jugador.es_pruebas))
 
         tiempos_fotograma.append((time.perf_counter() - t_inicio_fotograma) * 1000.0)
         pygame.display.flip()
