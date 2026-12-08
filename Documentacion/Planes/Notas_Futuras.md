@@ -1,7 +1,5 @@
 > Estado (07/12/2026): implementadas la Pluma de cuervo, el Slime umbrío, el Espíritu maligno y la población de día y de noche. Detalle en Diseno/Fauna.md y Diseno/Gacha_Talismanes.md.
 
-
-Planta carnivora
 Araña gigante
 Esqueleto
 

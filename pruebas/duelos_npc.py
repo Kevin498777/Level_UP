@@ -12,6 +12,8 @@ Uso (desde la carpeta del proyecto):
     python -B pruebas/duelos_npc.py --n 40           mas duelos
     python -B pruebas/duelos_npc.py --npc oso        un semihumano (lobo, conejo, oso, cocodrilo) "elfo" o "enano" en vez de un humano
     python -B pruebas/duelos_npc.py --especies Jabali,LoboSolitario --niveles 1,5,10
+Los nocturnos (slime umbrio, espiritu maligno) pelean de noche. "escapa": el espiritu maligno se
+fue lejos con toda la vida (bajo el 10 %) y se acabo el tiempo sin matarlo.
 """
 import collections
 import os
@@ -52,7 +54,7 @@ def con_cabana(clase):
 
 # Monstruos (Fase C): estan en fauna.monstruos.vivos
 MONSTRUOS = {c.__name__: con_cabana(c) if issubclass(c, M.MonstruoArmado) else c
-             for c in M.ESPECIES + (M.Goblin, M.GoblinArquero, M.GoblinMago, M.GoblinGeneral, M.Ogro)}
+             for c in M.ESPECIES + M.NOCTURNOS + (M.Goblin, M.GoblinArquero, M.GoblinMago, M.GoblinGeneral, M.Ogro)}
 NIVELES = (1, 3, 5, 8, 12, 16)
 DT = 1 / 60
 TIEMPO_MAX = 90.0
@@ -106,7 +108,9 @@ def duelo(ctx, charcos, jugador, especie, nivel, rng, tipo=None):
     else:
         dueno, (lista, clase) = ctx.fauna, ESPECIES[especie]
     animal = clase(base.x + DISTANCIA_INICIAL, base.y)
+    ctx.fauna.noche = getattr(animal, "NOCTURNO", False)     # de dia los nocturnos desaparecen
     getattr(dueno, lista).append(animal)
+    previa, escapes = pygame.Vector2(animal.posicion), 0
     cb.nivel_presa = lambda a, c=None: 0       # siempre se atreve
     vista = pygame.Rect(0, 0, 3000, 3000)
     resultado = "tiempo"
@@ -120,6 +124,11 @@ def duelo(ctx, charcos, jugador, especie, nivel, rng, tipo=None):
         if not animal.vivo:
             resultado = "gana"
             break
+        if (animal.posicion - previa).length() > 500:          # escapo (espiritu maligno)
+            escapes += 1
+        previa = pygame.Vector2(animal.posicion)
+    if resultado == "tiempo" and escapes:
+        resultado = "escapa"
     setattr(dueno, lista, [])
     return resultado, CB.puede_atacar_a_distancia(h)
 
