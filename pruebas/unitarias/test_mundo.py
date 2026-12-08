@@ -121,11 +121,12 @@ if fr not in veg.arbustos:
 else:
     print("AVISO no se pudo consumir el frutal en la prueba (se omite)")
 
-# 7. Copas: transparentes con cualquier entidad debajo (jugador, maniqui, invocaciones)
+# 7. Copas: transparentes con cualquier entidad debajo (jugador, maniqui, invocaciones).
+# Copa redonda dibujada por codigo (pino); la del frondoso en pixel art se prueba en humo_sprites.py
 llamadas = []
 orig = V.Arbol.dibujar_copa
 V.Arbol.dibujar_copa = lambda self, pant, desp, desvanecer=False: llamadas.append(desvanecer)
-arbol = V.Arbol(500, 500, "frondoso", 1.0, 7, 34)
+arbol = V.Arbol(500, 500, "pino", 1.0, 7, 34)
 veg.arboles = [arbol]
 vista = pygame.Rect(0, 0, 1000, 1000); pant = pygame.Surface((10, 10))
 class E:

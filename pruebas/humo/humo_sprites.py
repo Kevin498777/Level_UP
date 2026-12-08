@@ -42,7 +42,35 @@ comprobar(sprites.dibujar_campo(lienzo, pygame.Rect(10, 10, 100, 100), (0, 0)), 
 comprobar(lienzo.get_at((9, 50))[:3] == (255, 0, 255) == lienzo.get_at((110, 50))[:3] and lienzo.get_at((10, 10))[:3] != (255, 0, 255)
           and lienzo.get_clip() == lienzo.get_rect(), "el suelo no se sale de su zona")
 
-# ------------------------------------------------------------ Personaje
+# ------------------------------------------------------------ Arbol frondoso
+from juego.terreno import vegetacion as V
+arb = sprites.arboles_frondosos()
+comprobar(set(arb) == {"pequeno", "grande"}, "arbol frondoso pequeno y grande cargados")
+for tam, sp in arb.items():
+    junto = sp.tronco.copy(); junto.blit(sp.copa, (0, 0))
+    hoja = sprites._leer("flora", sprites.ARBOL_HOJAS["pequeno"]) if tam == "pequeno" else None
+    if hoja is not None:
+        completo = pygame.Surface(sprites.ARBOL_LIENZO[tam], pygame.SRCALPHA); completo.blit(hoja, (0, 0))
+        comprobar(pygame.image.tobytes(junto, "RGBA") == pygame.image.tobytes(completo, "RGBA"), "tronco + copa = arbol completo")
+    comprobar(sp.tronco.get_size() == sprites.ARBOL_LIENZO[tam] and sp.caja_copa.bottom < sp.ancla.y, "%s: lienzo y copa encima del tronco" % tam)
+for escala, tam in ((1.0, "pequeno"), (1.44, "pequeno"), (1.45, "grande"), (1.9, "grande")):
+    a = V.Arbol(500, 500, "frondoso", escala, 7, 34)
+    comprobar(a.sprite is arb[tam] and a.rect.contains(sprites.caja_arbol(a.centro, escala)), "escala %.2f usa el arbol %s y su rect lo cubre" % (escala, tam))
+comprobar(V.Arbol(500, 500, "pino", 1.0, 7, 34).sprite is None and V.Arbol(500, 500, "seco", 1.0, 7, 34).sprite is None,
+          "pinos y secos siguen dibujados por codigo")
+a = V.Arbol(100, 150, "frondoso", 1.0, 7, 34)
+class _E:
+    def __init__(self, x, y): self.posicion = pygame.Vector2(x, y); self.radio = 20
+veg = V.SistemaVegetacion.__new__(V.SistemaVegetacion); veg.arboles = [a]
+for ent, tronco_encima, desv in ((_E(100, 300), False, False), (_E(100, 120), True, True), (_E(100, 175), False, False)):
+    llamadas = []
+    a.dibujar_tronco_encima = lambda *x: llamadas.append("tronco")
+    a.dibujar_copa = lambda pant, desp, d=False: llamadas.append(d)
+    veg.dibujar_arboles_copas(pygame.Surface((10, 10)), pygame.Rect(0, 0, 400, 400), (0, 0), [ent])
+    comprobar(("tronco" in llamadas) == tronco_encima and llamadas[-1] == desv,
+              "entidad en y=%d: tronco encima %s, copa desvanecida %s" % (ent.posicion.y, tronco_encima, desv))
+del a.dibujar_tronco_encima, a.dibujar_copa
+
 g = sprites.cargar_guerrero()
 p = Personaje("P", 100, 100, 1, 3, 30, 2, 100, 0, (0, 0, 255), [], T.crear_herramienta("Espada Larga"))
 comprobar(Personaje.sprite is None and p.sprite is None, "los demas personajes siguen con su circulo")

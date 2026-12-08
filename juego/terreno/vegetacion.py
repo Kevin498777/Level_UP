@@ -19,6 +19,7 @@ import random
 import pygame
 from juego.terreno.diseno_mapa import Diseno
 from juego.nucleo.limite_mundo import BORDE_LIBRE
+from juego.nucleo import sprites
 
 # -----------------------------
 # CONFIGURACIÓN
@@ -309,6 +310,8 @@ class Arbol:
         self.radio_copa = radio_copa
         ext = radio_copa + 6
         self.rect = pygame.Rect(round(x - ext), round(y - ext), ext * 2, ext * 2)
+        if tipo == "frondoso":           # el pixel art se dibuja de frente, con la copa hacia arriba
+            self.rect = self.rect.union(sprites.caja_arbol(self.centro, escala))
         # Lobulos de copa (estables, precomputados) para frondoso/pino
         self.lobulos = []
         if tipo != "seco":
@@ -326,8 +329,33 @@ class Arbol:
                 ln = radio_copa * random.uniform(0.6, 1.0)
                 self.ramas.append((a, ln))
 
+    @property
+    def sprite(self):
+        """Pixel art de este arbol (solo frondosos), o None si se dibuja por codigo."""
+        if self.tipo != "frondoso":
+            return None
+        return sprites.arboles_frondosos().get(sprites.tamano_arbol(self.escala))
+
+    def _origen(self, sprite, desplazamiento):
+        """Esquina del lienzo del dibujo en pantalla."""
+        return (a_pixel(self.centro.x - desplazamiento[0]) - int(sprite.ancla.x),
+                a_pixel(self.centro.y - desplazamiento[1]) - int(sprite.ancla.y))
+
+    def caja_mundo(self, caja):
+        """Rect del lienzo del dibujo ('caja_copa' o 'caja_tronco') en coordenadas del mundo."""
+        sprite = self.sprite
+        return caja.move(round(self.centro.x) - int(sprite.ancla.x), round(self.centro.y) - int(sprite.ancla.y))
+
     def dibujar_base(self, pantalla, desplazamiento):
         """Sombra + tronco (y ramas del seco): va DEBAJO de las entidades."""
+        sprite = self.sprite
+        if sprite is not None:
+            x, y = self._origen(sprite, desplazamiento)
+            ax, ay = int(sprite.ancla.x), int(sprite.ancla.y)
+            sw, sh = sprite.sombra.get_size()
+            pantalla.blit(sprite.sombra, (x + ax - sw // 2 + 3, y + ay - sh // 2 + 6))
+            pantalla.blit(sprite.tronco, (x, y))
+            return
         px = a_pixel(self.centro.x - desplazamiento[0])
         py = a_pixel(self.centro.y - desplazamiento[1])
         rc, rt = self.radio_copa, self.radio_tronco
@@ -357,6 +385,10 @@ class Arbol:
         debajo, se dibuja semitransparente para no ocultarlo (bajo un arbol no te escondes)."""
         if self.tipo == "seco":
             return
+        sprite = self.sprite
+        if sprite is not None:
+            pantalla.blit(sprite.copa_desvanecida if desvanecer else sprite.copa, self._origen(sprite, desplazamiento))
+            return
         px = a_pixel(self.centro.x - desplazamiento[0])
         py = a_pixel(self.centro.y - desplazamiento[1])
         if not desvanecer:
@@ -367,6 +399,12 @@ class Arbol:
         self._pintar_copa(capa, ext, ext)
         capa.fill((255, 255, 255, ALFA_COPA_DESVANECIDA), special_flags=pygame.BLEND_RGBA_MULT)
         pantalla.blit(capa, (px - ext, py - ext))
+
+    def dibujar_tronco_encima(self, pantalla, desplazamiento):
+        """Tronco del pixel art otra vez, encima de quien pasa por detras de el."""
+        sprite = self.sprite
+        if sprite is not None:
+            pantalla.blit(sprite.tronco, self._origen(sprite, desplazamiento))
 
     def dibujar(self, pantalla, desplazamiento):
         self.dibujar_base(pantalla, desplazamiento)
@@ -695,10 +733,22 @@ class SistemaVegetacion:
     def dibujar_arboles_copas(self, pantalla, vista, desplazamiento, entidades=(), arboles=None):
         """Copas encima de todo. Si alguna entidad (jugador, maniqui, invocaciones) esta
         debajo, aunque sea en parte, la copa se ve semitransparente para no ocultarla."""
-        for a in (self.arboles if arboles is None else arboles):
-            if a.rect.colliderect(vista):
+        # De atras hacia delante: la copa de un arbol mas al sur tapa a la del que esta detras
+        for a in sorted(self.arboles if arboles is None else arboles, key=lambda t: t.centro.y):
+            if not a.rect.colliderect(vista):
+                continue
+            if a.sprite is None:
                 desv = any((e.posicion - a.centro).length() <= a.radio_copa + e.radio for e in entidades)
-                a.dibujar_copa(pantalla, desplazamiento, desv)
+            else:
+                # Pixel art de frente: quien queda detras del tronco se tapa con el y la copa se
+                # desvanece si alguien esta debajo de ella
+                copa, tronco = a.caja_mundo(a.sprite.caja_copa), a.caja_mundo(a.sprite.caja_tronco)
+                cajas = [(e, pygame.Rect(round(e.posicion.x - e.radio), round(e.posicion.y - e.radio), e.radio * 2, e.radio * 2))
+                         for e in entidades]
+                if any(e.posicion.y < a.centro.y and c.colliderect(tronco) for e, c in cajas):
+                    a.dibujar_tronco_encima(pantalla, desplazamiento)
+                desv = any(c.colliderect(copa) for _, c in cajas)
+            a.dibujar_copa(pantalla, desplazamiento, desv)
 
     # ---- Praderas: pasto y flores (cobertura decorativa) -----------------
     def _generar_praderas(self):
