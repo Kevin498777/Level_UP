@@ -470,6 +470,8 @@ CRIATURAS_INVOCABLES = [
     ("gran_slime", "Gran slime", 5, "Monstruo"),
     ("rana", "Rana venenosa", 5, "Monstruo"),
     ("armadillo", "Armadillo", 5, "Monstruo"),
+    ("slime_umbrio", "Slime umbrio", 1, "Monstruo"),
+    ("espiritu_maligno", "Espiritu maligno", 1, "Monstruo"),
     ("cabana_goblin", "Cabana goblin", 5, "Monstruo"),
     ("grupo_ogros", "Grupo de ogros", 12, "Monstruo"),
     ("tigre", "Tigre blanco", 12, "Monstruo"),
@@ -610,7 +612,8 @@ class SistemaFauna:
                    "armadillo": M.Armadillo, "tigre": M.TigreBlanco, "minotauro": M.Minotauro,
                    "espiritu_fuego": M.EspirituFuego, "espiritu_viento": M.EspirituViento,
                    "espiritu_tierra": M.EspirituTierra, "dragon": M.Dragon, "golem": M.Golem,
-                   "demonio_bajo": M.DemonioBajo, "demonio_superior": M.DemonioSuperior}
+                   "demonio_bajo": M.DemonioBajo, "demonio_superior": M.DemonioSuperior,
+                   "slime_umbrio": M.SlimeUmbrio, "espiritu_maligno": M.EspirituMaligno}
         try:
             if clave == "conejo":
                 mad = Madriguera(pos)
@@ -631,27 +634,31 @@ class SistemaFauna:
             elif clave in ("oso", "oso_blanco"):
                 cuevas = [r for r in self.rocas if getattr(r, "es_cueva", False)] or self.rocas
                 roca = _cercano(cuevas, lambda r: pygame.Vector2(r.rect.center))
-                if roca is None:
-                    return False, "No hay rocas para la cueva del oso"
+                if roca is None:                      # sin cueva: una roca temporal en el punto
+                    from juego.nucleo.mundo import Roca
+                    roca = Roca(x, y, 240)
                 oso = (OsoBlanco if clave == "oso_blanco" else Oso)(roca)
                 oso.posicion = pygame.Vector2(pos)
                 self.osos.append(oso)
             elif clave == "cocodrilo":
                 lago = _cercano(self.charcos, lambda c: c.centro)
                 if lago is None:
-                    return False, "No hay lago para el cocodrilo"
+                    from juego.nucleo.mundo import Charco
+                    lago = Charco(x, y, 300)
                 coco = Cocodrilo(lago)
                 coco.posicion = pygame.Vector2(pos)
                 self.cocodrilos.append(coco)
             elif clave == "rana":
                 lago = _cercano(self.charcos, lambda c: c.centro)
                 if lago is None:
-                    return False, "No hay lago para la rana"
+                    from juego.nucleo.mundo import Charco
+                    lago = Charco(x, y, 300)
                 self.monstruos.vivos.append(M.RanaVenenosa(x, y, lago))
             elif clave == "espiritu_agua":
                 lago = _cercano(self.charcos, lambda c: c.centro)
                 if lago is None:
-                    return False, "No hay lago para el espiritu de agua"
+                    from juego.nucleo.mundo import Charco
+                    lago = Charco(x, y, 300)
                 self.monstruos.vivos.append(M.EspirituAgua(x, y, lago))
             elif clave == "cabana_goblin":
                 cabana = M.CabanaGoblin(pos)
