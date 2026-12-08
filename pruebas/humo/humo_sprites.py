@@ -58,7 +58,9 @@ for tipo in ("frondoso", "pino"):
         if hoja is not None:
             completo = pygame.Surface(sprites.ARBOL_LIENZO[tam], pygame.SRCALPHA); completo.blit(hoja, (0, 0))
             comprobar(pygame.image.tobytes(junto, "RGBA") == pygame.image.tobytes(completo, "RGBA"), "%s %s: tronco + copa = arbol completo" % (tipo, tam))
-        comprobar(sp.tronco.get_size() == sprites.ARBOL_LIENZO[tam] and sp.caja_copa.bottom < sp.ancla.y, "%s %s: lienzo y copa encima del tronco" % (tipo, tam))
+        # la falda del pino grande baja hasta junto al pie del tronco, pero nunca por debajo de el
+        comprobar(sp.tronco.get_size() == sprites.ARBOL_LIENZO[tam] and sp.caja_copa.top < sp.caja_tronco.top
+                  and sp.caja_copa.bottom <= sp.caja_tronco.bottom, "%s %s: lienzo y copa encima del tronco" % (tipo, tam))
     for escala, tam in ((1.0, "pequeno"), (1.44, "pequeno"), (1.45, "grande"), (1.9, "grande")):
         a = V.Arbol(500, 500, tipo, escala, 7, 34)
         comprobar(a.sprite is arb[tam] and a.rect.contains(sprites.caja_arbol(a.centro, escala)), "%s escala %.2f usa el dibujo %s y su rect lo cubre" % (tipo, escala, tam))
