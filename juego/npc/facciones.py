@@ -35,7 +35,9 @@ OSOS = ("Oso", "OsoBlanco")                # los enanos y los osos no se atacan
 ANIMALES_HOSTILES = OSOS + ("Lobo", "LoboSolitario", "Cocodrilo", "SlimePequeno", "Slime", "GranSlime", "RanaVenenosa",
                             "Goblin", "GoblinArquero", "GoblinMago", "GoblinGeneral", "Ogro", "OgroGeneral", "LoboMascota",
                             "TigreBlanco", "ClonTigre", "Minotauro", "DemonioBajo", "DemonioSuperior", "Dragon", "Golem",
-                            "SlimeUmbrio", "EspirituMaligno")
+                            "SlimeUmbrio", "EspirituMaligno", "Esqueleto")
+# Monstruos florales que respetan a una raza (y esa raza a ellos): ni se atacan (08/12/2026)
+RESPETO_FLORAL = {"PlantaCarnivora": (ELFOS,), "EverTree": (ELFOS, SEMIHUMANOS)}
 
 
 def raza_de(p):
@@ -70,6 +72,8 @@ def puede_atacar_animal(p, animal):
     """¿Este personaje ataca (o hiere) a este animal?"""
     raza = raza_de(p)
     especie = type(animal).__name__
+    if raza in RESPETO_FLORAL.get(especie, ()):
+        return False
     if raza == ELFOS:
         return especie in ANIMALES_HOSTILES
     if raza == ENANOS:

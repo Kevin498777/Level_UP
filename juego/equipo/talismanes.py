@@ -70,6 +70,7 @@ AMARILLO_BRILLANTE = (255, 235, 80)
 VERDE = (60, 170, 80)
 PLATEADO = (200, 206, 216)
 BLANCO_BRILLANTE = (255, 255, 236)
+VERDE_OSCURO = (26, 104, 58)
 
 # Efectos por nivel
 VIENTO_VEL_POR_NIVEL = 0.01            # +1 % de velocidad base por nivel (máx. +10 %)
@@ -177,6 +178,12 @@ LUMINOSO_RADIO = (300, 900)            # px que abarca la luz
 LUMINOSO_FUERZA = (0.50, 1.00)         # parte de la oscuridad que quita en el centro (baja hacia el borde)
 LUMINOSO_DURABILIDAD = (1000, 3000)    # gasta 1 por segundo mientras está equipado (también de día)
 LUMINOSO_RECARGA_ENERGIA = 80          # energía que cuesta volver a llenar su durabilidad
+# Anillo Pacto Botanico (08/12/2026): solo lo suelta el EverTree (ni Gacha ni vendedores)
+PACTO = "pacto_botanico"
+PACTO_NIVEL_MAX = NIVEL_MAX_RAREZA[EPICO]
+PACTO_ENERGIA = (0.08, 0.40)           # +% a la regeneración de energía dentro de un bosque
+PACTO_VELOCIDAD = (0.04, 0.20)         # +% de velocidad dentro de un bosque
+PACTO_ENCENDIDO = False                # lo pone el mundo cada fotograma: el jugador está en un bosque
 REGEN_VIDA_POR_NIVEL = 0.3             # legendario: vida por segundo por nivel
 REGEN_VIDA_INTERVALO = 1.0             # se aplica cada segundo
 
@@ -422,6 +429,17 @@ def _txt_ladron(n):
             f"de la caza y los cofres")
 
 
+def _efecto_pacto(n):
+    return {"pacto": n, "bosque_regen_pct": _lineal(PACTO_ENERGIA, n, PACTO_NIVEL_MAX, 4),
+            "bosque_vel_pct": _lineal(PACTO_VELOCIDAD, n, PACTO_NIVEL_MAX, 4)}
+
+
+def _txt_pacto(n):
+    e = _efecto_pacto(n)
+    return (f"Los monstruos florales te reconocen. En el bosque: no te atacan, +{_pct(e['bosque_regen_pct'])} "
+            f"de regeneración de energía y +{_pct(e['bosque_vel_pct'])} de velocidad")
+
+
 def _efecto_sol_luna(n): return {"sol_luna": n}
 
 
@@ -510,6 +528,9 @@ ANILLOS = {
     LUMINOSO:     dict(nombre="Anillo luminoso", rareza=COMUN, colores=(BLANCO_BRILLANTE,), nivel_max=LUMINOSO_NIVEL_MAX,
                        efecto=_efecto_luminoso, texto=_txt_luminoso, durabilidad=durabilidad_max_luminoso,
                        permanente=True, recargable=True),
+    # Anillo del 08/12/2026: solo lo suelta el EverTree
+    PACTO:        dict(nombre="Anillo Pacto Botánico", rareza=EPICO, colores=(VERDE_MENTA, VERDE_OSCURO),
+                       nivel_max=PACTO_NIVEL_MAX, efecto=_efecto_pacto, texto=_txt_pacto, solo_botin=True),
     SOL_LUNA:     dict(nombre="Anillo Sol y Luna", rareza=TRASCENDENTAL, colores=(AMARILLO_BRILLANTE, AZUL_MARINO),
                        nivel_max=NIVEL_MAX_RAREZA[TRASCENDENTAL], efecto=_efecto_sol_luna, texto=_txt_sol_luna),
 }
@@ -625,7 +646,8 @@ def distancia_deteccion(objetivo, distancia):
 
 
 def anillos_de_rareza(rareza):
-    return [i for i, d in ANILLOS.items() if d["rareza"] == rareza]
+    """Los que pueden salir al azar (Gacha, tienda): no los que solo suelta un monstruo."""
+    return [i for i, d in ANILLOS.items() if d["rareza"] == rareza and not d.get("solo_botin")]
 
 
 class ColeccionTalismanes:
@@ -864,13 +886,13 @@ def _dibujar_grietas(pantalla, cx, cy, radio, grosor, color):
         pygame.draw.lines(pantalla, color, False, [(round(x), round(y)) for x, y in puntos], 2)
 
 
-def _dibujar_halo(pantalla, cx, cy, radio, tiempo):
-    """Brillo blanco que late alrededor del anillo luminoso encendido."""
+def _dibujar_halo(pantalla, cx, cy, radio, tiempo, color=BLANCO_BRILLANTE):
+    """Brillo que late alrededor del anillo luminoso encendido (y del Pacto Botánico en el bosque)."""
     r = radio * 2
     capa = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
     pulso = 0.75 + 0.25 * math.sin(tiempo * 3)
     for k in range(4, 0, -1):
-        pygame.draw.circle(capa, (*BLANCO_BRILLANTE, round(22 * pulso * (5 - k))), (r, r), round(radio + (r - radio) * k / 4))
+        pygame.draw.circle(capa, (*color, round(22 * pulso * (5 - k))), (r, r), round(radio + (r - radio) * k / 4))
     pantalla.blit(capa, (cx - r, cy - r))
 
 
@@ -881,10 +903,14 @@ def dibujar_anillo(pantalla, centro, radio, id_anillo, tiempo=0.0, gastado=False
     colores = ANILLOS[id_anillo]["colores"]
     if gastado:
         colores = tuple(tuple(round(c * OSCURECER_GASTADO) for c in col) for col in colores)
+    elif id_anillo == PACTO and not PACTO_ENCENDIDO:          # fuera del bosque se ve apagado
+        colores = tuple(tuple(round(c * 0.55) for c in col) for col in colores)
     cx, cy = centro
     grosor = max(3, radio // 3)
     if id_anillo == LUMINOSO and not gastado:
         _dibujar_halo(pantalla, cx, cy, radio, tiempo)
+    elif id_anillo == PACTO and PACTO_ENCENDIDO:
+        _dibujar_halo(pantalla, cx, cy, radio, tiempo, VERDE_MENTA)
     # sombra
     pygame.draw.circle(pantalla, (10, 12, 16), (cx + 2, cy + 3), radio, grosor)
     if len(colores) == 1:

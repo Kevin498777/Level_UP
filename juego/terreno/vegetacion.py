@@ -27,6 +27,9 @@ from juego.nucleo import sprites
 TIPO_ESCONDITE = "Escondite"
 TIPO_VENENOSO = "Venenoso"
 TIPO_FRUTAL = "Frutal"
+# Planta carnivora (monstruos.PlantaCarnivora, Notas futuras 08/12/2026): se ve como cualquier arbusto;
+# la crea el sistema de monstruos (no sale en CANTIDADES ni en el mapa guardado)
+TIPO_CARNIVORO = "Carnivoro"
 
 CANTIDADES = {
     TIPO_ESCONDITE: (110, 210),
@@ -69,6 +72,7 @@ COLOR_DEBUG = {
     TIPO_ESCONDITE: (120, 255, 120),
     TIPO_VENENOSO: (200, 80, 255),
     TIPO_FRUTAL: (255, 90, 90),
+    TIPO_CARNIVORO: (255, 60, 200),
 }
 
 
@@ -104,6 +108,7 @@ class Arbusto:
         self.tiempo_fase = 0.0
         self.radio_final = radio_final if radio_final is not None else radio
         self.orbes = []
+        self.planta = None              # PlantaCarnivora que vive en el (solo TIPO_CARNIVORO)
 
         self._reconstruir()
 
@@ -188,6 +193,8 @@ class Arbusto:
     def dibujar(self, pantalla, desplazamiento, interior=False):
         sup = self.superficie_interior if interior else self.superficie
         pantalla.blit(sup, (self.rect.x - desplazamiento[0], self.rect.y - desplazamiento[1]))
+        if self.planta is not None:
+            self.planta.dibujar_sobre_arbusto(pantalla, desplazamiento)
 
     def dibujar_orbes(self, pantalla, desplazamiento):
         ox, oy = desplazamiento
@@ -610,6 +617,43 @@ class SistemaVegetacion:
             return arbusto
         return None
 
+    def crear_carnivoro(self, evitar=None, intentos=300):
+        """Arbusto de una planta carnivora en un hueco libre (como los demas: sesgado hacia los
+        bosques), fuera del rect 'evitar'. Cabe el jugador (diametro minimo de los frutales).
+        None si no encuentra sitio."""
+        for _ in range(intentos):
+            radio = random.randint(DIAMETRO_MIN_FRUTAL, DIAMETRO_MAX) // 2
+            if self.bosques and random.random() < PROB_ARBUSTO_EN_BOSQUE:
+                x, y = self._punto_en_bosque(random.choice(self.bosques))
+            else:
+                x, y = self._punto_en_mundo(radio)
+            if not self._dentro_del_mapa(x, y, radio) or self._en_agua(x, y, radio):
+                continue
+            if evitar is not None and evitar.collidepoint(x, y):
+                continue
+            caja = pygame.Rect(0, 0, radio * 2 + 30, radio * 2 + 30)
+            caja.center = (round(x), round(y))
+            if self.rejilla.hay_colision(caja):
+                continue
+            self.rejilla.agregar(caja)
+            arbusto = Arbusto(x, y, radio, TIPO_CARNIVORO)
+            arbusto.caja_rejilla = caja
+            self.arbustos.append(arbusto)
+            self.version += 1
+            return arbusto
+        return None
+
+    def quitar_arbusto(self, arbusto):
+        """Quita un arbusto del mundo (planta carnivora muerta) y libera su espacio."""
+        if arbusto in self.arbustos:
+            self.arbustos.remove(arbusto)
+            self.liberar_obstaculos([arbusto])
+
+    def en_bosque(self, punto):
+        """True si el punto esta dentro de algun bosque (cualquiera, tambien el de los elfos)."""
+        x, y = punto.x, punto.y
+        return any((x - c.x) ** 2 + (y - c.y) ** 2 <= r * r for c, r in self.bosques)
+
     def _crear_matorral(self, intentos=300):
         """Matorral: conjunto denso de 5 a 8 arbustos de tipos y tamaños distintos, solapados sin huecos."""
         cantidad = random.randint(MATORRAL_MIN_ARBUSTOS, MATORRAL_MAX_ARBUSTOS)
@@ -844,6 +888,15 @@ class SistemaVegetacion:
                 break
         jugador.oculto = jugador.arbusto_actual is not None
         arbusto = jugador.arbusto_actual
+
+        # Planta carnivora: tocar el orbe del centro (un cebo) cierra la trampa. Atrapado no
+        # cuentas como escondido: se ve la pelea
+        if arbusto is not None and arbusto.planta is not None:
+            planta = arbusto.planta
+            if planta.victima is None:
+                planta.tocar_cebo(jugador)
+            if planta.victima is jugador:
+                jugador.oculto = False
 
         # Hierba venenosa: 1 de daño cada 2 segundos
         if arbusto and arbusto.tipo == TIPO_VENENOSO and not getattr(jugador, "aislado", False):

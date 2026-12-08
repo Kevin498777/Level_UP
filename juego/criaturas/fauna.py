@@ -1164,7 +1164,8 @@ class SistemaFauna:
         for co in self.cocodrilos:
             if co.vivo and not co.sumergido and zona.collidepoint(co.posicion.x, co.posicion.y):
                 solidos.append(co)
-        return solidos + self.monstruos.cerca(zona) + self.monstruos.cabanas_cerca(vista)
+        return (solidos + [m for m in self.monstruos.cerca(zona) if getattr(m, "SOLIDO", True)]
+                + self.monstruos.cabanas_cerca(vista))
 
     def animales_con_vida(self, vista):
         """Animales que pueden recibir dano cerca de la camara (venados y conejos)."""

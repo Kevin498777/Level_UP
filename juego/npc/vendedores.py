@@ -55,13 +55,15 @@ def todos_al_maximo(jugador):
 
 def puede_subir(jugador, id_anillo):
     """True si comprarlo sirve de algo: sube de nivel o repara uno gastado."""
-    return TL.ANILLOS[id_anillo]["rareza"] in PRECIOS and jugador.talismanes.puede_mejorar(id_anillo)
+    d = TL.ANILLOS[id_anillo]
+    return d["rareza"] in PRECIOS and not d.get("solo_botin") and jugador.talismanes.puede_mejorar(id_anillo)
 
 
 def generar_stock(jugador, rng=random):
     """ANILLOS_POR_VENDEDOR anillos distintos: rareza al azar (entre las que aun tienen anillos
     disponibles) y un anillo de esa rareza que el jugador pueda subir (si no queda ninguno, de todos)."""
-    candidatos = [a for a in TL.ANILLOS if puede_subir(jugador, a)] or list(TL.ANILLOS)
+    candidatos = ([a for a in TL.ANILLOS if puede_subir(jugador, a)]
+                  or [a for a, d in TL.ANILLOS.items() if not d.get("solo_botin")])
     stock = []
     while len(stock) < ANILLOS_POR_VENDEDOR:
         por_rareza = {r: [a for a in candidatos if TL.ANILLOS[a]["rareza"] == r and a not in stock]

@@ -264,6 +264,18 @@ Pluma negra con una franja morada en medio. Objeto sin hueco, como el Campamento
 - **No se pierde al morir** (tampoco al recuperar la tumba: quedan las plumas que tengas ahora).
 - **[X]** con la **energía llena**: gasta una pluma y **toda la energía** e invoca un cuervo oscuro. El cuervo vuela rápido (900 px/s) hacia tu tumba; si la alcanza, o 1 s después de salir de la pantalla, vuelve con ella y la deja donde lo invocaste. Sin tumba no se puede usar.
 
+### Anillo Pacto Botánico (08/12/2026)
+
+Épico (5 niveles), verde menta y verde oscuro. **Solo lo suelta el EverTree** (20 %, orbe
+verde en el suelo): no sale en el Gacha ni en los vendedores. Otro orbe lo sube de nivel.
+
+- Dentro de **cualquier bosque**: los monstruos florales no te atacan desde el nivel 1,
+  +8 % → +40 % de regeneración de energía y +4 % → +20 % de velocidad (lineal, se suma
+  con los anillos parecidos, sin tope).
+- Fuera del bosque no hace nada y en el inventario se ve apagado; dentro brilla con un
+  halo verde (no ilumina el mapa).
+- Se pierde al morir (con la vida), como los demás.
+
 ### Prueba
 
 Teclas de prueba: **[K]** da 100 monedas para probar el Gacha, **[T]** da un talismán al azar (un anillo con las probabilidades de rareza de arriba o, 1 de cada 5 veces, un tótem) y **[Y]** da una herramienta o habilidad que no tengas.

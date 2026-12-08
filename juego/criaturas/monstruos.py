@@ -16,6 +16,9 @@ import pygame
 from juego.criaturas import fauna as F
 from juego.equipo import habilidades as H
 from juego.equipo import herramientas as T
+from juego.equipo import talismanes as TL
+from juego.nucleo import sprites
+from juego.terreno import vegetacion as VG
 from juego.npc import facciones as FC
 from juego.terreno.diseno_mapa import DISENOS
 from juego.criaturas.fauna import AnimalCombatible, MARGEN_CULL, PEZ_MIN_RADIO_LAGO, RugidoOnda, golpear_objetivo
@@ -1560,6 +1563,7 @@ class SlimeUmbrio(Monstruo):
     NIVEL, VIDA, DANO, TIPO_DANO, VEL, EMPUJE, RADIO, MASA = 1, 40, 20, "magico", 40.0, 20, 14, 20.0
     XP, MONEDAS = 3.5, (1.0, 5, 5)
     MAXIMO, NOCTURNO = 40, True
+    INMUNE_VENENO = True            # los nocturnos no se envenenan (08/12/2026)
     DETECCION, PIERDE, GOLPE_CD = 250.0, 400.0, 1.0
     PENUMBRA = 10.0                 # s del efecto sobre quien lo mata
     COLOR = (54, 40, 72)
@@ -1607,6 +1611,7 @@ class EspirituMaligno(Monstruo):
     ESCUDO_MAGICO = 20
     XP, MONEDAS = 10.0, (1.0, 10, 10)
     MAXIMO, NOCTURNO = 40, True
+    INMUNE_VENENO = True
     INMUNE_A_LOBOS = True           # EntidadInvocada.puede_atacar
     DETECCION, PIERDE, GOLPE_CD = 200.0, 400.0, 1.0
     VEL_PERSECUCION, HUIDA_PARA_PERSEGUIR = 80.0, 2.0
@@ -1701,13 +1706,484 @@ class EspirituMaligno(Monstruo):
 
 
 # -----------------------------
+# MUERTOS VIVIENTES Y MONSTRUOS FLORALES (Notas futuras del 08/12/2026)
+# -----------------------------
+# Todos los nocturnos y muertos vivientes son inmunes al veneno (respuesta del 08/12/2026); los
+# monstruos florales tambien, reciben el doble del fuego (habilidades.dano_fuego) y no les afecta
+# el empuje.
+def es_lobo(o):
+    """Cualquier lobo: de la fauna, el del general goblin, invocado (sombra) o un semihumano lobo."""
+    if isinstance(o, (F.Lobo, F.LoboSolitario, H.Lobo, LoboMascota)):
+        return True
+    return getattr(o, "raza", None) == FC.SEMIHUMANOS and getattr(o, "tipo_raza", None) == "lobo"
+
+
+def pacto_floral(o):
+    """Lleva el anillo Pacto Botanico y esta en un bosque: los monstruos florales no le atacan."""
+    return getattr(o, "pacto_floral", False)
+
+
+class Esqueleto(Monstruo):
+    """Muerto viviente: solo de noche, dispara flechas magicas a los humanos (el jugador cuenta como
+    humano) desde DISTANCIA px, una cada APUNTAR s. Huye de cualquier lobo que vea a MIEDO px; de
+    tus lobos invocados, al doble de su velocidad."""
+    NIVEL, VIDA, DANO, TIPO_DANO, VEL, EMPUJE, RADIO, MASA = 1, 25, 8, "magico", 60.0, 20, 11, 6.0
+    XP, MONEDAS = 6.0, (1.0, 8, 8)
+    MAXIMO, NOCTURNO = 30, True
+    INMUNE_VENENO = True
+    DETECCION, PIERDE = 300.0, 500.0
+    DISTANCIA, ALCANCE_FLECHA, APUNTAR = 250.0, 320, 2.0
+    MIEDO = 250.0                   # px a los que ve un lobo y huye
+    HUIDA_SOMBRA = 2.0              # x velocidad al huir de un lobo invocado
+    COLOR, COLOR_BORDE = (232, 230, 218), (110, 108, 100)
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+        self.arma = T.crear_herramienta("Arco")
+        self.arma.activa = True
+        self._t_apuntar = 0.0
+        self.huyendo = False
+
+    @property
+    def angulo(self):
+        return math.degrees(math.atan2(self.dir_mira.x, -self.dir_mira.y))
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        lobo = sistema.lobo_cerca(self.posicion, self.MIEDO) if self.vivo and not self.controlado else None
+        self.huyendo = lobo is not None
+        if lobo is None:
+            super().actualizar(dt, jugador, [o for o in amenazas if es_humano(o)], sistema)
+        else:
+            self._tick_efectos(dt)
+            if self.vivo:
+                self._cd_golpe -= dt
+                self._apuntar(0.0)
+                self.estado = "deambula"
+                lejos = self.posicion - lobo.posicion
+                if lejos.length_squared() == 0:
+                    lejos = pygame.Vector2(1, 0)
+                vel = self.VEL * (self.HUIDA_SOMBRA if isinstance(lobo, H.Lobo) else 1.0)
+                self._ir_hacia(self.posicion + lejos.normalize() * 100, dt, vel)
+                self.casa.update(self.posicion)         # se queda donde acaba huyendo
+        self.arma.actualizar(dt, self)
+
+    def _pelear(self, dt, objetivo, jugador, sistema):
+        if self._mirar(objetivo.posicion) > self.DISTANCIA:
+            self._apuntar(0.0)
+            self._ir_hacia(objetivo.posicion, dt, self.VEL)
+            return
+        self._apuntar(self._t_apuntar + dt)
+        if self._t_apuntar >= self.APUNTAR:
+            self._apuntar(0.0)
+            salida = self.posicion + self.dir_mira * (self.radio + 4)
+            flecha = T.Flecha(salida.x, salida.y, self.dir_mira, self.DANO, self.ALCANCE_FLECHA, self.EMPUJE, None)
+            flecha.tipo_dano = self.TIPO_DANO
+            sistema.disparar(self, flecha)
+
+    def _apuntar(self, t):
+        self._t_apuntar = t
+        self.arma.cargando = t > 0
+        self.arma.tiempo_carga = self.arma.CARGA_MAX * min(1.0, t / self.APUNTAR)
+
+    def _deambular(self, dt):
+        self._apuntar(0.0)
+        super()._deambular(dt)
+
+    def _dibujar_cuerpo(self, pantalla, px, py, desplazamiento):
+        """Calavera blanca (circulo) con las cuencas oscuras y el arco en la mano."""
+        r = self.radio
+        pygame.draw.circle(pantalla, self.COLOR, (px, py), r)
+        pygame.draw.circle(pantalla, self.COLOR_BORDE, (px, py), r, 2)
+        lado = pygame.Vector2(-self.dir_mira.y, self.dir_mira.x)
+        ojos = (235, 60, 45) if self.estado == "ataca" else (25, 22, 26)
+        for s in (-1, 1):
+            ojo = pygame.Vector2(px, py) + self.dir_mira * 3 + lado * s * 4
+            pygame.draw.circle(pantalla, (25, 22, 26), ojo, 3)
+            pygame.draw.circle(pantalla, ojos, ojo, 1)
+        boca = pygame.Vector2(px, py) + self.dir_mira * 7
+        pygame.draw.line(pantalla, self.COLOR_BORDE, boca - lado * 3, boca + lado * 3, 1)
+        self.arma.dibujar(pantalla, self, desplazamiento)
+
+
+class OrbeVida(F.OrbeCueva):
+    """Orbe de vida que suelta una planta carnivora al morir: cura 'cura' al tocarlo."""
+
+    def __init__(self, centro, cura):
+        super().__init__(centro, "vida")
+        self.cura = cura
+
+    def actualizar(self, dt, jugador):
+        if not self.activo:
+            return
+        self._fase += dt
+        if (jugador.posicion - self.centro).length() <= jugador.radio + F.ORBE_RADIO:
+            if hasattr(jugador, "curar"):
+                jugador.curar(self.cura)
+            self.activo = False
+
+
+class OrbePacto(F.OrbeCueva):
+    """Orbe verde que suelta el EverTree: al tocarlo da el anillo Pacto Botanico (o lo sube de nivel)."""
+    COLORES = dict(F.OrbeCueva.COLORES, pacto=((30, 110, 60), (130, 230, 190)))
+
+    def __init__(self, centro):
+        super().__init__(centro, "pacto")
+        self.texto = None               # lo que paso al recogerlo (lo muestra el mundo)
+
+    def actualizar(self, dt, jugador):
+        if not self.activo:
+            return
+        self._fase += dt
+        talismanes = getattr(jugador, "talismanes", None)
+        if talismanes is None or (jugador.posicion - self.centro).length() > jugador.radio + F.ORBE_RADIO:
+            return
+        resultado = talismanes.agregar_anillo(TL.PACTO)
+        nombre = TL.ANILLOS[TL.PACTO]["nombre"]
+        nivel = talismanes.anillos[TL.PACTO]
+        self.texto = {"nuevo": f"{nombre} nuevo", "maximo": f"{nombre} ya está al máximo"}.get(
+            resultado, f"{nombre} sube a Nv {nivel}")
+        jugador.recalcular_talismanes()
+        self.activo = False
+
+
+class PlantaCarnivora(Monstruo):
+    """Arbusto trampa (se ve igual que los demas). Dentro hay un orbe de vida falso: quien lo toca
+    queda encerrado (no sale, nada entra) y envenenado VENENO; la planta le muerde cada GOLPE_CD s
+    hasta que la matan golpeando sus paredes. Muerta, el arbusto desaparece y suelta un orbe de vida
+    de verdad (CURA). Si nadie esta dentro al morir (te escapaste con Espectro y la rompiste desde
+    fuera) da la mitad de XP y monedas. Desde el nivel NIVEL_DEVORADORA del mundo es Devoradora
+    voraz: mas vida y daño, y su veneno dura mientras sigas dentro. Respeta a los elfos y a quien
+    lleva el Pacto Botanico en un bosque. Quemada o cortada siendo un arbusto, desaparece sin mas."""
+    NIVEL, NIVEL_DEVORADORA = 1, 10
+    VIDA, DANO, TIPO_DANO, GOLPE_CD, XP, MONEDAS, CURA = 30, 3, "magico", 1.5, 10.0, (1.0, 10, 10), 20
+    DEVORADORA = dict(vida=80, dano=10, golpe_cd=1.0, xp=20.0, monedas=(1.0, 15, 15), cura=30)
+    VEL, EMPUJE, MASA = 0.0, 0, float("inf")
+    HOSTIL = False
+    MAXIMO, POBLACION_FIJA, REAPARECEN, REAPARICION = 30, True, 1, 180.0
+    VENENO = (5.0, 5.0)             # total y s al tocar el cebo (1 de daño por segundo)
+    REFRESCO_VENENO = 1.0           # s entre dos refrescos del veneno de la devoradora
+    REABRIR = 20.0                  # s cerrada sin nadie dentro hasta que vuelve a parecer un arbusto
+    INMUNE_VENENO, FACTOR_FUEGO, FLORAL, SOLIDO = True, 2.0, True, False
+    COLOR_LIQUIDO = (150, 60, 190)
+    COLOR_FAUCES = (110, 26, 44)
+
+    def __init__(self, arbusto, devoradora=False):
+        super().__init__(arbusto.centro.x, arbusto.centro.y)
+        self.arbusto = arbusto
+        arbusto.planta = self
+        arbusto.orbes = [pygame.Vector2(arbusto.centro)]   # el cebo (se ve desde dentro)
+        self.radio = arbusto.radio
+        self.devoradora = False
+        self.victima = None
+        self.cerrada = False
+        self._t_sola = 0.0
+        self._t_veneno = 0.0
+        self._mitad = False
+        self._sin_orbe = False
+        self.dano, self.golpe_cd, self.cura = self.DANO, self.GOLPE_CD, self.CURA
+        if devoradora:
+            self.evolucionar()
+
+    # ---- Ficha (normal o devoradora)
+    def evolucionar(self):
+        """Pasa a Devoradora voraz con la vida llena."""
+        if self.devoradora:
+            return
+        d = self.DEVORADORA
+        self.devoradora = True
+        self.vida = self.vida_max = d["vida"]
+        self.dano, self.golpe_cd, self.cura = d["dano"], d["golpe_cd"], d["cura"]
+
+    @property
+    def nombre(self):
+        return "Devoradora voraz" if self.devoradora else "Planta carnívora"
+
+    @property
+    def xp(self):
+        xp = self.DEVORADORA["xp"] if self.devoradora else self.XP
+        return xp / 2 if self._mitad else xp
+
+    @property
+    def monedas(self):
+        prob, minimo, maximo = self.DEVORADORA["monedas"] if self.devoradora else self.MONEDAS
+        return (prob, minimo // 2, maximo // 2) if self._mitad else (prob, minimo, maximo)
+
+    @property
+    def invisible(self):
+        """Abierta es un arbusto mas: nadie la ve ni puede golpearla."""
+        return not self.cerrada
+
+    def aplicar_empuje(self, direccion, puntos):
+        """No le afecta el empuje."""
+
+    # ---- Trampa
+    def puede_atrapar(self, p):
+        return getattr(p, "raza", None) != FC.ELFOS and not pacto_floral(p) and getattr(p, "vida", 0) > 0
+
+    def tocar_cebo(self, p):
+        """Lo llama la vegetacion cuando 'p' esta dentro del arbusto (planta abierta)."""
+        if self.cerrada or not self.vivo or not self.puede_atrapar(p):
+            return
+        if (p.posicion - self.arbusto.centro).length() > p.radio + VG.RADIO_ORBE:
+            return
+        self.victima = p
+        self.cerrada = self.alertado = True
+        self.arbusto.orbes = []
+        self._cd_golpe = self.golpe_cd
+        self._t_veneno = self.REFRESCO_VENENO
+        aplicar_veneno(p, *self.VENENO)
+
+    def soltar(self):
+        v, self.victima = self.victima, None
+        if v is not None and self.devoradora:
+            v.veneno = None                 # el de la devoradora se va al salir
+        self._t_sola = 0.0
+
+    def _reabrir(self):
+        self.cerrada = self.alertado = False
+        self.vida = self.vida_max
+        self.arbusto.orbes = [pygame.Vector2(self.arbusto.centro)]
+
+    def recibir_dano(self, cantidad, tipo_dano="fisico", direccion_empuje=None):
+        if not self.cerrada:
+            return 0
+        aplicado = super().recibir_dano(cantidad, tipo_dano, None)
+        if not self.vivo:
+            self._mitad = self.victima is None
+        return aplicado
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        self._tick_efectos(dt)
+        if self.vivo and self.arbusto not in sistema.fauna.vegetacion.arbustos:
+            self._destruida()                   # quemada o cortada
+        if not self.vivo:
+            return
+        self.estado = "ataca" if self.victima is not None else "deambula"
+        c = self.arbusto.centro
+        v = self.victima
+        if v is not None:
+            d = (v.posicion - c).length()
+            if v.vida <= 0 or d > self.radio + v.radio + 60:
+                self.soltar()                   # murio o ya no esta (reaparecio en otro sitio)
+            elif getattr(v, "cuerpo_de_niebla", False):
+                if d > self.radio + v.radio:
+                    self.soltar()               # se escapo con Espectro
+            else:
+                limite = max(0.0, self.radio - v.radio - 2)
+                if d > limite:
+                    v.posicion.update(c + ((v.posicion - c).normalize() * limite if d > 0 else pygame.Vector2()))
+                self._cd_golpe -= dt
+                if self._cd_golpe <= 0:
+                    self._cd_golpe = self.golpe_cd
+                    self._morder(v)
+                if self.devoradora:
+                    self._t_veneno -= dt
+                    if self._t_veneno <= 0:
+                        self._t_veneno = self.REFRESCO_VENENO
+                        aplicar_veneno(v, *self.VENENO)
+        elif self.cerrada:
+            self._t_sola += dt
+            if self._t_sola >= self.REABRIR:
+                self._reabrir()
+        if self.cerrada:                        # nada entra (tus sombras tampoco)
+            for o in list(amenazas) + [jugador]:
+                if o is self.victima or getattr(o, "cuerpo_de_niebla", False):
+                    continue
+                delta = o.posicion - c
+                minimo = self.radio + getattr(o, "radio", 10)
+                if 0 < delta.length() < minimo:
+                    o.posicion.update(c + delta.normalize() * minimo)
+
+    def _morder(self, v):
+        if getattr(v, "invulnerable", False) or F.bloqueado_por_escudo(self, v, self.dano):
+            return
+        v.recibir_dano(round(self.dano * factor_dano_infligido(self), 2), self.TIPO_DANO)
+        if hasattr(v, "marcar_golpe"):
+            v.marcar_golpe()
+
+    def _destruida(self):
+        """El arbusto ya no esta (fuego o Cortar): abierta no da nada; cerrada, la mitad."""
+        self._sin_orbe = True
+        if self.cerrada:
+            self._mitad = True
+        else:
+            self.muerto_por_fauna = True        # era un arbusto: ni XP ni monedas
+        self.vida, self.vivo = 0.0, False
+
+    def al_morir(self, sistema):
+        if self.victima is not None and self.devoradora:
+            self.victima.veneno = None
+        self.victima = None
+        self.arbusto.planta = None
+        if not self._sin_orbe:
+            sistema.fauna.vegetacion.quitar_arbusto(self.arbusto)
+            sistema.orbes.append(OrbeVida(self.arbusto.centro, self.cura))
+
+    # ---- Dibujo: la dibuja su arbusto (encima de las entidades, como todos los arbustos)
+    def dibujar(self, pantalla, desplazamiento):
+        pass
+
+    def dibujar_sobre_arbusto(self, pantalla, desplazamiento):
+        """Cerrada: liquido morado dentro, fauces oscuras en el borde y su vida."""
+        if not self.cerrada or not self.vivo:
+            return
+        t = pygame.time.get_ticks() / 1000
+        c = self.arbusto.centro
+        px, py = round(c.x - desplazamiento[0]), round(c.y - desplazamiento[1])
+        r = round(self.radio)
+        capa = pygame.Surface((r * 2 + 4, r * 2 + 4), pygame.SRCALPHA)
+        centro = (r + 2, r + 2)
+        pygame.draw.circle(capa, (*self.COLOR_LIQUIDO, 160), centro, round(r * 0.7))
+        for i in range(5):                                                      # burbujas
+            ang = t * 1.3 + i * 1.26
+            b = (round(centro[0] + math.cos(ang) * r * 0.45), round(centro[1] + math.sin(ang * 1.7) * r * 0.4))
+            pygame.draw.circle(capa, (200, 140, 235, 170), b, 2 + i % 2)
+        pantalla.blit(capa, (px - r - 2, py - r - 2))
+        pygame.draw.circle(pantalla, self.COLOR_FAUCES, (px, py), r, 3)
+        n = max(8, r // 5)
+        for i in range(n):                                                      # dientes hacia dentro
+            a = math.tau * i / n
+            u = pygame.Vector2(math.cos(a), math.sin(a))
+            base, lado = pygame.Vector2(px, py) + u * r, pygame.Vector2(-u.y, u.x) * 3
+            pygame.draw.polygon(pantalla, (235, 225, 200), [base + lado, base - lado, base - u * 7])
+        ancho = r * 2
+        pygame.draw.rect(pantalla, (40, 30, 25), (px - r, py - r - 10, ancho, 4))
+        pygame.draw.rect(pantalla, COLOR_VIDA, (px - r, py - r - 10, round(ancho * max(0.0, self.vida) / self.vida_max), 4))
+
+
+class RaizEverTree(Impacto):
+    """Raiz que sale del suelo bajo el objetivo: aviso de AVISO s y luego daño magico, empuje y
+    ralentizacion (no se suma: vuelve a empezar). No toca a quien respeta el EverTree."""
+    ESTALLIDO = 0.45
+
+    def __init__(self, autor, punto):
+        super().__init__(autor, autor.RAIZ_RADIO, autor.RAIZ_AVISO, (("magico", autor.DANO),))
+        self.centro = pygame.Vector2(punto)
+
+    def actualizar(self, dt, objetivos):
+        antes, self.restante = self.restante, self.restante - dt
+        if antes > 0 >= self.restante:
+            a = self.autor
+            for o in objetivos:
+                if not a.ataca_a(o) or (o.posicion - self.centro).length() > self.radio + getattr(o, "radio", 10):
+                    continue
+                if getattr(o, "invulnerable", False):
+                    continue
+                marcar_agresor(o, a)
+                o.recibir_dano(round(a.DANO * factor_dano_infligido(a), 2), a.TIPO_DANO)
+                if hasattr(o, "aplicar_empuje"):
+                    o.aplicar_empuje(o.posicion - a.posicion, a.EMPUJE)
+                if hasattr(o, "tiempo_ralentizacion"):
+                    o.ralentizacion = max(getattr(o, "ralentizacion", 0.0), a.RALENTIZACION)
+                    o.tiempo_ralentizacion = a.RALENT_DURACION
+                if hasattr(o, "marcar_golpe"):
+                    o.marcar_golpe()
+        elif self.restante <= -self.ESTALLIDO:
+            self.activo = False
+
+    def dibujar(self, pantalla, desplazamiento):
+        px, py = round(self.centro.x - desplazamiento[0]), round(self.centro.y - desplazamiento[1])
+        r = self.radio
+        if self.restante > 0:                   # la tierra se agrieta
+            pygame.draw.circle(pantalla, (95, 64, 40), (px, py), r, 2)
+            for i in range(4):
+                a = math.tau * i / 4 + 0.4
+                pygame.draw.line(pantalla, (70, 46, 30), (px, py), (px + round(math.cos(a) * r), py + round(math.sin(a) * r)), 2)
+            return
+        alto = round(r * 1.6 * max(0.0, 1 + self.restante / self.ESTALLIDO))     # sale y se esconde
+        for dx, h in ((-8, 0.8), (0, 1.0), (8, 0.7)):
+            punta = (px + dx // 2, py - round(alto * h))
+            pygame.draw.polygon(pantalla, (122, 84, 52), [(px + dx - 4, py + 2), (px + dx + 4, py + 2), punta])
+            pygame.draw.polygon(pantalla, (64, 42, 28), [(px + dx - 4, py + 2), (px + dx + 4, py + 2), punta], 1)
+
+
+class EverTree(Monstruo):
+    """Arbol vivo del bosque de los elfos (se ve como un frondoso grande). Dormido no se mueve; si
+    alguien se acerca a DETECCION px despierta (ojos rojos), le sigue despacio y cada GOLPE_CD s le
+    saca una raiz bajo los pies si esta a ALCANCE px. No se aleja mas de TERRITORIO px de donde
+    nacio y vuelve a dormirse alli. Respeta a elfos, semihumanos y a quien lleva el Pacto Botanico;
+    al morir suelta con PROB_PACTO el orbe del anillo."""
+    NIVEL, VIDA, DANO, TIPO_DANO, VEL, EMPUJE, RADIO = 5, 120, 8, "magico", 20.0, 20, 24
+    MASA, ESCUDO = float("inf"), 40
+    XP, MONEDAS = 12.0, (1.0, 12, 12)
+    MAXIMO, POBLACION_FIJA, REAPARECEN, REAPARICION = 5, True, 1, 300.0
+    ZONA = "bosque elfico"
+    DETECCION, PIERDE, TERRITORIO = 120.0, 250.0, 200.0
+    ALCANCE, GOLPE_CD, PASEO = 60, 1.0, 0.0
+    RAIZ_RADIO, RAIZ_AVISO = 20, 0.3
+    RALENTIZACION, RALENT_DURACION = 0.30, 5.0
+    PROB_PACTO = 0.20
+    INMUNE_VENENO, FACTOR_FUEGO, FLORAL = True, 2.0, True
+    RESPETA = (FC.ELFOS, FC.SEMIHUMANOS)
+
+    def ataca_a(self, o):
+        return getattr(o, "raza", None) not in self.RESPETA and not pacto_floral(o)
+
+    def aplicar_empuje(self, direccion, puntos):
+        """No le afecta el empuje."""
+
+    @property
+    def en_reposo(self):
+        return not self.alertado and (self.posicion - self.casa).length() <= 3
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        super().actualizar(dt, jugador, [o for o in amenazas if self.ataca_a(o)], sistema)
+
+    def _pelear(self, dt, objetivo, jugador, sistema):
+        d = self._mirar(objetivo.posicion)
+        if d > self.radio + getattr(objetivo, "radio", 10) + self.ALCANCE:
+            self._ir_hacia(objetivo.posicion, dt, self.VEL)
+        elif self._cd_golpe <= 0:
+            self._cd_golpe = self.GOLPE_CD
+            sistema.impactos.append(RaizEverTree(self, objetivo.posicion))
+
+    def _deambular(self, dt):
+        """Sin nadie a quien perseguir vuelve a su sitio y se duerme."""
+        if (self.casa - self.posicion).length() > 3:
+            self._ir_hacia(self.casa, dt, self.VEL)
+
+    def al_morir(self, sistema):
+        if random.random() < self.PROB_PACTO:
+            sistema.orbes.append(OrbePacto(self.posicion))
+
+    def dibujar(self, pantalla, desplazamiento):
+        px, py = round(self.posicion.x - desplazamiento[0]), round(self.posicion.y - desplazamiento[1])
+        sp = sprites.arboles("frondoso").get("grande")
+        if sp is not None:
+            x, y = px - int(sp.ancla.x), py - int(sp.ancla.y)
+            sw, sh = sp.sombra.get_size()
+            pantalla.blit(sp.sombra, (px - sw // 2 + 3, py - sh // 2 + 6))
+            pantalla.blit(sp.tronco, (x, y))
+            pantalla.blit(sp.copa, (x, y))
+            alto = sp.caja_copa.height
+        else:                                   # sin pixel art: copa redonda
+            pygame.draw.circle(pantalla, (92, 64, 40), (px, py), self.radio // 2)
+            pygame.draw.circle(pantalla, (64, 132, 62), (px, py - 60), 58)
+            pygame.draw.circle(pantalla, (30, 70, 36), (px, py - 60), 58, 2)
+            alto = 120
+        if not self.en_reposo:                  # ojos rojos en el tronco
+            for dx in (-7, 7):
+                pygame.draw.circle(pantalla, (40, 10, 10), (px + dx, py - 26), 4)
+                pygame.draw.circle(pantalla, (240, 40, 40), (px + dx, py - 26), 2)
+        r = 30
+        y = py - alto - 18
+        for valor, maximo, color in ((self.vida, self.vida_max, COLOR_VIDA), (self.escudo, self.ESCUDO, (200, 200, 205))):
+            if valor < maximo:
+                pygame.draw.rect(pantalla, (40, 30, 25), (px - r, y, r * 2, 3))
+                pygame.draw.rect(pantalla, color, (px - r, y, round(r * 2 * max(0.0, valor) / maximo), 3))
+                y -= 4
+
+
+# -----------------------------
 # SISTEMA
 # -----------------------------
 ESPECIES = (SlimePequeno, Slime, GranSlime, RanaVenenosa, Armadillo, TigreBlanco, Minotauro, EspirituFuego,
-            EspirituViento, EspirituAgua, EspirituTierra, DemonioBajo, Dragon, Golem, DemonioSuperior)   # las que andan sueltas
-NOCTURNOS = (SlimeUmbrio, EspirituMaligno)      # sueltas, solo de noche (sin reaparicion)
+            EspirituViento, EspirituAgua, EspirituTierra, DemonioBajo, Dragon, Golem, DemonioSuperior,
+            PlantaCarnivora, EverTree)   # las que andan sueltas
+NOCTURNOS = (SlimeUmbrio, EspirituMaligno, Esqueleto)      # sueltas, solo de noche (sin reaparicion)
 # Poblacion de dia y de noche (07/12/2026): tope de cada especie suelta, cabañas y grupos de ogros.
-# Los de tope 1 (dragon, golem, demonios, espiritus elementales) no cambian.
+# Los de tope 1 (dragon, golem, demonios, espiritus elementales) y los de POBLACION_FIJA (plantas
+# carnivoras, EverTree) no cambian.
 FACTOR_DIA, FACTOR_NOCHE = 0.75, 1.5
 AJUSTE_POBLACION_CADA = 1.0     # s entre dos repasos de la poblacion
 GRUPOS_OGROS = 4
@@ -1730,6 +2206,9 @@ class SistemaMonstruos:
         self.impactos = []              # golpes en area anunciados
         self.corrupto = None            # DemonioCorrupto del jugador
         self.terrores = []              # Terror de los espiritus malignos
+        self.orbes = []                 # orbes que dejan al morir (de vida, Pacto Botanico)
+        self.avisos = []                # textos para el jugador (anillo conseguido)
+        self._lobos = []                # lobos cerca de la camara (los esqueletos huyen de ellos)
         self._t_reaparicion = {c: 0.0 for c in ESPECIES}
         self._noche = None              # fase de la ultima vez que se ajusto la poblacion
         self._t_poblacion = 0.0
@@ -1740,13 +2219,17 @@ class SistemaMonstruos:
         antes, self.nivel = self.nivel, nivel
         for clase in ESPECIES:
             if antes < clase.NIVEL <= nivel:
-                for _ in range(self.tope(clase.MAXIMO)):
+                for _ in range(self.tope_de(clase)):
                     self._aparecer(clase, evitar)
         if getattr(self.fauna, "noche", False):
             for clase in NOCTURNOS:
                 if antes < clase.NIVEL <= nivel:
                     for _ in range(clase.MAXIMO):
                         self._aparecer(clase, evitar)
+        if antes < PlantaCarnivora.NIVEL_DEVORADORA <= nivel:
+            for m in self.vivos:                # evolucionan (salvo la que tenga a alguien dentro)
+                if isinstance(m, PlantaCarnivora) and m.victima is None:
+                    m.evolucionar()
         if antes < Goblin.NIVEL <= nivel:
             for _ in range(self.tope(CABANAS)):
                 self._nueva_cabana(evitar)
@@ -1774,6 +2257,10 @@ class SistemaMonstruos:
             return maximo
         return max(1, round(maximo * (FACTOR_NOCHE if getattr(self.fauna, "noche", False) else FACTOR_DIA)))
 
+    def tope_de(self, clase):
+        """Tope de una especie suelta ahora (las de POBLACION_FIJA no cambian con la hora)."""
+        return clase.MAXIMO if getattr(clase, "POBLACION_FIJA", False) else self.tope(clase.MAXIMO)
+
     def _ajustar_poblacion(self, dt, zona):
         """Al anochecer salen los nocturnos y las especies llegan a su tope de noche; al amanecer
         desaparecen los nocturnos. Cada AJUSTE_POBLACION_CADA s se quitan los que sobran, fuera de
@@ -1788,7 +2275,7 @@ class SistemaMonstruos:
                             self._aparecer(clase, zona)
                 for clase in ESPECIES:
                     if self.nivel >= clase.NIVEL:
-                        for _ in range(self.tope(clase.MAXIMO) - sum(type(m) is clase for m in self.vivos)):
+                        for _ in range(self.tope_de(clase) - sum(type(m) is clase for m in self.vivos)):
                             self._aparecer(clase, zona)
                 if self.nivel >= Goblin.NIVEL:
                     for _ in range(self.tope(CABANAS) - len(self.cabanas)):
@@ -1805,7 +2292,7 @@ class SistemaMonstruos:
         self._t_poblacion = 0.0
         fuera = lambda m: not zona.collidepoint(m.posicion) and not m.alertado
         for clase in ESPECIES:
-            sobran = sum(type(m) is clase for m in self.vivos) - self.tope(clase.MAXIMO)
+            sobran = sum(type(m) is clase for m in self.vivos) - self.tope_de(clase)
             if sobran > 0:
                 quitar = [m for m in self.vivos if type(m) is clase and fuera(m)][:sobran]
                 self.vivos = [m for m in self.vivos if m not in quitar]
@@ -1868,6 +2355,9 @@ class SistemaMonstruos:
         """Uno nuevo de una especie suelta. Devuelve False si no hay sitio (ranas sin lago)."""
         if clase is RanaVenenosa:
             nuevo = self._nueva_rana(evitar)
+        elif clase is PlantaCarnivora:
+            arbusto = self.fauna.vegetacion.crear_carnivoro(evitar)
+            nuevo = None if arbusto is None else PlantaCarnivora(arbusto, self.nivel >= clase.NIVEL_DEVORADORA)
         elif clase is EspirituAgua:
             nuevo = self._nuevo_espiritu_agua(evitar)
         elif clase.ZONA is not None:
@@ -1939,7 +2429,7 @@ class SistemaMonstruos:
             # los slimes solo vuelven si queda alguno de su tipo (los pequeños, de cualquiera)
             if issubclass(clase, SlimePequeno) and not any(isinstance(m, clase) for m in self.vivos):
                 continue
-            for _ in range(min(clase.REAPARECEN, self.tope(clase.MAXIMO) - hay)):
+            for _ in range(min(clase.REAPARECEN, self.tope_de(clase) - hay)):
                 if self._aparecer(clase, zona):
                     self.fauna._pagar(nombre)
         for cabana in list(self.cabanas):
@@ -1986,6 +2476,15 @@ class SistemaMonstruos:
         for impacto in self.impactos:
             impacto.actualizar(dt, objetivos)
         self.impactos = [i for i in self.impactos if i.activo]
+        self._lobos = [o for o in objetivos if es_lobo(o)] + [m for m in self.vivos if isinstance(m, LoboMascota) and m.vivo]
+        for man in getattr(self.fauna, "manadas", ()):
+            self._lobos += [l for l in man.lobos if l.vivo and zona.collidepoint(l.posicion)]
+        self._lobos += [l for l in getattr(self.fauna, "lobos_solitarios", ()) if l.vivo and zona.collidepoint(l.posicion)]
+        for orbe in self.orbes:
+            orbe.actualizar(dt, jugador)
+            if not orbe.activo and getattr(orbe, "texto", None):
+                self.avisos.append(orbe.texto)
+        self.orbes = [o for o in self.orbes if o.activo]
         humanos = [o for o in objetivos if es_humano(o)]
         for terror in self.terrores:
             terror.actualizar(dt, humanos)
@@ -2016,6 +2515,15 @@ class SistemaMonstruos:
         if self.corrupto is not None:
             self.vivos = [m for m in self.vivos if m is not self.corrupto]
             self.corrupto = None
+
+    def lobo_cerca(self, punto, distancia):
+        """El lobo mas cercano a menos de 'distancia' px (de la fauna, invocado o semihumano), o None."""
+        cerca = [l for l in self._lobos if (l.posicion - punto).length() <= distancia]
+        return min(cerca, key=lambda l: (l.posicion - punto).length_squared()) if cerca else None
+
+    def tomar_avisos(self):
+        avisos, self.avisos = self.avisos, []
+        return avisos
 
     def lanzar_onda(self, onda):
         self.fauna.rugidos.append(onda)
@@ -2086,6 +2594,9 @@ class SistemaMonstruos:
         zona = vista.inflate(MARGEN_CULL * 2, MARGEN_CULL * 2)
         for impacto in self.impactos:
             impacto.dibujar(pantalla, desplazamiento)
+        for orbe in self.orbes:
+            if zona.collidepoint(orbe.centro):
+                orbe.dibujar(pantalla, desplazamiento)
         for terror in self.terrores:
             terror.dibujar(pantalla, desplazamiento)
         for m in self.vivos:

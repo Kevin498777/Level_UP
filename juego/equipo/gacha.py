@@ -75,7 +75,8 @@ def anillos_disponibles(jugador):
     """Anillos que todavia pueden subir de nivel o repararse (los que estan al maximo y sin gastar
     salen del sorteo)."""
     col = jugador.talismanes
-    return [a for a, d in TL.ANILLOS.items() if d["rareza"] in TL.PROB_RAREZA and col.puede_mejorar(a)]
+    return [a for a, d in TL.ANILLOS.items() if d["rareza"] in TL.PROB_RAREZA and not d.get("solo_botin")
+            and col.puede_mejorar(a)]
 
 
 def potenciadas_disponibles(jugador):

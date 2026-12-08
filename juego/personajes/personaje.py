@@ -192,6 +192,10 @@ class Personaje:
         self.bono_monedas = 0.0          # anillo del ladron: +% de monedas de la caza y los cofres
         self._resto_monedas = 0.0        # fraccion de moneda pendiente del anillo del ladron
         self.bono_noche = 0.0            # anillo caballero de la noche: +% de velocidad de noche
+        self.nivel_pacto = 0             # anillo Pacto Botanico (sus bonos solo valen en un bosque)
+        self.bono_bosque_regen = 0.0
+        self.bono_bosque_vel = 0.0
+        self.en_bosque = False           # lo pone el mundo cada fotograma
         self.luz_noche = 0.0             # anillo caballero de la noche: parte de la oscuridad que quita
         # Anillos del 07/12/2026
         self.luz_anillo = None           # anillo luminoso encendido: (radio px, fuerza 0-1)
@@ -363,6 +367,9 @@ class Personaje:
         self.bono_agua = b.get("agua_pct", 0.0)
         self.concentracion = b.get("concentracion")
         self.bono_noche = b.get("noche_pct", 0.0)
+        self.nivel_pacto = int(b.get("pacto", 0))
+        self.bono_bosque_regen = b.get("bosque_regen_pct", 0.0)
+        self.bono_bosque_vel = b.get("bosque_vel_pct", 0.0)
         self.luz_noche = b.get("noche_luz", 0.0)
         self.luz_anillo = b.get("luz")
         self.factor_deteccion = round(1.0 - b.get("deteccion_pct", 0.0), 4)
@@ -734,6 +741,11 @@ class Personaje:
         """Paso 0 potenciado (Espectro) activo, o None."""
         return next((h for h in self.habilidades_en_efecto()
                      if getattr(h, "cuerpo_de_niebla", False)), None)
+
+    @property
+    def pacto_floral(self):
+        """Anillo Pacto Botanico dentro de un bosque: los monstruos florales no le atacan."""
+        return self.nivel_pacto > 0 and self.en_bosque
 
     @property
     def cuerpo_de_niebla(self):
@@ -1192,6 +1204,8 @@ class Personaje:
             # Velocidad de regen: aceleracion mejorable + agua (x2) / zona profunda (x4).
             # El anillo de concentración marina cambia el x2 / x4 del agua por sus multiplicadores.
             mult = 1.0 + self.bono_regen_energia + self.bono_regen_energia_anillo
+            if self.en_bosque:
+                mult += self.bono_bosque_regen      # anillo Pacto Botanico
             agua, profunda = self.concentracion or (REGEN_ENERGIA_AGUA, REGEN_ENERGIA_AGUA_PROFUNDA)
             if self.en_agua_profunda:
                 mult *= profunda
@@ -1287,6 +1301,8 @@ class Personaje:
         # Anillo caballero de la noche (de noche), fantasma (sin que te detecten) y retirada veloz (mientras dure)
         if self.es_noche:
             modificador += self.bono_noche
+        if self.en_bosque:
+            modificador += self.bono_bosque_vel     # anillo Pacto Botanico
         if self.sigilo_activo:
             modificador += self.bono_sigilo
         if self.t_retirada > 0:

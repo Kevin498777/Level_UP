@@ -9,7 +9,7 @@ from juego.personajes.personaje import (Personaje, repartir_dano, REGEN_ESCUDO_R
 from juego.equipo.habilidades import (dibujar_panel_habilidades, dibujar_badge_ayuda, dibujar_tooltip, PIXELES_POR_PUNTO_EMPUJE,
                          actualizar_anulacion_escudo_magico, actualizar_ralentizacion, aplicar_quemadura,
                          aplicar_veneno, aplicar_corrosion, factor_dano_infligido, enemigo_en,
-                         COLOR_VENENO, encender_combustible,
+                         COLOR_VENENO, encender_combustible, dano_fuego,
                          animaciones_activas, set_animaciones_activas)
 from juego.equipo.herramientas import EspadaLigera, EspadaLarga
 from juego.terreno.vegetacion import SistemaVegetacion, OSCURECIMIENTO, RejillaEspacial, CELDA_REJILLA
@@ -1192,8 +1192,10 @@ def combatiente_habilidades(c, ctx, dt, enemigos):
                         p.arco.flecha_acierta(p, enemigo)
                 elif hasattr(enemigo, "recibir_dano"):
                     tipo_p = getattr(p, "tipo_dano", "magico")
-                    enemigo.recibir_dano(c.potenciar_magico(p.dano) if tipo_p == "magico" else p.dano, tipo_p,
-                                         enemigo.posicion - p.posicion)
+                    dano_p = c.potenciar_magico(p.dano) if tipo_p == "magico" else p.dano
+                    if hasattr(p, "quemadura_dano"):
+                        dano_p = dano_fuego(enemigo, dano_p)        # floral: doble de fuego
+                    enemigo.recibir_dano(dano_p, tipo_p, enemigo.posicion - p.posicion)
                 if hasattr(p, "quemadura_dano") and hasattr(enemigo, "quemadura"):
                     aplicar_quemadura(enemigo, p.quemadura_dano, p.quemadura_duracion)
                     encender_combustible(enemigo, p.dano)   # combustible pegado: +50 % por carga
@@ -2488,6 +2490,8 @@ def iniciar_mundo(config):
             ciclo.actualizar(dt)
         fauna.noche = jugador.es_noche = ciclo.es_noche
         jugador.hora_dia = ciclo.tiempo
+        # Bosque (anillo Pacto Botanico: sus bonos y el color del anillo)
+        jugador.en_bosque = TL.PACTO_ENCENDIDO = vegetacion.en_bosque(jugador.posicion)
         # Anillo de brujula: el jugador sabe donde esta su tumba (None si no hay)
         jugador.posicion_tumba = pygame.Vector2(tumba.posicion) if tumba is not None and tumba.vivo else None
 
@@ -2937,6 +2941,8 @@ def iniciar_mundo(config):
             if tienda_abierta is not None and not tienda_abierta.puede_comerciar(jugador):
                 tienda_abierta = None          # se alejo, huyo, murio o se fue a casa
             xp_vend, monedas_vend = vendedores.tomar_recompensa()
+            for aviso in fauna.monstruos.tomar_avisos():        # anillo Pacto Botanico recogido
+                textos_flotantes.append([aviso, TL.COLOR_RAREZA[TL.EPICO], jugador.posicion - pygame.Vector2(0, 50), 0.0])
             # Experiencia de los animales (y vendedores) que mataste tú o tus sombras
             xp = fauna.tomar_xp() + xp_vend
             if xp > 0:

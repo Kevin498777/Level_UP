@@ -366,6 +366,48 @@ El ciclo de día y noche (`ciclo_dia.py`, 10 min cada uno) cambia a la fauna
   reaparece a más de 1500 px con toda la vida, **siempre**: solo muere con un
   golpe que lo baje de más del 10 % a 0. Los lobos invocados no lo atacan; el resto
   de invocaciones sí.
+- **Esqueleto** (08/12/2026, muerto viviente; por ahora una calavera blanca con arco).
+  30 cada noche, vida 25, 60 px/s, te ve a 300 px y te pierde a 500. Se para a 250 px
+  y dispara una flecha **mágica** de 8 (empuje 20) cada 2 s. Solo ataca a humanos.
+  Huye de cualquier lobo a 250 px (fauna, el del general goblin, semihumano lobo o
+  invocado); de tus lobos invocados, al doble de velocidad (120 px/s). 6 XP y 8 monedas.
+- Los **nocturnos y muertos vivientes son inmunes al veneno** (slime umbrío, espíritu
+  maligno y esqueleto).
+
+### Monstruos florales (08/12/2026)
+
+Familia nueva: se disfrazan de plantas. Todos son **inmunes al veneno**, reciben el
+**doble del fuego** (Carga de Fuego, Estrella Ígnea, quemadura y suelo en llamas:
+`habilidades.dano_fuego`) y **no les afecta el empuje**. Con el anillo **Pacto
+Botánico** dentro de un bosque no te atacan. Plantilla para diseñar más:
+`Diseno/Plantillas/Plantilla_Monstruo_Floral.md`.
+
+| | Planta carnívora | Devoradora voraz | EverTree |
+|---|---|---|---|
+| Aparece | nivel 1, todo el mapa | la planta desde el nivel 10 | nivel 5, bosque de los elfos (sur) |
+| Población | 30 (igual de día y de noche) | | 5 (igual de día y de noche) |
+| Reaparición | 1 cada 3 min (en otro sitio) | | 1 cada 5 min |
+| Vida / escudo | 30 / 0 | 80 / 0 | 120 / 40 físico |
+| Velocidad | 0 | 0 | 0 dormido, 20 px/s despierto |
+| Ataque | 3 mágico cada 1.5 s, sin empuje | 10 mágico cada 1 s | raíz: 8 mágico cada 1 s a 60 px, radio 20, empuje 20 |
+| Efecto | veneno 5 s (1/s) al cerrarse | veneno mientras sigas dentro | ralentización −30 % 5 s (se reinicia) |
+| Recompensa | 10 XP, 10 monedas, orbe de vida +20 | 20 XP, 15 monedas, orbe +30 | 12 XP, 12 monedas, 20 % orbe del Pacto Botánico |
+| Respeta a | elfos | elfos | elfos y semihumanos (y ellos a él) |
+
+- **Planta carnívora / Devoradora voraz** (`monstruos.PlantaCarnivora`): un arbusto
+  nuevo (`vegetacion.TIPO_CARNIVORO`, cabe el jugador) igual que los demás. Dentro
+  hay un orbe de vida **falso** (se ve desde dentro, como las frutas): al tocarlo se
+  cierra (líquido morado y fauces) y quedas encerrado; nada entra (tus sombras
+  tampoco) y atrapado **no cuentas como escondido**. Se le hace daño golpeando sus
+  paredes. Muerta: el arbusto desaparece y suelta un orbe de vida de verdad. Con
+  Espectro (Cuerpo de niebla) puedes salir; si la rompes desde fuera da la mitad de
+  XP y monedas; sin nadie dentro se vuelve a abrir a los 20 s. Quemada o cortada
+  siendo un arbusto desaparece sin dar nada. Al llegar el mundo al nivel 10 todas
+  pasan a Devoradora (salvo la que tenga a alguien dentro).
+- **EverTree** (`monstruos.EverTree`): se ve como un árbol frondoso grande. Dormido
+  no se mueve; si te acercas a 120 px despierta (ojos rojos), te sigue a 20 px/s y cada
+  segundo te saca una raíz bajo los pies (aviso de 0.3 s para esquivarla). Te pierde a
+  250 px y no se aleja más de 200 px de donde nació; luego vuelve y se duerme.
 
 ## Fauna y razas NPC (02/12/2026)
 

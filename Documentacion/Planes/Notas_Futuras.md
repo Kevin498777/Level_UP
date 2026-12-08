@@ -1,7 +1,5 @@
-> Estado (07/12/2026): implementadas la Pluma de cuervo, el Slime umbrío, el Espíritu maligno y la población de día y de noche. Detalle en Diseno/Fauna.md y Diseno/Gacha_Talismanes.md.
+> Estado (08/12/2026): implementados la Planta carnívora / Devoradora voraz, el Esqueleto, el EverTree y el anillo Pacto Botánico (antes: Pluma de cuervo, Slime umbrío, Espíritu maligno y población de día y de noche). Detalle en Diseno/Fauna.md y Diseno/Gacha_Talismanes.md.
 
-Araña gigante
-Esqueleto
 
 Moustros# Monstruo
 
@@ -60,6 +58,7 @@ Interacciones
     cortar (Tambien lo destruye instantanemanete)
     Si las sombras estan afuera no pueden entrar 
     Con la habilidad espectro se puede salir 
+    Si tienes el anillo Pacto Botanico ya no te atacan
 Balance esperado
     nose
 Aspecto
@@ -67,3 +66,155 @@ Aspecto
     Por dentro un orbe de vida en el medio si lo tomas se cierra la trampa en automatico
     Esta empieza a hacer daño y sale un liquito morado dentro de la planta
     Aun no tiene version pixel art
+
+
+
+Plantilla de monstruo
+
+# Monstruo
+
+Nombre
+    Esqueleto
+Familia y variantes
+    Muertos vivientes
+Aparición
+    Nivel del mundo desde el que aparece (nv 1) y en todo el mapa solo aparece en la noche y desaparece en el dia
+Población
+    30 por mapa van solos
+Reaparición
+    Vuelven cada que se hace de noche todos 
+Vida
+    25
+Escudo físico / mágico
+    0
+Velocidad
+    60 px/s
+Tamaño y masa
+    Como un duende pero mas facil de empujar
+Ataque básico
+    Daño 8 mágico, alcance 100 px, cada 2 s, empuje 20 
+Efectos del ataque
+    "ninguno"
+Arma o proyectil
+    Si usa un arma (arco)
+Habilidades
+    "ninguna"
+Hostilidad
+    Hostil (te ataca al verte)
+Detección
+    A qué distancia te ve (300 px), a cuál deja de perseguirte (500 px) y cuánto se aleja de su casa persiguiendo ("sin límite")
+Comportamiento
+    Qué hace paso a paso: persigue
+Fases (jefes)
+    (o "no tiene")
+De noche
+    Solo aparece de noche 
+Resistencias y debilidades
+    Ej.: inmune al veneno
+Recompensa
+    6 XP y 8 monedas
+Con las razas NPC
+    Solo ataca a humanos y huye de lobos de cualquier tipo
+Interacciones
+    Huye en x2 de velocidad de la invocacion de sobras lobos
+Balance esperado
+    x
+Aspecto
+    Mouestro humanoide por ahora circulo esqueleto blanco con un arco 
+
+
+
+
+
+
+
+
+
+
+Plantilla de monstruo
+
+# Monstruo
+
+Nombre
+    EverTree
+Familia y variantes
+    Moustro floral
+Aparición
+    Nivel del mundo desde el que aparece (nv 5) y zona (bosque)
+Población
+    5 todos estan en el bosque sur repartidos por el bosque
+Reaparición
+    Vuelven 1 cada 5 minutos
+Vida
+    120
+Escudo físico 
+    40
+Velocidad
+    20 px/s
+Tamaño y masa
+    Como un arbol grande 
+Ataque básico
+    Daño 8 (mágico), alcance 60 px, cada 1 s, empuje 20
+Efectos del ataque
+    ralentización (5s) cada golpe no se acumula se reinicia
+Arma o proyectil
+    Ataca con raices salidas del suelo 
+Habilidades
+    Infecion enrraisada, Esta golpea al jugador desde el suelo salen donde esta el jugador y generan, 8 de daño amgico, con un radio de 20px, sin recarga es su ataque si estas en su rango de ataque
+Hostilidad
+    Hostil (te ataca al verte)
+Detección
+    A qué distancia te ve (20 px), a cuál deja de perseguirte (100 px) y cuánto se aleja de su casa persiguiendo (200 px) su casa es donde aparecio 
+Comportamiento
+    Es un arbol en el suelo normal sin moverse pero si entras en su rango de deteccion te ataca rapidamente y empieza a moverse el arbol por ahora ponte ojos rojos cuando se activa el modo combate 
+Fases (jefes)
+    (o "no tiene")
+De noche
+    "igual que de día"
+Resistencias y debilidades
+    inmune al veneno, recibe el doble del fuego, no le afecta el empuje
+Recompensa
+    12 XP y 12 monedas y un 20% de proabilidad de soltar el anillo "Pacto Botanico" Es un orbe verde en el suelo
+Con las razas NPC
+    Si ataca a todas las razas igual pero respeta a los elfos y semihumanos
+Interacciones
+    Si tienes el anillo Pacto Botanico ya no te atacan
+Balance esperado
+    Quién debería ganarle: "un NPC de su nivel gana el x %" o "un personaje de nivel x lo vence"
+Aspecto
+    Usa los arboles del pixel art pero cuando ataquen ponle unos ojos rojos por ahora despues le hago un pixel art unico para el. Lar raizes igualmente cafes realizalas con codigo despues se les realizaran en pixelart
+
+
+
+
+
+# Anillo
+
+Nombre
+    Anillo Pacto Botanico
+Rareza
+    Épico (5)
+Colores
+    Verde menta y verde oscuro fucionados entre si
+Efecto
+    Todas las familias de Moustro floral ya no te atacan desde el nivel 1 ademas aumenta la regeneracion de energia +40% y velocidad de movimiento +20% al maximo mientras estes en un bioma de bosque
+Escalado (nivel 1 → nivel máximo)
+    Lineal de x a y
+Condición
+    Solo funciona si estas dentro de un bosque cualquier tipo de bosque
+Recarga / duración
+     "no aplica"
+Desventaja
+    "ninguna"
+Con otros anillos
+    Se suma con los parecidos de velocidad y regeneracion de energia
+Topes
+    "sin tope"
+Al morir
+    Se pierde con la vida
+Durabilidad
+    "no"
+Texto en el juego
+    Nose hasla tu
+Aspecto
+    En el inventario se ve apagado el verde menta oscuro si no estas dentro de un bosque cuando a entras a un bosque el color pasa a verde menta brillante el verde oscuro tambien brilla, este no afecta la iluminacion del juego

@@ -54,7 +54,8 @@ def contar(f):
 f = F.SistemaFauna(LIMITE, veg, charcos, rocas, 1)
 comprobar(not f.manadas and not f.cocodrilos and not f.lobos_solitarios and f.osos and f.conejos,
           "nivel 1: sin lobos ni cocodrilos; con osos y conejos")
-comprobar(contar(f) == {"SlimePequeno": 30}, "nivel 1 (de dia, 75 %): 30 slimes pequeños y ningun monstruo mas")
+comprobar(contar(f) == {"SlimePequeno": 30, "PlantaCarnivora": 30},
+          "nivel 1 (de dia, 75 %): 30 slimes pequeños, 30 plantas carnivoras (fijas) y ningun monstruo mas")
 vista = pygame.Rect(0, 0, 2600, 1800); vista.center = LIMITE.centro
 antes = {id(m) for m in f.monstruos.vivos}
 f.subir_nivel(5, vista)

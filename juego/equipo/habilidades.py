@@ -2591,12 +2591,22 @@ def factor_dano_infligido(entidad):
 
 
 def aplicar_veneno(objetivo, total, duracion):
-    """Envenena a un objetivo con atributo `veneno`. No acumulable: reinicia el efecto."""
+    """Envenena a un objetivo con atributo `veneno`. No acumulable: reinicia el efecto. Los que
+    tienen INMUNE_VENENO (muertos vivientes, nocturnos y monstruos florales) no se envenenan."""
+    if getattr(objetivo, "INMUNE_VENENO", False):
+        return
     objetivo.veneno = EfectoVeneno(total, duracion)
+
+
+def dano_fuego(objetivo, dano):
+    """Daño de fuego (Carga de Fuego, Estrella Ignea, quemadura, suelo en llamas) contra este
+    objetivo: los monstruos florales (FACTOR_FUEGO 2) reciben el doble."""
+    return round(dano * getattr(objetivo, "FACTOR_FUEGO", 1.0), 2)
 
 
 def aplicar_quemadura(objetivo, dano_por_segundo=1, duracion=5.0):
     """Aplica o refresca la quemadura en un objetivo con atributo `quemadura`. No acumulable."""
+    dano_por_segundo = dano_fuego(objetivo, dano_por_segundo)
     actual = getattr(objetivo, "quemadura", None)
     if actual is not None and actual.activo:
         actual.refrescar(dano_por_segundo, duracion)
@@ -3101,7 +3111,7 @@ class CargaDeFuego(HabilidadBase):
         for e in enemigos:
             if getattr(e, "vivo", True) and hasattr(e, "recibir_dano") and \
                     (e.posicion - centro).length() <= r + getattr(e, "radio", 0):
-                e.recibir_dano(round(potenciar_magico(jugador, dano), 1), "magico", e.posicion - centro)
+                e.recibir_dano(dano_fuego(e, round(potenciar_magico(jugador, dano), 1)), "magico", e.posicion - centro)
                 encender_combustible(e, round(dano, 1))     # su combustible pegado explota
         jugador.combustible.encender_en_area(centro, r)
         destruidos = []
@@ -3348,7 +3358,7 @@ def quemar_en_zonas(centros, enemigos):
     for e in enemigos:
         if getattr(e, "vivo", True) and any(
                 (e.posicion - c).length() <= ESTRELLA_RADIO_EXPLOSION + getattr(e, "radio", 0) for c in centros):
-            e.vida = max(0.0, round(e.vida - ESTRELLA_DANO_SUELO, 2))   # ignora escudos
+            e.vida = max(0.0, round(e.vida - dano_fuego(e, ESTRELLA_DANO_SUELO), 2))   # ignora escudos
             encender_combustible(e)
 
 
