@@ -85,7 +85,11 @@ class SpritePersonaje:
     def __init__(self, direcciones, caminar):
         self.poses = _cortar(direcciones)[:DIRECCIONES]
         self.caminar = caminar               # {indice de direccion: [cuadros]}
-        self.parpadeo = _separar_parpadeo(caminar[0]) if 0 in caminar else []
+        self.parpadeos = {}                  # indice de direccion -> (zona de ojos, cuadros del parpadeo)
+        for k, cuadros in caminar.items():
+            zona, ojos = _separar_parpadeo(cuadros)
+            if zona is not None:
+                self.parpadeos[k] = (zona, ojos)
         self.sombra = pygame.Surface(SOMBRA.size, pygame.SRCALPHA)
         pygame.draw.ellipse(self.sombra, COLOR_SOMBRA, self.sombra.get_rect())
 
@@ -95,11 +99,14 @@ class SpritePersonaje:
         cuadros = self.caminar.get(k)
         if cuadros and personaje.esta_en_movimiento():
             cuadro = cuadros[int(personaje.reloj / SEGUNDOS_POR_CUADRO) % len(cuadros)]
-            falta = SEGUNDOS_PARPADEO - personaje.reloj % SEGUNDOS_PARPADEO
-            paso = len(self.parpadeo) - 1 - int(falta / SEGUNDOS_POR_CUADRO)
-            if k == 0 and paso >= 0:
-                cuadro = cuadro.copy()
-                cuadro.blit(self.parpadeo[paso], ZONA_OJOS)
+            info = self.parpadeos.get(k)
+            if info:
+                zona, ojos = info
+                falta = SEGUNDOS_PARPADEO - personaje.reloj % SEGUNDOS_PARPADEO
+                paso = len(ojos) - 1 - int(falta / SEGUNDOS_POR_CUADRO)
+                if paso >= 0:
+                    cuadro = cuadro.copy()
+                    cuadro.blit(ojos[paso], zona)
             return cuadro
         return self.poses[k]
 
@@ -119,12 +126,54 @@ class SpritePersonaje:
         pantalla.blit(silueta, (x - LADO_PERSONAJE // 2, y - LADO_PERSONAJE // 2))
 
 
+ALTO_CABEZA = 24                             # los ojos van en la parte de arriba del dibujo
+
+
+def _es_ojo(c):
+    """Pixel del ojo: blanco brillante y opaco (el pelo y el cuerpo son oscuros)."""
+    return c[3] > 128 and c[0] > 200 and c[1] > 200 and c[2] > 180
+
+
+def _zona_ojos(cuadros):
+    """Caja de los pixeles blancos (los ojos) en la parte de arriba, uniendo todos los cuadros.
+    None si no hay blanco (p. ej. el Norte, de espaldas: no se ven los ojos)."""
+    minx = miny = 999
+    maxx = maxy = -1
+    for y in range(min(ALTO_CABEZA, cuadros[0].get_height())):
+        for x in range(cuadros[0].get_width()):
+            if any(_es_ojo(c.get_at((x, y))) for c in cuadros):
+                minx = min(minx, x); maxx = max(maxx, x)
+                miny = min(miny, y); maxy = max(maxy, y)
+    if maxx < 0:
+        return None
+    return pygame.Rect(minx, miny, maxx - minx + 1, maxy - miny + 1)
+
+
+def _dif_ojos(a, b):
+    """Pixeles distintos entre dos recortes de ojos (detecta el cambio de forma del parpadeo)."""
+    w, h = a.get_size()
+    return sum(1 for y in range(h) for x in range(w) if a.get_at((x, y)) != b.get_at((x, y)))
+
+
 def _separar_parpadeo(cuadros):
-    """Deja todos los cuadros con los ojos abiertos y devuelve los ojos del parpadeo, en orden."""
-    ojos = [c.subsurface(ZONA_OJOS).copy() for c in cuadros]
-    for c in cuadros:
-        c.blit(ojos[0], ZONA_OJOS)
-    return ojos[CUADROS_PARPADEO]
+    """Detecta la zona de ojos y los cuadros del parpadeo (donde el ojo cambia de forma frente al
+    primero), deja todos los cuadros con los ojos abiertos (los del primero) y devuelve
+    (zona, ojos del parpadeo en orden). (None, []) si no hay parpadeo ni ojos (Norte)."""
+    if len(cuadros) < 2:
+        return None, []
+    zona = _zona_ojos(cuadros)
+    if zona is None:
+        return None, []
+    ojos = [c.subsurface(zona).copy() for c in cuadros]
+    base = ojos[0]                           # cuadro 0 = ojos abiertos (referencia)
+    difs = [_dif_ojos(o, base) for o in ojos]
+    maxd = max(difs)
+    if maxd < 8:                             # los ojos casi no cambian: no hay parpadeo
+        return None, []
+    parpadeo = [o for o, d in zip(ojos, difs) if d > maxd * 0.35]   # cuadros con el ojo cerrandose
+    for c in cuadros:                        # todos con los ojos abiertos
+        c.blit(base, zona)
+    return (zona, parpadeo) if parpadeo else (None, [])
 
 
 def _cortar(hoja):
