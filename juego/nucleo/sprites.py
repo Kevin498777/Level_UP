@@ -140,9 +140,10 @@ def _cortar(hoja):
 
 
 # Hojas de caminar: indice de direccion -> archivo. Las de ESPEJOS salen volteando otra en horizontal.
-HOJAS_CAMINAR = {0: "guerrero_caminar_sur.png", 2: "guerrero_caminar_este.png", 3: "guerrero_caminar_noreste.png",
+HOJAS_CAMINAR = {0: "guerrero_caminar_sur.png", 1: "guerrero_caminar_sureste.png",
+                 2: "guerrero_caminar_este.png", 3: "guerrero_caminar_noreste.png",
                  4: "guerrero_caminar_norte.png"}
-ESPEJOS = {5: 3, 6: 2}                       # noroeste = noreste y oeste = este, volteados
+ESPEJOS = {5: 3, 6: 2, 7: 1}                 # noroeste=noreste, oeste=este, suroeste=sureste (volteados)
 
 
 def cargar_guerrero():
