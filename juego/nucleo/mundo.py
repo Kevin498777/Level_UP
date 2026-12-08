@@ -830,6 +830,17 @@ ALFA_PANTALLA_MUERTE = 170
 DURACION_AVISO_TOTEM = 3.5         # s que se ve "El Tótem de vida te salvó"
 COLOR_TOTEM_AVISO = (120, 240, 150)
 # Teclas para probar: solo le funcionan al personaje de pruebas (shadow498)
+def _invocar_delante(fauna, jugador, clave):
+    """Invoca la criatura 'clave' 100px delante del jugador, subiendo su nivel si hace falta."""
+    nivel = next((n for c, _, n, _ in FAUNA.CRIATURAS_INVOCABLES if c == clave), 1)
+    objetivo = min(nivel, jugador.nivel_maximo)
+    while jugador.nivel < objetivo:
+        jugador.subir_nivel()
+    rad = math.radians(jugador.angulo)
+    p = jugador.posicion + pygame.Vector2(math.sin(rad), -math.cos(rad)) * 100
+    return fauna.invocar(clave, p.x, p.y)
+
+
 TECLAS_PRUEBA = (pygame.K_h, pygame.K_j, pygame.K_k, pygame.K_l, pygame.K_n, pygame.K_p, pygame.K_t, pygame.K_y,
                  pygame.K_0, pygame.K_f, pygame.K_u, pygame.K_o)
 CORRUPCION_PRUEBA = 25.0           # [U] (prueba): corrupcion que gana Darkness
@@ -2132,6 +2143,7 @@ def iniciar_mundo(config):
         - 'dar_todo': todas las armas, todas las habilidades y todos los objetos (anillos al
           máximo + tótems) en el inventario."""
         j.inspector = bool(config.get("inspector"))     # ShadowGOD (ver Personaje.inspector)
+        j.es_pruebas = bool(config.get("es_pruebas", False))   # shadow498: pestanas extra del inventario
         if config.get("puntos_extra"):
             j.puntos_mejora += PUNTOS_PRUEBA_SHADOW
         if config.get("dar_todo"):
@@ -2655,7 +2667,9 @@ def iniciar_mundo(config):
                         jugador.soltar_habilidad(hab)
 
             elif evento.type == pygame.MOUSEWHEEL:
-                if jugador.inspector:                 # rueda arriba = acercar, abajo = alejar
+                if inventario_abierto and not muerto:   # rueda = desplazar la coleccion del inventario
+                    estado_inv["scroll"] = max(0, estado_inv.get("scroll", 0) - evento.y * 40)
+                elif jugador.inspector:                 # rueda arriba = acercar, abajo = alejar
                     cambiar_zoom(-1 if evento.y > 0 else 1)
 
             elif evento.type == pygame.MOUSEBUTTONDOWN:
@@ -2730,6 +2744,10 @@ def iniciar_mundo(config):
                         pass                      # clic dentro del inventario: no mueve al personaje
                     elif click_btn and click_btn.startswith("__inv__"):
                         manejar_clic_inventario(click_btn, jugador, estado_inv, pygame.time.get_ticks() / 1000.0)
+                        clave_inv = estado_inv.pop("invocar", None)
+                        if clave_inv:
+                            ok_inv, msg_inv = _invocar_delante(fauna, jugador, clave_inv)
+                            estado_inv["mensaje"] = (msg_inv, pygame.time.get_ticks() / 1000.0, not ok_inv)
                     elif click_btn:
                         info_abierta = None
                         jugador.subir_stat(click_btn)

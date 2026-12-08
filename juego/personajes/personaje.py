@@ -268,6 +268,7 @@ class Personaje:
         # ShadowGOD (personaje de inspeccion del mapa): no recibe dano, nadie lo detecta, lo
         # atraviesa todo y se teletransporta al punto marcado (mover_a)
         self.inspector = False
+        self.es_pruebas = False          # shadow498: personaje de pruebas (pestanas extra)
         # Estadistica oculta "asesino": +10 por cada humano que mata el jugador (Fase 4). Con 100
         # no podra entrar en la Ciudad Humana (futuro). Se conserva al morir (mundo.reaparecer).
         self.asesino = 0
@@ -423,6 +424,18 @@ class Personaje:
             self.coleccion_habilidades.append(h)
             if None in self.huecos_habilidades:
                 self.huecos_habilidades[self.huecos_habilidades.index(None)] = h
+        self._sincronizar_habilidades()
+
+    def quitar_dominio(self):
+        """Quita el dominio de la tecla [5] y sus habilidades propias (solo pruebas)."""
+        propias = self.dominio.habilidades_propias if self.dominio is not None else []
+        for h in propias:
+            if h in self.huecos_habilidades:
+                self._retirar_habilidad(h)
+                self.huecos_habilidades[self.huecos_habilidades.index(h)] = None
+            if h in self.coleccion_habilidades:
+                self.coleccion_habilidades.remove(h)
+        self.dominio = None
         self._sincronizar_habilidades()
 
     # ---------------------------------------------------------------- Anillo Sol y Luna

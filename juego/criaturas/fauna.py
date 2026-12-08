@@ -454,6 +454,37 @@ NIVEL_LOBO_SOLITARIO = 7
 NIVEL_OSO_BLANCO = 10
 
 
+# Criaturas que shadow498 puede invocar desde el inventario: (clave, nombre, nivel_mundo, categoria).
+CRIATURAS_INVOCABLES = [
+    ("conejo", "Conejo", 1, "Fauna"),
+    ("venado", "Venado", 1, "Fauna"),
+    ("jabali", "Jabali", 1, "Fauna"),
+    ("zorro", "Zorro", 1, "Fauna"),
+    ("oso", "Oso", 1, "Fauna"),
+    ("cocodrilo", "Cocodrilo", 5, "Fauna"),
+    ("manada", "Manada de lobos", 5, "Fauna"),
+    ("lobo_solitario", "Lobo solitario", 7, "Fauna"),
+    ("oso_blanco", "Oso blanco", 10, "Fauna"),
+    ("slime_pequeno", "Slime pequeno", 1, "Monstruo"),
+    ("slime", "Slime", 5, "Monstruo"),
+    ("gran_slime", "Gran slime", 5, "Monstruo"),
+    ("rana", "Rana venenosa", 5, "Monstruo"),
+    ("armadillo", "Armadillo", 5, "Monstruo"),
+    ("cabana_goblin", "Cabana goblin", 5, "Monstruo"),
+    ("grupo_ogros", "Grupo de ogros", 12, "Monstruo"),
+    ("tigre", "Tigre blanco", 12, "Monstruo"),
+    ("espiritu_fuego", "Espiritu de fuego", 12, "Monstruo"),
+    ("espiritu_viento", "Espiritu de viento", 12, "Monstruo"),
+    ("espiritu_agua", "Espiritu de agua", 12, "Monstruo"),
+    ("espiritu_tierra", "Espiritu de tierra", 12, "Monstruo"),
+    ("minotauro", "Minotauro", 15, "Monstruo"),
+    ("dragon", "Dragon", 30, "Monstruo"),
+    ("golem", "Golem", 30, "Monstruo"),
+    ("demonio_bajo", "Demonio bajo", 30, "Monstruo"),
+    ("demonio_superior", "Demonio superior", 35, "Monstruo"),
+]
+
+
 class SistemaFauna:
     def __init__(self, limite, vegetacion, charcos, rocas=(), nivel_mundo=None):
         """'nivel_mundo': con el empieza la aparicion por nivel (subir_nivel). None: todos los
@@ -565,6 +596,78 @@ class SistemaFauna:
         if antes < NIVEL_OSO_BLANCO <= nivel:
             self._crear_oso_blanco(evitar)
         self.monstruos.subir_nivel(nivel, evitar)
+
+    def invocar(self, clave, x, y):
+        """Invoca UNA criatura en (x, y) (modo prueba de shadow498). Devuelve (ok, mensaje)."""
+        from juego.criaturas import monstruos as M
+        pos = pygame.Vector2(x, y)
+
+        def _cercano(cosas, punto_de):
+            cosas = list(cosas)
+            return min(cosas, key=lambda c: (punto_de(c) - pos).length()) if cosas else None
+
+        simples = {"slime_pequeno": M.SlimePequeno, "slime": M.Slime, "gran_slime": M.GranSlime,
+                   "armadillo": M.Armadillo, "tigre": M.TigreBlanco, "minotauro": M.Minotauro,
+                   "espiritu_fuego": M.EspirituFuego, "espiritu_viento": M.EspirituViento,
+                   "espiritu_tierra": M.EspirituTierra, "dragon": M.Dragon, "golem": M.Golem,
+                   "demonio_bajo": M.DemonioBajo, "demonio_superior": M.DemonioSuperior}
+        try:
+            if clave == "conejo":
+                mad = Madriguera(pos)
+                self.madrigueras.append(mad)
+                conejo = ConejoSalvaje(mad)
+                conejo.posicion = pygame.Vector2(pos)
+                self.conejos.append(conejo)
+            elif clave == "venado":
+                self.venados.append(Venado(x, y))
+            elif clave == "jabali":
+                self.jabalies.append(Jabali(x, y))
+            elif clave == "zorro":
+                self.zorros.append(Zorro(x, y))
+            elif clave == "lobo_solitario":
+                self.lobos_solitarios.append(LoboSolitario(x, y))
+            elif clave == "manada":
+                self.manadas.append(Manada(pos))
+            elif clave in ("oso", "oso_blanco"):
+                cuevas = [r for r in self.rocas if getattr(r, "es_cueva", False)] or self.rocas
+                roca = _cercano(cuevas, lambda r: pygame.Vector2(r.rect.center))
+                if roca is None:
+                    return False, "No hay rocas para la cueva del oso"
+                oso = (OsoBlanco if clave == "oso_blanco" else Oso)(roca)
+                oso.posicion = pygame.Vector2(pos)
+                self.osos.append(oso)
+            elif clave == "cocodrilo":
+                lago = _cercano(self.charcos, lambda c: c.centro)
+                if lago is None:
+                    return False, "No hay lago para el cocodrilo"
+                coco = Cocodrilo(lago)
+                coco.posicion = pygame.Vector2(pos)
+                self.cocodrilos.append(coco)
+            elif clave == "rana":
+                lago = _cercano(self.charcos, lambda c: c.centro)
+                if lago is None:
+                    return False, "No hay lago para la rana"
+                self.monstruos.vivos.append(M.RanaVenenosa(x, y, lago))
+            elif clave == "espiritu_agua":
+                lago = _cercano(self.charcos, lambda c: c.centro)
+                if lago is None:
+                    return False, "No hay lago para el espiritu de agua"
+                self.monstruos.vivos.append(M.EspirituAgua(x, y, lago))
+            elif clave == "cabana_goblin":
+                cabana = M.CabanaGoblin(pos)
+                self.monstruos.cabanas.append(cabana)
+                self.monstruos.vivos += cabana.poblar(max(self.monstruos.nivel, M.Goblin.NIVEL))
+            elif clave == "grupo_ogros":
+                grupo = M.GrupoOgros(pos)
+                self.monstruos.ogros.append(grupo)
+                self.monstruos.vivos += grupo.poblar(max(self.monstruos.nivel, M.Ogro.NIVEL))
+            elif clave in simples:
+                self.monstruos.vivos.append(simples[clave](x, y))
+            else:
+                return False, "Criatura desconocida: %s" % clave
+        except Exception:
+            return False, "No se pudo invocar: %s" % clave
+        return True, "Invocada"
 
     def _crear_manadas(self, evitar=None):
         for _ in range(LOBO_MANADAS):

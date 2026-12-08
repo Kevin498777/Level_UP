@@ -19,7 +19,7 @@ MARGEN_INVENTARIO = 20          # separación mínima con el borde del área del
 ALFA_VELO_INVENTARIO = 110      # oscurecido del mundo detrás (sigue viéndose)
 VIDA_BAJA_AVISO = 0.30          # por debajo de este % de vida el borde parpadea en rojo
 DURACION_MENSAJE = 2.5          # s que se ve un aviso (p. ej. "no puedes equipar...")
-PESTANAS = (("personaje", "Personaje"), ("equipo", "Equipo"), ("talismanes", "Talismanes"), ("gacha", "Gacha"))
+PESTANAS = (("personaje", "Personaje"), ("herramientas", "Herramientas"), ("habilidades", "Habilidades"), ("talismanes", "Talismanes"), ("dominios", "Dominios"), ("gacha", "Gacha"))
 HISTORIAL_GACHA = 8             # tiradas que recuerda el historial
 
 COLOR_FONDO = (18, 21, 29)
@@ -126,9 +126,16 @@ def rect_inventario(area):
     return rect
 
 
+def pestanas_visibles(jugador):
+    """Pestañas a mostrar para este jugador (shadow498 ve además las de prueba)."""
+    if getattr(jugador, "es_pruebas", False):
+        return PESTANAS + (("teclas", "Teclas"), ("invocar", "Invocar"))
+    return PESTANAS
+
+
 def nuevo_estado_inventario():
     """Estado de la ventana: pestaña abierta y último aviso (texto, momento, es_error)."""
-    return {"pestana": "personaje", "mensaje": None}
+    return {"pestana": "personaje", "mensaje": None, "scroll": 0}
 
 
 def manejar_clic_inventario(clave, jugador, estado, tiempo):
@@ -140,6 +147,7 @@ def manejar_clic_inventario(clave, jugador, estado, tiempo):
     arg = partes[3] if len(partes) > 3 else ""
     if accion == "tab":
         estado["pestana"] = arg
+        estado["scroll"] = 0
     elif accion == "tirar":
         from juego.equipo import gacha as G
         if G.ruleta_girando(estado.get("ruleta"), tiempo):
@@ -157,6 +165,16 @@ def manejar_clic_inventario(clave, jugador, estado, tiempo):
         nombre = jugador.dominio_ofrecido
         G.responder_dominio(jugador, arg == "si")
         estado["mensaje"] = (f"{nombre}: va en [5]" if arg == "si" else f"{nombre} rechazado", tiempo, False)
+    elif accion == "dom_probar":
+        from juego.equipo.dominio import DOMINIOS
+        jugador.recibir_dominio(DOMINIOS[arg]())
+        estado["mensaje"] = (f"Dominio {arg} equipado en [5]", tiempo, False)
+    elif accion == "dom_quitar":
+        jugador.quitar_dominio()
+        estado["mensaje"] = ("Dominio quitado", tiempo, False)
+    elif accion == "invocar":
+        estado["invocar"] = arg
+        estado["mensaje"] = ("Invocando...", tiempo, False)
     elif accion == "equipar":
         ok, motivo = jugador.talismanes.equipar(arg)
         if ok:
@@ -173,9 +191,6 @@ def manejar_clic_inventario(clave, jugador, estado, tiempo):
         hueco = int(partes[4])
         if jugador.equipar_habilidad(hab, hueco):
             estado["mensaje"] = (f"{hab.nombre_mostrado} va ahora en [{hueco + 2}]", tiempo, False)
-    elif accion == "recargar":
-        ok, motivo = jugador.recargar_luminoso()
-        estado["mensaje"] = (f"{TL.nombre_objeto(arg)} recargado" if ok else motivo, tiempo, not ok)
     elif accion == "quitar":
         hueco = int(arg)
         id_obj = jugador.talismanes.huecos[hueco]
@@ -183,6 +198,9 @@ def manejar_clic_inventario(clave, jugador, estado, tiempo):
         jugador.recalcular_talismanes()
         if id_obj:
             estado["mensaje"] = (f"{TL.nombre_objeto(id_obj)} quitado", tiempo, False)
+    elif accion == "recargar":
+        ok, motivo = jugador.recargar_luminoso()
+        estado["mensaje"] = (f"{TL.nombre_objeto(arg)} recargado" if ok else motivo, tiempo, not ok)
     return True
 
 
@@ -222,11 +240,20 @@ def dibujar_inventario(pantalla, area, jugador, fuentes, tiempo, estado=None):
     if estado is None:
         estado = nuevo_estado_inventario()
     _texto(pantalla, f_titulo, "INVENTARIO", COLOR_TITULO, (x0, y0))
-    # Pestañas
-    tx = x0 + 150
-    for clave_p, nombre_p in PESTANAS:
-        sup = f_sub.render(nombre_p, True, (255, 255, 255))
-        r_tab = pygame.Rect(tx, y0, sup.get_width() + 24, 28)
+    # Pestañas (una sola fila; la fuente se encoge si no caben todas)
+    pestanas = pestanas_visibles(jugador)
+    pad, gap = 16, 5
+    tx0 = x0 + f_titulo.size("INVENTARIO")[0] + 20
+    reserva_der = 120 if vida_baja else 56          # botón de cerrar y aviso de vida baja
+    disp = (caja.right - reserva_der) - tx0
+    f_det = fuentes["hab_det"]
+    def _ancho_fila(fnt):
+        return sum(fnt.size(n)[0] + pad for _, n in pestanas) + gap * (len(pestanas) - 1)
+    f_tab = next((f for f in (f_sub, f_det, f_mini) if _ancho_fila(f) <= disp), f_mini)
+    tx = tx0
+    for clave_p, nombre_p in pestanas:
+        sup = f_tab.render(nombre_p, True, (255, 255, 255))
+        r_tab = pygame.Rect(tx, y0 + 1, sup.get_width() + pad, 26)
         activa = estado["pestana"] == clave_p
         hover = r_tab.collidepoint(raton)
         pygame.draw.rect(pantalla, (48, 58, 82) if activa else ((36, 42, 58) if hover else (26, 30, 40)), r_tab,
@@ -234,10 +261,9 @@ def dibujar_inventario(pantalla, area, jugador, fuentes, tiempo, estado=None):
         pygame.draw.rect(pantalla, COLOR_TITULO if activa else COLOR_BORDE, r_tab, width=1, border_radius=6)
         pantalla.blit(sup, sup.get_rect(center=r_tab.center))
         botones[f"__inv__tab__{clave_p}"] = r_tab
-        tx = r_tab.right + 8
-    aviso = "¡VIDA BAJA!" if vida_baja else "El mundo sigue en marcha"
-    _texto(pantalla, f_mini, aviso, (255, 110, 110) if vida_baja else (130, 140, 160),
-           (caja.right - 64, y0 + 9), derecha=True)
+        tx = r_tab.right + gap
+    if vida_baja:
+        _texto(pantalla, f_mini, "¡VIDA BAJA!", (255, 110, 110), (caja.right - 52, y0 + 9), derecha=True)
     rect_x = pygame.Rect(caja.right - 46, y0 - 2, 30, 30)
     hover_x = rect_x.collidepoint(raton)
     pygame.draw.rect(pantalla, (170, 55, 55) if hover_x else (60, 34, 40), rect_x, border_radius=6)
@@ -254,26 +280,60 @@ def dibujar_inventario(pantalla, area, jugador, fuentes, tiempo, estado=None):
                                      ancho_util, caja.bottom - 14 - alto_desc - 10, estado)
         _caja_descripcion(pantalla, f_txt, pygame.Rect(x0, caja.bottom - 14 - alto_desc, ancho_util, alto_desc),
                           descripcion, estado, tiempo,
-                          f"Gacha{' mejorado' if G.gacha_mejorado(jugador) else ''}: pulsa TIRAR para gastar {G.costo_tirada(jugador)} monedas. Lo que consigas va a las pestañas Equipo y "
-                          "Talismanes. Cuidado: el mundo sigue en marcha.")
+                          f"Gacha{' mejorado' if G.gacha_mejorado(jugador) else ''}: pulsa TIRAR para gastar {G.costo_tirada(jugador)} monedas. Lo que consigas va a las pestañas Herramientas, "
+                          "Habilidades y Talismanes. Cuidado: el mundo sigue en marcha.")
         botones["__inv_fondo__"] = caja
         return botones
-    if estado["pestana"] == "equipo":
-        descripcion = _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y0 + 44,
-                                      ancho_util, caja.bottom - 14 - alto_desc - 10)
+    if estado["pestana"] == "herramientas":
+        descripcion = _pestana_herramientas(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y0 + 44,
+                                             ancho_util, caja.bottom - 14 - alto_desc - 10, estado)
         _caja_descripcion(pantalla, f_txt, pygame.Rect(x0, caja.bottom - 14 - alto_desc, ancho_util, alto_desc),
                           descripcion, estado, tiempo,
-                          "Elige qué herramienta llevar y qué habilidades van en [2] [3] [4]. "
+                          "Elige qué herramienta llevar (se saca o guarda con [1]). Rueda para ver todas. "
                           "Cuidado: el mundo sigue en marcha mientras cambias.")
+        botones["__inv_fondo__"] = caja
+        return botones
+    if estado["pestana"] == "habilidades":
+        descripcion = _pestana_habilidades(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y0 + 44,
+                                           ancho_util, caja.bottom - 14 - alto_desc - 10)
+        _caja_descripcion(pantalla, f_txt, pygame.Rect(x0, caja.bottom - 14 - alto_desc, ancho_util, alto_desc),
+                          descripcion, estado, tiempo,
+                          "Elige qué habilidades van en [2] [3] [4]. "
+                          "Cuidado: el mundo sigue en marcha mientras cambias.")
+        botones["__inv_fondo__"] = caja
+        return botones
+    if estado["pestana"] == "invocar":
+        _pestana_invocar(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y0 + 44,
+                         ancho_util, caja.bottom - 14 - alto_desc - 10, estado)
+        _caja_descripcion(pantalla, f_txt, pygame.Rect(x0, caja.bottom - 14 - alto_desc, ancho_util, alto_desc),
+                          None, estado, tiempo,
+                          "Invoca cualquier criatura 100px delante de ti; si tu nivel es menor sube solo. Rueda para ver todas.")
+        botones["__inv_fondo__"] = caja
+        return botones
+    if estado["pestana"] == "teclas":
+        _pestana_teclas(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y0 + 44,
+                        ancho_util, caja.bottom - 14 - alto_desc - 10)
+        _caja_descripcion(pantalla, f_txt, pygame.Rect(x0, caja.bottom - 14 - alto_desc, ancho_util, alto_desc),
+                          None, estado, tiempo,
+                          "Guia de las teclas de prueba de shadow498. Se usan jugando, no dentro del inventario.")
+        botones["__inv_fondo__"] = caja
+        return botones
+    if estado["pestana"] == "dominios":
+        descripcion = _pestana_dominios(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y0 + 44,
+                                        ancho_util, caja.bottom - 14 - alto_desc - 10)
+        _caja_descripcion(pantalla, f_txt, pygame.Rect(x0, caja.bottom - 14 - alto_desc, ancho_util, alto_desc),
+                          descripcion, estado, tiempo,
+                          "Tu expansion de dominio va en la tecla [5]. Se consigue en el Gacha azul (nivel 50)."
+                          + (" shadow498 puede equipar cualquiera para probarlo." if getattr(jugador, 'es_pruebas', False) else ""))
         botones["__inv_fondo__"] = caja
         return botones
     if estado["pestana"] == "talismanes":
         descripcion = _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y0 + 44,
-                                          ancho_util, caja.bottom - 14 - alto_desc - 10)
+                                          ancho_util, caja.bottom - 14 - alto_desc - 10, estado)
         _caja_descripcion(pantalla, f_txt, pygame.Rect(x0, caja.bottom - 14 - alto_desc, ancho_util, alto_desc),
                           descripcion, estado, tiempo,
                           "Pasa el ratón sobre un talismán para ver su efecto. Pulsa Equipar o Quitar. "
-                          "Solo funcionan los equipados (3 huecos; 4 desde el nivel 10 y 5 desde el 20).")
+                          "Solo funcionan los equipados (3 huecos; 4 desde el nivel 10 y 5 desde el 20). Usa la rueda para ver toda la colección.")
         botones["__inv_fondo__"] = caja
         return botones
 
@@ -512,9 +572,6 @@ def _descripcion_talisman(jugador, id_obj):
                 f"equipado, gastas uno, vuelves al centro con la vida llena y no pierdes nada.")
     d = TL.ANILLOS[id_obj]
     n = col.anillos[id_obj]
-    if col.esta_roto(id_obj) and d.get("recargable"):
-        return (f"{d['nombre']} APAGADO (Nv {n}/{d['nivel_max']}): no ilumina. Pulsa Recargar en su tarjeta "
-                f"({TL.LUMINOSO_RECARGA_ENERGIA} de energía) para volver a encenderlo.")
     if col.esta_roto(id_obj):
         return (f"{d['nombre']} ROTO (Nv {n}/{d['nivel_max']}): perdió su magia y no da ningún efecto. "
                 f"Consigue otro igual (Gacha o vendedor) para repararlo"
@@ -530,21 +587,20 @@ def _subtitulo_anillo(col, id_obj):
     d = TL.ANILLOS[id_obj]
     sub = f"{TL.NOMBRE_RAREZA[d['rareza']]} · Nv {col.anillos[id_obj]}/{d['nivel_max']}"
     if col.esta_roto(id_obj):
-        return sub + (" · APAGADO" if d.get("recargable") else " · ROTO")
+        return sub + " · ROTO"
     if "durabilidad" in d:
         return sub + f" · Dur. {math.ceil(col.durabilidad_actual(id_obj))}/{col.durabilidad_max(id_obj)}"
     return sub
 
 
 def _boton_recargar(pantalla, fuente, col, id_obj, rect, botones):
-    """Botón Recargar de los anillos recargables (luminoso, LUMINOSO_RECARGA_ENERGIA de energía): activo si
-    le falta durabilidad."""
+    """Boton Recargar de los anillos recargables (luminoso): activo si le falta durabilidad."""
     if id_obj != TL.TOTEM and TL.ANILLOS[id_obj].get("recargable"):
         _boton_texto(pantalla, fuente, rect, "Recargar", col.puede_recargar(id_obj),
                      botones, f"__inv__recargar__{id_obj}", color=(230, 235, 150))
 
 
-def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin):
+def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin, estado):
     """Huecos equipados arriba y la colección abajo. Devuelve la descripción bajo el ratón."""
     f_sub = fuentes["hab_nom"]
     f_txt = fuentes["hab_det"]
@@ -617,12 +673,24 @@ def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, 
     columnas = 4
     ancho_c = (ancho - (columnas - 1) * 10) // columnas
     alto_c = 60
+    paso_fila = alto_c + 8
+    filas_tot = (len(objetos) + columnas - 1) // columnas
+    alto_area = y_fin - y
+    alto_cont = filas_tot * paso_fila - 8
+    scroll_max = max(0, alto_cont - alto_area)
+    scroll = max(0, min(estado.get("scroll", 0), scroll_max))
+    estado["scroll"] = scroll
+    area_colec = pygame.Rect(x0, y, ancho, alto_area)
+    clip_prev = pantalla.get_clip()
+    pantalla.set_clip(area_colec)
     for idx, id_obj in enumerate(objetos):
         fila, colm = divmod(idx, columnas)
-        r = pygame.Rect(x0 + colm * (ancho_c + 10), y + fila * (alto_c + 8), ancho_c, alto_c)
-        if r.bottom > y_fin:
-            break
-        hover = r.collidepoint(raton)
+        ry = y + fila * paso_fila - scroll
+        r = pygame.Rect(x0 + colm * (ancho_c + 10), ry, ancho_c, alto_c)
+        if r.bottom < y or r.top > y_fin:          # fuera del area visible
+            continue
+        visible = r.top >= y and r.bottom <= y_fin  # solo las tarjetas enteras son clicables
+        hover = visible and r.collidepoint(raton)
         color = TL.color_objeto(id_obj)
         equipado = col.esta_equipado(id_obj)
         pygame.draw.rect(pantalla, COLOR_TARJETA_HOVER if hover else COLOR_TARJETA, r, border_radius=8)
@@ -637,13 +705,23 @@ def _pestana_talismanes(pantalla, jugador, fuentes, botones, raton, tiempo, x0, 
             sub = _subtitulo_anillo(col, id_obj)
         _texto(pantalla, f_mini, sub, color, (r.x + 46, r.y + 24))
         rb = pygame.Rect(r.right - 72, r.bottom - 21, 64, 17)
-        if equipado:
+        if not visible:
+            pass
+        elif equipado:
             _boton_texto(pantalla, f_mini, rb, "Equipado", False, botones, "")
         else:
             _boton_texto(pantalla, f_mini, rb, "Equipar", True, botones, f"__inv__equipar__{id_obj}")
-        _boton_recargar(pantalla, f_mini, col, id_obj, pygame.Rect(r.right - 140, r.bottom - 21, 62, 17), botones)
+        if visible:
+            _boton_recargar(pantalla, f_mini, col, id_obj, pygame.Rect(r.right - 140, r.bottom - 21, 62, 17), botones)
         if hover:
             descripcion = _descripcion_talisman(jugador, id_obj)
+    pantalla.set_clip(clip_prev)
+    if scroll_max > 0:                              # barra de desplazamiento
+        rail = pygame.Rect(x0 + ancho - 4, y, 4, alto_area)
+        pygame.draw.rect(pantalla, (40, 46, 60), rail, border_radius=2)
+        alto_pulg = max(24, int(alto_area * alto_area / alto_cont))
+        yp = y + int((alto_area - alto_pulg) * scroll / max(1, scroll_max))
+        pygame.draw.rect(pantalla, (110, 130, 170), pygame.Rect(rail.x, yp, 4, alto_pulg), border_radius=2)
     return descripcion
 
 
@@ -669,60 +747,136 @@ def _descripcion_con_potenciada(hab):
     return f"{hab.descripcion} {nombre_pot} desbloqueada: súbela al Nv {hab._nivel_max_base} para usarla."
 
 
-def _pestana_equipo(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin):
-    """Herramientas (izquierda) y habilidades (derecha): las conseguidas se pueden equipar,
-    las que faltan se ven bloqueadas. Devuelve la descripción bajo el ratón."""
+class _JugadorIcono:
+    """Jugador-fantasma para dibujar un arma dentro de un recuadro del inventario."""
+    def __init__(self, x, y):
+        self.posicion = pygame.Vector2(x, y)
+        self.radio = 6
+        self.angulo = 130              # diagonal: lee como un arma en reposo
+        self.escala_arma = 1.0
+        self.golpeando = False
+        self.angulo_swing = 0.0
+
+
+def _icono_arma(pantalla, rect, arma, apagado=False):
+    """Dibuja el arma (o un marcador) dentro de un recuadro pequeno, recortada al recuadro."""
+    pygame.draw.rect(pantalla, (12, 14, 20), rect, border_radius=6)
+    clip_prev = pantalla.get_clip()
+    pantalla.set_clip(rect)
+    dibujada = False
+    if arma is not None:
+        prev = getattr(arma, "activa", None)
+        try:
+            arma.activa = True
+            arma.dibujar(pantalla, _JugadorIcono(rect.centerx - 8, rect.centery - 3))
+            dibujada = True
+        except Exception:
+            dibujada = False
+        finally:
+            if prev is not None:
+                arma.activa = prev
+    pantalla.set_clip(clip_prev)
+    if not dibujada:
+        col = getattr(arma, "color_hoja", (150, 158, 172))
+        pygame.draw.line(pantalla, col, (rect.x + 9, rect.bottom - 9), (rect.right - 9, rect.y + 9), 3)
+    if apagado:
+        velo = pygame.Surface(rect.size, pygame.SRCALPHA)
+        velo.fill((12, 14, 20, 150))
+        pantalla.blit(velo, rect.topleft)
+    pygame.draw.rect(pantalla, (44, 50, 64), rect, width=1, border_radius=6)
+
+
+def _pestana_herramientas(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin, estado):
+    """Herramientas como tarjetas con su imagen. Se equipan las conseguidas; las que faltan van
+    bloqueadas. Se desplaza con la rueda si no caben. Devuelve la descripcion bajo el raton."""
     from juego.equipo.herramientas import HERRAMIENTAS_DISPONIBLES
-    from juego.equipo.habilidades import HABILIDADES_DISPONIBLES
     f_sub = fuentes["hab_nom"]
     f_txt = fuentes["hab_det"]
     f_mini = fuentes["hab_mini"]
     descripcion = None
-
-    # ---- Herramientas
-    ancho_izq = int(ancho * 0.32)
     _texto(pantalla, f_sub, "Herramientas", COLOR_TEXTO, (x0, y))
     _texto(pantalla, f_mini, f"{len(jugador.coleccion_herramientas)}/{len(HERRAMIENTAS_DISPONIBLES)}",
-           COLOR_TEXTO_SUAVE, (x0 + ancho_izq, y + 4), derecha=True)
-    yh = y + 26
-    n = len(HERRAMIENTAS_DISPONIBLES)
-    alto_h = min(34, (y_fin - yh - (n - 1) * 4) // n)      # una linea por herramienta: caben todas
-    for nombre, clase in HERRAMIENTAS_DISPONIBLES.items():
+           COLOR_TEXTO_SUAVE, (x0 + ancho, y + 4), derecha=True)
+    y += 26
+    nombres = list(HERRAMIENTAS_DISPONIBLES)
+    columnas = 4
+    ancho_c = (ancho - (columnas - 1) * 8) // columnas
+    alto_c = 72
+    paso = alto_c + 8
+    filas = (len(nombres) + columnas - 1) // columnas
+    alto_area = y_fin - y
+    alto_cont = filas * paso - 8
+    scroll_max = max(0, alto_cont - alto_area)
+    scroll = max(0, min(estado.get("scroll", 0), scroll_max))
+    estado["scroll"] = scroll
+    area = pygame.Rect(x0, y, ancho, alto_area)
+    clip_prev = pantalla.get_clip()
+    pantalla.set_clip(area)
+    for k, nombre in enumerate(nombres):
+        clase = HERRAMIENTAS_DISPONIBLES[nombre]
+        fila, colm = divmod(k, columnas)
+        ry = y + fila * paso - scroll
+        r = pygame.Rect(x0 + colm * (ancho_c + 8), ry, ancho_c, alto_c)
+        if r.bottom < y or r.top > y_fin:
+            continue
+        visible = r.top >= y and r.bottom <= y_fin
+        hover = visible and r.collidepoint(raton)
         rareza = TL.NOMBRE_RAREZA[clase.rareza]
-        r = pygame.Rect(x0, yh, ancho_izq, alto_h)
-        hover = r.collidepoint(raton)
         herr = jugador.buscar_herramienta(nombre)
         equipada = herr is not None and herr is jugador.herramienta
+        caja_ic = pygame.Rect(r.x + 8, r.y + (alto_c - 44) // 2, 44, 44)
+        tx = caja_ic.right + 10
         if herr is None:
             pygame.draw.rect(pantalla, (22, 25, 33), r, border_radius=8)
             pygame.draw.rect(pantalla, (44, 50, 64), r, width=1, border_radius=8)
-            _texto(pantalla, f_txt, nombre, (95, 102, 118), (r.x + 12, r.centery - f_txt.get_height() // 2))
-            _texto(pantalla, f_mini, "Gacha", (85, 92, 108), (r.right - 12, r.centery - f_mini.get_height() // 2), derecha=True)
+            try:
+                muestra = clase()
+            except Exception:
+                muestra = None
+            _icono_arma(pantalla, caja_ic, muestra, apagado=True)
+            _texto(pantalla, f_txt, _recortar(f_txt, nombre, r.right - tx - 8), (120, 128, 145), (tx, r.y + 12))
+            _texto(pantalla, f_mini, f"{rareza} - Gacha", (85, 92, 108), (tx, r.y + 34))
             if hover:
-                descripcion = f"{nombre} ({rareza}): aún no la tienes. Se consigue en el Gacha (a nivel 1)."
+                descripcion = f"{nombre} ({rareza}): aun no la tienes. Se consigue en el Gacha (a nivel 1)."
         else:
             _tarjeta(pantalla, r, hover, borde=(255, 215, 0) if equipada else None)
-            nombre = herr.nombre
-            _texto(pantalla, f_txt, nombre, (255, 255, 255), (r.x + 12, r.centery - f_txt.get_height() // 2))
-            estado = "ROTA" if herr.roto else f"Nv {herr.nivel}/{herr.nivel_max}"
-            alto_b = min(20, r.height - 4)
-            rb = pygame.Rect(r.right - 68, r.centery - alto_b // 2, 62, alto_b)
-            _texto(pantalla, f_mini, estado, (255, 90, 80) if herr.roto else (170, 205, 255),
-                   (rb.x - 8, r.centery - f_mini.get_height() // 2), derecha=True)
-            if equipada:
+            _icono_arma(pantalla, caja_ic, herr)
+            _texto(pantalla, f_txt, _recortar(f_txt, herr.nombre, r.right - tx - 8), (255, 255, 255), (tx, r.y + 8))
+            _texto(pantalla, f_mini, rareza, COLOR_TEXTO_SUAVE, (tx, r.y + 28))
+            estado_txt = "ROTA" if herr.roto else f"Nv {herr.nivel}/{herr.nivel_max}"
+            _texto(pantalla, f_mini, estado_txt, (255, 90, 80) if herr.roto else (170, 205, 255), (tx, r.y + 44))
+            rb = pygame.Rect(r.right - 80, r.bottom - 24, 72, 18)
+            if not visible:
+                pass
+            elif equipada:
                 _boton_texto(pantalla, f_mini, rb, "Equipada", False, botones, "")
             else:
                 idx = jugador.coleccion_herramientas.index(herr)
                 _boton_texto(pantalla, f_mini, rb, "Equipar", True, botones, f"__inv__herr__{idx}")
             if hover:
-                descripcion = (f"{nombre} ({rareza}, Nv {herr.nivel}/{herr.nivel_max}, durabilidad {herr.durabilidad:g}/{herr.durabilidad_max}): "
-                               + ("la llevas equipada. Sácala o guárdala con [1]." if equipada else
+                descripcion = (f"{herr.nombre} ({rareza}, Nv {herr.nivel}/{herr.nivel_max}, durabilidad {herr.durabilidad:g}/{herr.durabilidad_max}): "
+                               + ("la llevas equipada. Sacala o guardala con [1]." if equipada else
                                   "pulsa Equipar para llevarla. Conserva su nivel y su durabilidad; empieza guardada."))
-        yh += alto_h + 4
+    pantalla.set_clip(clip_prev)
+    if scroll_max > 0:
+        rail = pygame.Rect(x0 + ancho - 4, y, 4, alto_area)
+        pygame.draw.rect(pantalla, (40, 46, 60), rail, border_radius=2)
+        alto_pulg = max(24, int(alto_area * alto_area / alto_cont))
+        yp = y + int((alto_area - alto_pulg) * scroll / max(1, scroll_max))
+        pygame.draw.rect(pantalla, (110, 130, 170), pygame.Rect(rail.x, yp, 4, alto_pulg), border_radius=2)
+    return descripcion
 
-    # ---- Habilidades
-    xh = x0 + ancho_izq + 16
-    ancho_der = x0 + ancho - xh
+
+def _pestana_habilidades(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin):
+    """Habilidades conseguidas (van en [2] [3] [4]) y las bloqueadas que faltan.
+    Devuelve la descripción bajo el ratón."""
+    from juego.equipo.habilidades import HABILIDADES_DISPONIBLES
+    f_sub = fuentes["hab_nom"]
+    f_txt = fuentes["hab_det"]
+    f_mini = fuentes["hab_mini"]
+    descripcion = None
+    xh = x0
+    ancho_der = ancho
     _texto(pantalla, f_sub, "Habilidades", COLOR_TEXTO, (xh, y))
     equipadas = " · ".join(f"[{i + 2}] {h.nombre_mostrado if h else '—'}" for i, h in enumerate(jugador.huecos_habilidades))
     if jugador.dominio is not None:
@@ -850,6 +1004,161 @@ def _filas_probabilidades(jugador):
             desc += f" Ya no queda nada que darte: baja al {_pct(G.PROB_AGOTADA)} y te da un anillo roto."
         filas.append((cat, titulo, detalle, desc))
     return filas
+
+
+TECLAS_GUIA = [
+    ("H", "Hitboxes", "Muestra u oculta las cajas de colision."),
+    ("J", "Simular golpe", "Desgasta el arma 1 (probar la rotura)."),
+    ("K", "+100 monedas", "Monedas para probar el Gacha."),
+    ("L", "Subir nivel", "+1 nivel y sus puntos de mejora (hasta 50)."),
+    ("N", "Dia / Noche", "Salta al inicio del dia o de la noche."),
+    ("O", "Dominio", "Otorga la siguiente expansion de dominio."),
+    ("P", "Rendimiento", "ms por fotograma en pantalla."),
+    ("T", "Talisman", "Un anillo o talisman al azar."),
+    ("U", "Corromper arma", "Sube la corrupcion del arma equipada."),
+    ("Y", "Objeto nuevo", "Una herramienta o habilidad al azar."),
+    ("F", "Stats al 100%", "Rellena todas tus estadisticas."),
+    ("0", "Sin recargas", "Limpia el cooldown actual de las habilidades."),
+]
+
+
+def _pestana_invocar(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin, estado):
+    """Botones para invocar cualquier criatura delante del jugador (solo shadow498). Con scroll."""
+    from juego.criaturas.fauna import CRIATURAS_INVOCABLES
+    f_sub = fuentes["hab_nom"]
+    f_txt = fuentes["hab_det"]
+    f_mini = fuentes["hab_mini"]
+    _texto(pantalla, f_sub, "Invocar criatura", COLOR_TEXTO, (x0, y))
+    _texto(pantalla, f_mini, "Aparece 100px delante - sube tu nivel si hace falta", COLOR_TEXTO_SUAVE, (x0 + 160, y + 4))
+    y += 28
+    cols = 3
+    ancho_c = (ancho - (cols - 1) * 8) // cols
+    alto_c = 52
+    paso = alto_c + 8
+    filas = (len(CRIATURAS_INVOCABLES) + cols - 1) // cols
+    alto_area = y_fin - y
+    alto_cont = filas * paso - 8
+    scroll_max = max(0, alto_cont - alto_area)
+    scroll = max(0, min(estado.get("scroll", 0), scroll_max))
+    estado["scroll"] = scroll
+    area = pygame.Rect(x0, y, ancho, alto_area)
+    clip_prev = pantalla.get_clip()
+    pantalla.set_clip(area)
+    for k, (clave, nombre, nivel, cat) in enumerate(CRIATURAS_INVOCABLES):
+        fila, colm = divmod(k, cols)
+        ry = y + fila * paso - scroll
+        r = pygame.Rect(x0 + colm * (ancho_c + 8), ry, ancho_c, alto_c)
+        if r.bottom < y or r.top > y_fin:
+            continue
+        visible = r.top >= y and r.bottom <= y_fin
+        hover = visible and r.collidepoint(raton)
+        _tarjeta(pantalla, r, hover)
+        col_cat = (120, 200, 255) if cat == "Fauna" else (255, 150, 120)
+        _texto(pantalla, f_txt, _recortar(f_txt, nombre, ancho_c - 24), (255, 255, 255), (r.x + 10, r.y + 7))
+        _texto(pantalla, f_mini, f"{cat} - Nv {nivel}", col_cat, (r.x + 10, r.y + 29))
+        rb = pygame.Rect(r.right - 78, r.bottom - 22, 70, 18)
+        if visible:
+            _boton_texto(pantalla, f_mini, rb, "Invocar", True, botones, f"__inv__invocar__{clave}", color=(120, 200, 140))
+    pantalla.set_clip(clip_prev)
+    if scroll_max > 0:
+        rail = pygame.Rect(x0 + ancho - 4, y, 4, alto_area)
+        pygame.draw.rect(pantalla, (40, 46, 60), rail, border_radius=2)
+        alto_pulg = max(24, int(alto_area * alto_area / alto_cont))
+        yp = y + int((alto_area - alto_pulg) * scroll / max(1, scroll_max))
+        pygame.draw.rect(pantalla, (110, 130, 170), pygame.Rect(rail.x, yp, 4, alto_pulg), border_radius=2)
+    return None
+
+
+def _pestana_teclas(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin):
+    """Guia de las teclas de prueba de shadow498 (solo informativa)."""
+    f_sub = fuentes["hab_nom"]
+    f_txt = fuentes["hab_det"]
+    f_mini = fuentes["hab_mini"]
+    _texto(pantalla, f_sub, "Teclas de prueba", COLOR_TEXTO, (x0, y))
+    _texto(pantalla, f_mini, "Solo shadow498 - se usan jugando, no en el inventario", COLOR_TEXTO_SUAVE, (x0 + 160, y + 4))
+    y += 28
+    columnas = 2
+    ancho_c = (ancho - (columnas - 1) * 12) // columnas
+    alto_c = 50
+    for k, (tecla, titulo, desc) in enumerate(TECLAS_GUIA):
+        fila, colm = divmod(k, columnas)
+        r = pygame.Rect(x0 + colm * (ancho_c + 12), y + fila * (alto_c + 6), ancho_c, alto_c)
+        if r.bottom > y_fin:
+            break
+        _tarjeta(pantalla, r, r.collidepoint(raton))
+        badge = pygame.Rect(r.x + 8, r.centery - 14, 28, 28)
+        pygame.draw.rect(pantalla, (48, 58, 82), badge, border_radius=6)
+        pygame.draw.rect(pantalla, COLOR_TITULO, badge, width=1, border_radius=6)
+        _texto(pantalla, f_txt, tecla, (255, 230, 120), badge.center, centro=True)
+        _texto(pantalla, f_txt, titulo, (255, 255, 255), (badge.right + 10, r.y + 7))
+        _texto(pantalla, f_mini, _recortar(f_mini, desc, r.right - badge.right - 18), COLOR_TEXTO_SUAVE,
+               (badge.right + 10, r.y + 27))
+    return None
+
+
+def _pestana_dominios(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin):
+    """Dominio equipado y el catalogo. shadow498 puede equipar cualquiera para probarlo."""
+    from juego.equipo.dominio import DOMINIOS
+    f_sub = fuentes["hab_nom"]
+    f_txt = fuentes["hab_det"]
+    f_mini = fuentes["hab_mini"]
+    descripcion = None
+    es_pruebas = getattr(jugador, "es_pruebas", False)
+    dom = jugador.dominio
+
+    _texto(pantalla, f_sub, "Dominio equipado", COLOR_TEXTO, (x0, y))
+    y += 26
+    r = pygame.Rect(x0, y, ancho, 80)
+    if dom is None:
+        pygame.draw.rect(pantalla, (22, 25, 33), r, border_radius=10)
+        txt = ("Sin dominio. Se consigue en el Gacha azul (nivel 50)."
+               + (" Abajo puedes equipar cualquiera para probarlo." if es_pruebas else ""))
+        _texto(pantalla, f_txt, txt, COLOR_TEXTO_SUAVE, r.center, centro=True)
+    else:
+        _tarjeta(pantalla, r, False, borde=(70, 150, 255))
+        _texto(pantalla, f_sub, dom.nombre, (255, 255, 255), (r.x + 14, r.y + 10))
+        activo = getattr(dom, "estado", "") == "ACTIVA"
+        _texto(pantalla, f_mini, "ACTIVO" if activo else "listo - tecla [5]",
+               (0, 220, 255) if activo else (120, 255, 160),
+               ((r.right - 90) if es_pruebas else (r.right - 14), r.y + 12), derecha=True)
+        for i, ln in enumerate(_envolver(f_mini, dom.descripcion, r.width - 28)[:3]):
+            _texto(pantalla, f_mini, ln, COLOR_TEXTO, (r.x + 14, r.y + 32 + i * 14))
+        if es_pruebas:
+            _boton_texto(pantalla, f_mini, pygame.Rect(r.right - 78, r.y + 10, 70, 18), "Quitar", True, botones,
+                         "__inv__dom_quitar__", color=(230, 120, 110))
+    y += 80 + 16
+
+    _texto(pantalla, f_sub, "Dominios", COLOR_TEXTO, (x0, y))
+    _texto(pantalla, f_mini,
+           "Modo prueba: equipa cualquiera al instante" if es_pruebas else "Se consiguen en el Gacha azul si tienes su requisito",
+           (255, 220, 80) if es_pruebas else COLOR_TEXTO_SUAVE, (x0 + 100, y + 4))
+    y += 26
+    columnas = 2
+    ancho_c = (ancho - (columnas - 1) * 10) // columnas
+    alto_c = 92
+    for k, nombre in enumerate(DOMINIOS):
+        clase = DOMINIOS[nombre]
+        fila, colm = divmod(k, columnas)
+        r = pygame.Rect(x0 + colm * (ancho_c + 10), y + fila * (alto_c + 8), ancho_c, alto_c)
+        if r.bottom > y_fin:
+            break
+        hover = r.collidepoint(raton)
+        equipado = dom is not None and type(dom) is clase
+        _tarjeta(pantalla, r, hover, borde=(70, 150, 255) if equipado else None)
+        _texto(pantalla, f_txt, clase.NOMBRE, (255, 255, 255), (r.x + 12, r.y + 8))
+        req = clase.REQUISITO
+        _texto(pantalla, f_mini, ("Requiere: " + req) if req else "Sin requisito", COLOR_TEXTO_SUAVE, (r.x + 12, r.y + 28))
+        for i, ln in enumerate(_envolver(f_mini, clase.DESCRIPCION, r.width - 24)[:2]):
+            _texto(pantalla, f_mini, ln, COLOR_TEXTO, (r.x + 12, r.y + 46 + i * 14))
+        if es_pruebas:
+            rb = pygame.Rect(r.right - 80, r.bottom - 24, 72, 18)
+            if equipado:
+                _boton_texto(pantalla, f_mini, rb, "Equipado", False, botones, "")
+            else:
+                _boton_texto(pantalla, f_mini, rb, "Probar", True, botones, f"__inv__dom_probar__{nombre}")
+        if hover:
+            descripcion = f"{clase.NOMBRE}: {clase.DESCRIPCION}" + (f" Requiere la potenciada de {req}." if req else "")
+    return descripcion
 
 
 def _pestana_gacha(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin, estado):
