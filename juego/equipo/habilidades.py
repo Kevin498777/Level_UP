@@ -1034,7 +1034,9 @@ class CuchillaCortante:
             self._actualizar_hitbox()
 
             for e in enemigos:
-                if getattr(e, "vivo", True) and _distancia_punto_segmento(e.posicion, a, b) <= e.radio:
+                # (09/12/2026) a los hongos no les afecta: la cuchilla los atraviesa
+                if (getattr(e, "vivo", True) and not getattr(e, "INMUNE_CORTE", False)
+                        and _distancia_punto_segmento(e.posicion, a, b) <= e.radio):
                     self._golpear(e)
                     return destruidos
 

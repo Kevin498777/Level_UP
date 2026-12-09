@@ -250,5 +250,28 @@ comprobar(TL.PACTO not in G.anillos_disponibles(jugador()) and TL.PACTO not in T
           and not VD.puede_subir(jugador(), TL.PACTO), "no sale en el Gacha ni en los vendedores")
 comprobar(veg.en_bosque(veg.bosques[0][0]) and not veg.en_bosque(pygame.Vector2(-9999, -9999)), "en_bosque")
 
+# ---------- Invocar una planta con el mundo lleno (09/12/2026: bug de la planta fantasma) ----------
+charcos2, veg2, rocas2 = mapa.construir(mapa.leer("principal"))
+rocas2.extend(Casa(mundo.CENTRO_MUNDO).paredes)
+f2 = F.SistemaFauna(LIMITE, veg2, charcos2, rocas2, 1)
+p = pygame.Vector2(mundo.CENTRO_MUNDO) + (0, 400)
+z = zona_de(p)
+antes = [m for m in f2.monstruos.vivos if isinstance(m, M.PlantaCarnivora)]
+arbustos_antes = len(veg2.arbustos)
+comprobar(f2.invocar("planta_carnivora", p.x, p.y)[0], "se invoca una planta carnivora delante")
+invocada = f2.monstruos.vivos[-1]
+j2 = jugador(p.x - 300, p.y)
+for _ in range(90):
+    f2.monstruos.actualizar(DT, j2, z, [])
+plantas = [m for m in f2.monstruos.vivos if isinstance(m, M.PlantaCarnivora)]
+quitadas = [m for m in antes if m not in plantas]
+vivas = set(map(id, plantas))
+comprobar(len(plantas) == 30 and invocada in plantas and len(quitadas) == 1, "sobra una: se quita otra y la invocada se queda")
+comprobar(all(not z.collidepoint(m.posicion) for m in quitadas), "la quitada estaba lejos del jugador")
+comprobar(len(veg2.arbustos) == arbustos_antes and all(m.arbusto not in veg2.arbustos for m in quitadas),
+          "la quitada se lleva su arbusto")
+comprobar(not any(a.planta is not None and id(a.planta) not in vivas for a in veg2.arbustos),
+          "ningun arbusto con planta fantasma")
+
 print("\nRESULTADO:", "TODO OK" if not fallos else "%d FALLOS" % len(fallos))
 raise SystemExit(1 if fallos else 0)

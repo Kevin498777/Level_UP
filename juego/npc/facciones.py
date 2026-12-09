@@ -35,9 +35,12 @@ OSOS = ("Oso", "OsoBlanco")                # los enanos y los osos no se atacan
 ANIMALES_HOSTILES = OSOS + ("Lobo", "LoboSolitario", "Cocodrilo", "SlimePequeno", "Slime", "GranSlime", "RanaVenenosa",
                             "Goblin", "GoblinArquero", "GoblinMago", "GoblinGeneral", "Ogro", "OgroGeneral", "LoboMascota",
                             "TigreBlanco", "ClonTigre", "Minotauro", "DemonioBajo", "DemonioSuperior", "Dragon", "Golem",
-                            "SlimeUmbrio", "EspirituMaligno", "Esqueleto")
+                            "SlimeUmbrio", "EspirituMaligno", "Esqueleto", "MicelioInfectado", "AbominacionFungica",
+                            "MicelioInvocado")
 # Monstruos florales que respetan a una raza (y esa raza a ellos): ni se atacan (08/12/2026)
-RESPETO_FLORAL = {"PlantaCarnivora": (ELFOS,), "EverTree": (ELFOS, SEMIHUMANOS)}
+RESPETO_FLORAL = {"PlantaCarnivora": (ELFOS,), "EverTree": (ELFOS, SEMIHUMANOS),
+                  "MicelioInfectado": (ELFOS, SEMIHUMANOS), "AbominacionFungica": (ELFOS, SEMIHUMANOS),
+                  "MicelioInvocado": (ELFOS, SEMIHUMANOS)}
 
 
 def raza_de(p):

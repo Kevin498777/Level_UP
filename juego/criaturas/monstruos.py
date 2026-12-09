@@ -2,7 +2,8 @@
 """Monstruos que aparecen segun el nivel del mundo (Fases C, E y F de Documentacion/Planes/Futuro/02_Fauna.md).
 
 Slimes (se dividen al morir), ranas venenosas, armadillo magico, goblins con sus cabañas, ogros,
-tigres blancos, minotauros, espiritus elementales, demonios, dragones y golems. El nivel
+tigres blancos, minotauros, espiritus elementales, demonios, dragones, golems y los monstruos
+florales (planta carnivora, EverTree y los hongos: Micelio infectado y Abominacion Fungica). El nivel
 del mundo es el mas alto que ha alcanzado el jugador en la partida: al morir no baja. Los lleva
 SistemaFauna (fauna.monstruos), que reparte su XP y sus monedas como las del resto de animales.
 La "defensa" fisica y magica de las fichas es su escudo, con las mismas reglas que el del jugador.
@@ -2010,6 +2011,13 @@ class PlantaCarnivora(Monstruo):
             self.muerto_por_fauna = True        # era un arbusto: ni XP ni monedas
         self.vida, self.vivo = 0.0, False
 
+    def retirar(self, vegetacion):
+        """Sale del mundo sin morir (sobra al ajustar la poblacion): se lleva su arbusto, sin orbe,
+        XP ni monedas."""
+        self.soltar()
+        self.arbusto.planta = None
+        vegetacion.quitar_arbusto(self.arbusto)
+
     def al_morir(self, sistema):
         if self.victima is not None and self.devoradora:
             self.victima.veneno = None
@@ -2175,6 +2183,374 @@ class EverTree(Monstruo):
 
 
 # -----------------------------
+# HONGOS: MICELIO INFECTADO Y ABOMINACION FUNGICA (Notas futuras del 09/12/2026)
+# -----------------------------
+COLONIAS_INFECTADAS = 13        # colonias con hongos (13 x 3 = 39 Micelios; una por Abominacion)
+COLONIAS_DECORATIVAS = 13       # solo decoracion: hongos normales, sin trampa
+COLONIA_SEPARACION = 400.0      # px entre dos colonias (si se puede)
+NUBE_DPS = 1.0                  # daño magico por segundo del veneno de la nube
+NUBE_RADIO, NUBE_DURACION = 80.0, 3.0
+NUBE_RALENT_TRAS = 2.0          # s que sigue la ralentizacion al salir de la nube
+EXPLOSION_RETRASO = 2.0         # s que tiembla la Abominacion muerta antes de explotar
+HONGOS_RESPETAN = (FC.ELFOS, FC.SEMIHUMANOS)
+COLOR_BRILLO_INFECTADA = (175, 110, 255)    # de noche: morado azulado
+COLOR_BRILLO_NORMAL = (90, 175, 255)        # de noche: azul
+COLOR_NUBE = (150, 110, 170)
+_BRILLOS = {}                   # (color, radio) -> superficie del halo (se crean al dibujar)
+
+
+def hongo_ataca_a(o):
+    """Los hongos (y su nube) respetan a elfos, semihumanos y a quien lleva el Pacto Botanico en un bosque."""
+    return getattr(o, "raza", None) not in HONGOS_RESPETAN and not pacto_floral(o)
+
+
+def _halo(color, radio):
+    clave = (color, radio)
+    if clave not in _BRILLOS:
+        s = pygame.Surface((radio * 2, radio * 2), pygame.SRCALPHA)
+        for i in range(radio, 0, -2):
+            pygame.draw.circle(s, (*color, round(90 * (1 - i / radio)) + 10), (radio, radio), i)
+        _BRILLOS[clave] = s
+    return _BRILLOS[clave]
+
+
+class MicelioInfectado(Monstruo):
+    """Hongo trampa. Vive enterrado en su colonia (ColoniaMicelio): una mancha de hongos del pasto
+    igual a las de decoracion. Quien la pisa despierta a sus hongos (ojos morados y rosas) y, si
+    estaban todos enterrados, suelta una nube de esporas (NubeEsporas). Despierto persigue a quien
+    ve a DETECCION px sin alejarse mas de TERRITORIO px de su casa; cada golpe tiene PROB_ESPORAS de
+    dar Esporas infectadas (veneno y marca de infeccion: quien muere con ella o con el veneno de la
+    nube se convierte en un hongo, SistemaMonstruos.infectar_muerte). Sin nadie a quien perseguir
+    vuelve a casa y a los ENTERRARSE s se entierra con la vida llena; enterrado no se le puede tocar.
+    De noche vida y daño x FACTOR_NOCHE y su veneno y su nube mas fuertes. Respeta a elfos,
+    semihumanos y a quien lleva el Pacto Botanico en un bosque; Cortar y Desmantelar no le afectan."""
+    NIVEL, VIDA, DANO, TIPO_DANO, VEL, EMPUJE, RADIO, MASA = 1, 20, 12, "magico", 40.0, 10, 14, 28.0
+    ESCUDO, ESCUDO_MAGICO = 0, 10
+    ESCUDOS_NOCHE = None            # (fisico, magico) de noche; None: los mismos que de dia
+    XP, MONEDAS = 4.0, (1.0, 3, 3)
+    DETECCION, PIERDE, TERRITORIO = 150.0, 250.0, 300.0
+    GOLPE_CD, PASEO = 1.0, 0.0
+    MAXIMO = 40                     # hongos de su clase en el mundo (igual de dia y de noche)
+    POR_COLONIA = 3
+    REAPARICION = 20.0              # s para que vuelva uno a una colonia que sigue infectada
+    INFECCION = 60.0                # s para que se infecte una colonia limpia (si faltan)
+    PROB_ESPORAS = 0.60
+    ESPORAS, ESPORAS_NOCHE = (2.0, 2.0), (4.0, 4.0)     # veneno de las esporas: daño por segundo y s
+    NUBE, NUBE_NOCHE = (0.30, 10.0), (0.60, 20.0)       # nube: ralentizacion y s de veneno
+    FACTOR_NOCHE = 2                # vida y daño de noche
+    ENTERRARSE = 5.0                # s en su casa sin nadie a quien perseguir
+    INMUNE_VENENO, INMUNE_CORTE, FACTOR_FUEGO, FLORAL = True, True, 2.0, True
+    COLOR_PIE, COLOR_SOMBRERO, COLOR_MANCHAS = (205, 190, 160), (115, 72, 48), (140, 70, 175)
+    COLOR_BORDE = (60, 38, 28)
+    COLOR_OJOS = ((150, 60, 220), (245, 130, 200))      # iris y pupila
+
+    def __init__(self, x, y, colonia=None, enterrado=True):
+        super().__init__(x, y)
+        self.colonia = colonia
+        self.enterrado = enterrado
+        self.noche = False
+        self.dano = self.DANO
+        self._t_casa = 0.0
+        self._sistema = None
+
+    @property
+    def invisible(self):
+        """Enterrado nadie lo ve ni puede golpearlo."""
+        return self.enterrado
+
+    def ataca_a(self, o):
+        return hongo_ataca_a(o)
+
+    def aplicar_hora(self, noche):
+        """De noche vida y daño x FACTOR_NOCHE (y los escudos de ESCUDOS_NOCHE); conserva la parte
+        de vida y de escudo que le quedaba."""
+        if noche == self.noche:
+            return
+        self.noche = noche
+        factor = self.FACTOR_NOCHE if noche else 1
+        parte = self.vida / self.vida_max if self.vida_max else 1.0
+        self.vida_max = type(self).VIDA * factor
+        self.vida = round(self.vida_max * parte, 2)
+        self.dano = type(self).DANO * factor
+        clase = type(self)
+        fisico, magico = (clase.ESCUDOS_NOCHE if noche and clase.ESCUDOS_NOCHE else (clase.ESCUDO, clase.ESCUDO_MAGICO))
+        if self.ESCUDO:
+            self.escudo = round(self.escudo * fisico / self.ESCUDO, 2)
+        if self.ESCUDO_MAGICO:
+            self.escudo_magico = round(self.escudo_magico * magico / self.ESCUDO_MAGICO, 2)
+        self.ESCUDO, self.ESCUDO_MAGICO = fisico, magico
+
+    def despertar(self):
+        self.enterrado = False
+        self.alertado = True
+        self._t_casa = 0.0
+
+    def enterrar(self):
+        """Se mete bajo tierra en su sitio con la vida y los escudos llenos."""
+        self.enterrado, self.alertado = True, False
+        self.posicion.update(self.casa)
+        self.vida = self.vida_max
+        self.escudo, self.escudo_magico = float(self.ESCUDO), float(self.ESCUDO_MAGICO)
+        self.quemadura = self.desangrado = None
+
+    def aplicar_empuje(self, direccion, puntos):
+        if not self.enterrado:
+            super().aplicar_empuje(direccion, puntos)
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        self._sistema = sistema
+        self.aplicar_hora(getattr(sistema.fauna, "noche", False))
+        if self.enterrado:
+            return
+        super().actualizar(dt, jugador, [o for o in amenazas if self.ataca_a(o)], sistema)
+
+    def _pelear(self, dt, objetivo, jugador, sistema):
+        self._t_casa = 0.0
+        super()._pelear(dt, objetivo, jugador, sistema)
+
+    def _golpear(self, objetivo):
+        entra = golpear_objetivo(self, objetivo, self.dano, self.EMPUJE, self.TIPO_DANO)
+        if entra and self._sistema is not None and random.random() < self.PROB_ESPORAS:
+            self._sistema.esporas(objetivo, *(self.ESPORAS_NOCHE if self.noche else self.ESPORAS))
+        return entra
+
+    def _deambular(self, dt):
+        """Sin nadie a quien perseguir vuelve a su sitio y se entierra a los ENTERRARSE s."""
+        if (self.casa - self.posicion).length() > 3:
+            self._ir_hacia(self.casa, dt, self.VEL)
+            return
+        self._t_casa += dt
+        if self._t_casa >= self.ENTERRARSE:
+            self.enterrar()
+
+    def al_morir(self, sistema):
+        if self.colonia is not None:
+            self.colonia.hongo_muerto()
+
+    def _dibujar_cuerpo(self, pantalla, px, py, desplazamiento):
+        r = self.radio
+        pie = pygame.Rect(0, 0, max(4, r * 2 // 3), r)
+        pie.midbottom = (px, py + r * 2 // 3)
+        pygame.draw.rect(pantalla, self.COLOR_PIE, pie, border_radius=3)
+        sombrero = pygame.Rect(px - r, py - r, r * 2, r + r // 2)
+        pygame.draw.ellipse(pantalla, self.COLOR_SOMBRERO, sombrero)
+        pygame.draw.ellipse(pantalla, self.COLOR_BORDE, sombrero, 2 if r > 16 else 1)
+        for dx, dy, f in ((-0.45, -0.55, 0.2), (0.35, -0.65, 0.16), (0.05, -0.3, 0.13)):
+            pygame.draw.circle(pantalla, self.COLOR_MANCHAS, (px + round(dx * r), py + round(dy * r)), max(1, round(r * f)))
+        lado = round(self.dir_mira.x * r * 0.15)
+        iris, pupila = self.COLOR_OJOS
+        for dx in (-r // 4, r // 4):
+            ojo = (px + dx + lado, py + r // 3)
+            pygame.draw.circle(pantalla, iris, ojo, max(2, r // 6))
+            pygame.draw.circle(pantalla, pupila, ojo, max(1, r // 12))
+
+
+class AbominacionFungica(MicelioInfectado):
+    """Evolucion del Micelio infectado desde el nivel NIVEL del mundo: una por colonia, mas grande
+    (ojos morados y rojos). Mientras pelea invoca cada INVOCAR_CD s un Micelio (MicelioInvocado) que
+    se deshace a los MicelioInvocado.DURA s. Al morir tiembla EXPLOSION_RETRASO s y explota en una
+    nube de esporas como la de su trampa."""
+    NIVEL, VIDA, DANO, VEL, EMPUJE, RADIO, MASA = 15, 50, 20, 60.0, 20, 22, 44.0
+    ESCUDO, ESCUDO_MAGICO, ESCUDOS_NOCHE = 20, 20, (40, 40)
+    XP, MONEDAS = 12.0, (1.0, 15, 15)
+    DETECCION, PIERDE, TERRITORIO = 200.0, 300.0, 400.0
+    MAXIMO, POR_COLONIA, REAPARICION, INFECCION = COLONIAS_INFECTADAS, 1, 40.0, 120.0
+    PROB_ESPORAS = 0.80
+    ESPORAS, ESPORAS_NOCHE = (4.0, 4.0), (8.0, 4.0)
+    NUBE, NUBE_NOCHE = (0.40, 20.0), (0.70, 30.0)
+    INVOCAR_CD = 10.0
+    COLOR_SOMBRERO, COLOR_MANCHAS, COLOR_BORDE = (92, 54, 38), (120, 50, 165), (18, 12, 16)
+    COLOR_OJOS = ((150, 60, 220), (230, 40, 40))
+
+    def __init__(self, x, y, colonia=None, enterrado=True):
+        super().__init__(x, y, colonia, enterrado)
+        self._cd_invocar = self.INVOCAR_CD
+
+    def _pelear(self, dt, objetivo, jugador, sistema):
+        self._cd_invocar -= dt
+        if self._cd_invocar <= 0:
+            self._cd_invocar = self.INVOCAR_CD
+            p = self.posicion + pygame.Vector2(self.radio + MicelioInvocado.RADIO, 0).rotate(random.uniform(0, 360))
+            hijo = MicelioInvocado(p.x, p.y)
+            hijo.aplicar_hora(self.noche)
+            sistema.vivos.append(hijo)
+        super()._pelear(dt, objetivo, jugador, sistema)
+
+    def al_morir(self, sistema):
+        super().al_morir(sistema)
+        ralent, veneno = self.NUBE_NOCHE if self.noche else self.NUBE
+        sistema.nubes.append(NubeEsporas(sistema, self.posicion, ralent, veneno, EXPLOSION_RETRASO, self))
+
+
+class MicelioInvocado(MicelioInfectado):
+    """Micelio que invoca la Abominacion: nace despierto, sin colonia, y se deshace a los DURA s
+    (entonces no da nada)."""
+    XP, MONEDAS = 1.0, (0.0, 0, 0)
+    PASEO = 60.0
+    DURA = 20.0
+
+    def __init__(self, x, y):
+        super().__init__(x, y, None, enterrado=False)
+        self.alertado = True
+        self._t_vida = self.DURA
+
+    def actualizar(self, dt, jugador, amenazas, sistema):
+        self._t_vida -= dt
+        if self._t_vida <= 0:
+            self.vida, self.vivo, self.muerto_por_fauna = 0.0, False, True
+            return
+        super().actualizar(dt, jugador, amenazas, sistema)
+
+    def _deambular(self, dt):
+        Monstruo._deambular(self, dt)       # sin casa a la que volver: pasea
+
+
+class ColoniaMicelio:
+    """Mancha de hongos en el pasto. Infectada (con hongos vivos de 'clase') es una trampa: pisarla
+    despierta a sus hongos y, si estaban todos enterrados, suelta la nube. Sin hongos vivos queda de
+    decoracion. De dia las dos se ven igual; de noche brillan distinto (dibujar_brillo)."""
+    RADIO = 60
+    SETAS = (5, 8)                  # hongos pequeños que se dibujan
+    COLOR_HILOS = (150, 132, 104)
+    COLOR_PIE, COLOR_SOMBRERO = (222, 212, 186), (150, 100, 66)
+
+    def __init__(self, centro):
+        self.centro = pygame.Vector2(centro)
+        self.radio = self.RADIO
+        self.clase = None
+        self.hongos = []
+        self.armada = True              # la nube sale una vez por despertar
+        self.t_reaparicion = 0.0
+        rng = random.Random(random.random())
+        self.setas = [(pygame.Vector2(rng.uniform(0, self.radio * 0.75), 0).rotate(rng.uniform(0, 360)), rng.randint(3, 6))
+                      for _ in range(rng.randint(*self.SETAS))]
+        self.hilos = [pygame.Vector2(rng.uniform(self.radio * 0.5, self.radio), 0).rotate(rng.uniform(0, 360))
+                      for _ in range(7)]
+
+    @property
+    def infectada(self):
+        return any(h.vivo for h in self.hongos)
+
+    def hongos_vivos(self):
+        return [h for h in self.hongos if h.vivo]
+
+    def punto_hongo(self):
+        """Sitio de un hongo nuevo: cerca del centro, separado de los que ya hay."""
+        n = len(self.hongos_vivos())
+        return self.centro + pygame.Vector2(self.radio * 0.35 if n else 0, 0).rotate(120 * n + random.uniform(-20, 20))
+
+    def hongo_muerto(self):
+        if not self.infectada:              # murio el ultimo: el suelo queda limpio
+            self.hongos, self.clase = [], None
+
+    def actualizar(self, jugador, objetivos, sistema):
+        """Trampa: si alguien a quien atacan sus hongos (sin el anillo fantasma) pisa la mancha."""
+        vivos = self.hongos_vivos()
+        if not vivos:
+            return
+        if all(h.enterrado for h in vivos):
+            self.armada = True
+        candidatos = list(objetivos) + ([] if any(o is jugador for o in objetivos) else [jugador])
+        for o in candidatos:
+            if (getattr(o, "vida", 1) <= 0 or not hongo_ataca_a(o) or getattr(o, "factor_deteccion", 1.0) < 1.0
+                    or (o.posicion - self.centro).length() > self.radio):
+                continue
+            for h in vivos:
+                if h.enterrado:
+                    h.despertar()
+            if self.armada:
+                self.armada = False
+                ralent, veneno = self.clase.NUBE_NOCHE if getattr(sistema.fauna, "noche", False) else self.clase.NUBE
+                sistema.nubes.append(NubeEsporas(sistema, self.centro, ralent, veneno))
+            return
+
+    def dibujar(self, pantalla, desplazamiento):
+        c = self.centro - pygame.Vector2(desplazamiento)
+        for h in self.hilos:
+            pygame.draw.line(pantalla, self.COLOR_HILOS, c + h * 0.2, c + h, 1)
+        for off, r in self.setas:
+            p = (round(c.x + off.x), round(c.y + off.y))
+            pygame.draw.rect(pantalla, self.COLOR_PIE, (p[0] - 1, p[1] - 1, 3, r + 1))
+            pygame.draw.ellipse(pantalla, self.COLOR_SOMBRERO, (p[0] - r, p[1] - r, r * 2, r + 2))
+
+    def dibujar_brillo(self, pantalla, desplazamiento):
+        color = COLOR_BRILLO_INFECTADA if self.infectada else COLOR_BRILLO_NORMAL
+        c = self.centro - pygame.Vector2(desplazamiento)
+        for off, r in self.setas:
+            halo = _halo(color, r * 3)
+            pantalla.blit(halo, (round(c.x + off.x) - r * 3, round(c.y + off.y) - r * 3))
+            pygame.draw.ellipse(pantalla, color, (round(c.x + off.x) - r, round(c.y + off.y) - r, r * 2, r + 2))
+
+
+class NubeEsporas:
+    """Nube de la trampa (o de la Abominacion al morir, tras temblar 'retraso' s): NUBE_DURACION s
+    en NUBE_RADIO px. A quien toca (salvo a quien respetan los hongos) lo ralentiza mientras siga
+    dentro y NUBE_RALENT_TRAS s mas, y le pone una vez el veneno de la nube, que va aparte del de
+    los golpes (se suman) y tambien infecta."""
+
+    def __init__(self, sistema, centro, ralentizacion, veneno, retraso=0.0, cuerpo=None):
+        self.sistema = sistema
+        self.centro = pygame.Vector2(centro)
+        self.ralentizacion = ralentizacion
+        self.veneno = veneno
+        self.retraso = retraso
+        self.cuerpo = cuerpo            # Abominacion muerta que tiembla antes de explotar
+        self.restante = NUBE_DURACION
+        self.tocados = set()
+        self.activo = True
+
+    def actualizar(self, dt, objetivos):
+        if self.retraso > 0:
+            self.retraso -= dt
+            return
+        self.restante -= dt
+        if self.restante <= 0:
+            self.activo = False
+            return
+        for o in objetivos:
+            if not hongo_ataca_a(o) or (o.posicion - self.centro).length() > NUBE_RADIO + getattr(o, "radio", 10):
+                continue
+            if hasattr(o, "tiempo_ralentizacion"):
+                o.ralentizacion = max(getattr(o, "ralentizacion", 0.0), self.ralentizacion)
+                o.tiempo_ralentizacion = max(o.tiempo_ralentizacion, NUBE_RALENT_TRAS)
+            if id(o) not in self.tocados:
+                self.tocados.add(id(o))
+                self.sistema.veneno_nube(o, self.veneno)
+
+    def dibujar(self, pantalla, desplazamiento):
+        px, py = round(self.centro.x - desplazamiento[0]), round(self.centro.y - desplazamiento[1])
+        if self.retraso > 0:
+            if self.cuerpo is not None:             # se queda quieta y tiembla
+                temblor = round(math.sin(pygame.time.get_ticks() / 25) * 3)
+                self.cuerpo._dibujar_cuerpo(pantalla, px + temblor, py, desplazamiento)
+            return
+        r = round(NUBE_RADIO)
+        capa = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
+        alfa = round(110 * min(1.0, self.restante / 0.5))
+        pygame.draw.circle(capa, (*COLOR_NUBE, alfa), (r, r), r)
+        t = pygame.time.get_ticks() / 1000
+        for i in range(8):
+            a = t * 0.8 + i * 0.785
+            d = r * (0.3 + 0.5 * ((i * 37) % 10) / 10)
+            pygame.draw.circle(capa, (190, 150, 215, alfa), (round(r + math.cos(a) * d), round(r + math.sin(a) * d)), 3)
+        pantalla.blit(capa, (px - r, py - r))
+
+
+class Contagio:
+    """Esporas infectadas y veneno de la nube de alguien: si muere mientras dura cualquiera de los
+    dos, donde cae nace un hongo."""
+
+    def __init__(self, obj):
+        self.obj = obj
+        self.esporas = 0.0              # s que le quedan
+        self.veneno = None              # EfectoVeneno de la nube (aparte del suyo)
+
+    @property
+    def infectado(self):
+        return self.esporas > 0 or self.veneno is not None
+
+
+# -----------------------------
 # SISTEMA
 # -----------------------------
 ESPECIES = (SlimePequeno, Slime, GranSlime, RanaVenenosa, Armadillo, TigreBlanco, Minotauro, EspirituFuego,
@@ -2208,6 +2584,10 @@ class SistemaMonstruos:
         self.terrores = []              # Terror de los espiritus malignos
         self.orbes = []                 # orbes que dejan al morir (de vida, Pacto Botanico)
         self.avisos = []                # textos para el jugador (anillo conseguido)
+        self.colonias = []              # manchas de hongos (ColoniaMicelio), infectadas o de decoracion
+        self.nubes = []                 # nubes de esporas
+        self.contagios = {}             # id -> Contagio de quien lleva esporas o veneno de la nube
+        self._t_infeccion = 0.0
         self._lobos = []                # lobos cerca de la camara (los esqueletos huyen de ellos)
         self._t_reaparicion = {c: 0.0 for c in ESPECIES}
         self._noche = None              # fase de la ultima vez que se ajusto la poblacion
@@ -2226,6 +2606,11 @@ class SistemaMonstruos:
                 if antes < clase.NIVEL <= nivel:
                     for _ in range(clase.MAXIMO):
                         self._aparecer(clase, evitar)
+        if antes < MicelioInfectado.NIVEL <= nivel:
+            for i in range(COLONIAS_INFECTADAS + COLONIAS_DECORATIVAS):
+                colonia = self._nueva_colonia(evitar)
+                if colonia is not None and i < COLONIAS_INFECTADAS:
+                    self._poblar_colonia(colonia)
         if antes < PlantaCarnivora.NIVEL_DEVORADORA <= nivel:
             for m in self.vivos:                # evolucionan (salvo la que tenga a alguien dentro)
                 if isinstance(m, PlantaCarnivora) and m.victima is None:
@@ -2294,7 +2679,15 @@ class SistemaMonstruos:
         for clase in ESPECIES:
             sobran = sum(type(m) is clase for m in self.vivos) - self.tope_de(clase)
             if sobran > 0:
-                quitar = [m for m in self.vivos if type(m) is clase and fuera(m)][:sobran]
+                candidatas = [m for m in self.vivos if type(m) is clase and fuera(m)]
+                if clase is PlantaCarnivora:
+                    # (09/12/2026) Sobra una al invocarla: se quita una al azar lejos del jugador
+                    # CON su arbusto (antes quedaba un arbusto con una planta fantasma)
+                    quitar = random.sample(candidatas, min(sobran, len(candidatas)))
+                    for planta in quitar:
+                        planta.retirar(self.fauna.vegetacion)
+                else:
+                    quitar = candidatas[:sobran]
                 self.vivos = [m for m in self.vivos if m not in quitar]
         for cabana in list(self.cabanas):
             if len(self.cabanas) <= self.tope(CABANAS):
@@ -2312,7 +2705,11 @@ class SistemaMonstruos:
     def _punto_de_zona(self, zona, evitar=None, radio=25):
         """Hueco libre de una zona, fuera de 'evitar' y lejos de la casa. None si no lo encuentra."""
         limite, diseno = self.fauna.limite, DISENOS["principal"]
-        if zona == "bosque elfico":
+        rects, circulos = [], []
+        if zona == "bosque o pradera":
+            veg = self.fauna.vegetacion
+            circulos = list(getattr(veg, "bosques", ())) + list(getattr(veg, "praderas", ()))
+        elif zona == "bosque elfico":
             rects = [diseno.rect_absoluto(limite, r) for r in diseno.BOSQUE_SUR]
         elif zona == "montaña":
             m = diseno.rect_absoluto(limite, diseno.MONTANA_OESTE)
@@ -2327,6 +2724,9 @@ class SistemaMonstruos:
                 p = self.fauna._centro_manada(evitar)
             elif zona == "lejos":
                 p = self.fauna._punto_mundo(evitar)
+            elif circulos:
+                centro, r = random.choice(circulos)
+                p = pygame.Vector2(centro) + pygame.Vector2(random.uniform(0, r * 0.8), 0).rotate(random.uniform(0, 360))
             elif rects:
                 r = random.choice(rects)
                 p = pygame.Vector2(random.uniform(r.left, r.right), random.uniform(r.top, r.bottom))
@@ -2448,6 +2848,144 @@ class SistemaMonstruos:
                 if grupo.t_vacio >= grupo.REAPARICION:
                     self._nuevo_grupo_ogros(zona, grupo)
 
+    # ---- Hongos (colonias, nubes e infeccion)
+    def clase_hongo(self):
+        """Hongo de las colonias nuevas: Micelio infectado o, desde su nivel, Abominacion Fungica."""
+        return AbominacionFungica if self.nivel >= AbominacionFungica.NIVEL else MicelioInfectado
+
+    def _hongos_de(self, clase):
+        return sum(type(m) is clase and m.vivo for m in self.vivos)
+
+    def _nueva_colonia(self, evitar=None):
+        """Mancha de hongos limpia en un bosque o una pradera, lejos de las demas si se puede."""
+        p = None
+        for intento in range(40):
+            p = self._punto_de_zona("bosque o pradera", evitar, ColoniaMicelio.RADIO)
+            if p is None:
+                return None
+            if intento >= 20 or all((p - c.centro).length() >= COLONIA_SEPARACION for c in self.colonias):
+                break
+        colonia = ColoniaMicelio(p)
+        self.colonias.append(colonia)
+        return colonia
+
+    def _nuevo_hongo(self, colonia, enterrado=True):
+        p = colonia.punto_hongo()
+        hongo = colonia.clase(p.x, p.y, colonia, enterrado)
+        hongo.aplicar_hora(getattr(self.fauna, "noche", False))
+        colonia.hongos = colonia.hongos_vivos() + [hongo]
+        self.vivos.append(hongo)
+        return hongo
+
+    def _poblar_colonia(self, colonia, clase=None, tope=True):
+        """La colonia se infecta con sus hongos enterrados (sin pasar del tope de su clase)."""
+        colonia.clase = clase or self.clase_hongo()
+        colonia.armada = True
+        colonia.t_reaparicion = 0.0
+        cuantos = colonia.clase.POR_COLONIA
+        if tope:
+            cuantos = min(cuantos, colonia.clase.MAXIMO - self._hongos_de(colonia.clase))
+        for _ in range(cuantos):
+            self._nuevo_hongo(colonia)
+        if not colonia.hongos:
+            colonia.clase = None
+
+    def invocar_colonia(self, centro, clase):
+        """Colonia infectada en 'centro' (modo prueba de shadow498, sin mirar el tope)."""
+        colonia = ColoniaMicelio(centro)
+        self.colonias.append(colonia)
+        self._poblar_colonia(colonia, clase, tope=False)
+        return colonia
+
+    def _actualizar_colonias(self, dt, jugador, zona, objetivos):
+        """Evolucion a Abominacion (con todos enterrados), reaparicion en las colonias infectadas,
+        infeccion de colonias limpias (si faltan) y trampas de las cercanas."""
+        clase = self.clase_hongo()
+        infectadas = 0
+        for colonia in self.colonias:
+            vivos = colonia.hongos_vivos()
+            if not vivos:
+                continue
+            infectadas += 1
+            if (colonia.clase is MicelioInfectado and clase is AbominacionFungica
+                    and all(h.enterrado for h in vivos)):
+                self.vivos = [m for m in self.vivos if m not in vivos]
+                colonia.hongos = []
+                self._poblar_colonia(colonia)
+                continue
+            if len(vivos) < colonia.clase.POR_COLONIA:
+                colonia.t_reaparicion += dt
+                if colonia.t_reaparicion >= colonia.clase.REAPARICION:
+                    colonia.t_reaparicion = 0.0
+                    if self._hongos_de(colonia.clase) < colonia.clase.MAXIMO:
+                        self._nuevo_hongo(colonia)
+            else:
+                colonia.t_reaparicion = 0.0
+            if zona.collidepoint(colonia.centro):
+                colonia.actualizar(jugador, objetivos, self)
+        if infectadas >= COLONIAS_INFECTADAS:
+            self._t_infeccion = 0.0
+            return
+        self._t_infeccion += dt
+        if self._t_infeccion >= clase.INFECCION:
+            self._t_infeccion = 0.0
+            limpias = [c for c in self.colonias if not c.infectada and not zona.collidepoint(c.centro)]
+            if limpias:
+                self._poblar_colonia(random.choice(limpias))
+
+    def _contagio(self, o):
+        c = self.contagios.get(id(o))
+        if c is None:
+            c = self.contagios[id(o)] = Contagio(o)
+        return c
+
+    def esporas(self, o, por_segundo, segundos):
+        """Esporas infectadas: veneno (el normal, no acumulable) y marca de infeccion 'segundos' s."""
+        aplicar_veneno(o, por_segundo * segundos, segundos)
+        c = self._contagio(o)
+        c.esporas = max(c.esporas, segundos)
+
+    def veneno_nube(self, o, segundos):
+        """Veneno de la nube (NUBE_DPS por segundo): va aparte del veneno normal y tambien infecta."""
+        if getattr(o, "INMUNE_VENENO", False):
+            return
+        self._contagio(o).veneno = H.EfectoVeneno(NUBE_DPS * segundos, segundos)
+
+    def _actualizar_contagios(self, dt):
+        """Descuenta las esporas y aplica el veneno de la nube. Una sombra que muere infectada se
+        convierte aqui; el jugador y los NPC, desde el mundo (infectar_muerte)."""
+        for clave, c in list(self.contagios.items()):
+            infectado = c.infectado
+            c.esporas = max(0.0, c.esporas - dt)
+            if c.veneno is not None:
+                c.veneno.actualizar(dt, c.obj)
+                if not c.veneno.activo:
+                    c.veneno = None
+            if getattr(c.obj, "vida", 1) <= 0:
+                if isinstance(c.obj, H.EntidadInvocada):
+                    del self.contagios[clave]
+                    if infectado:
+                        self._nacer_hongo(c.obj.posicion)
+                continue                                    # un personaje muerto lo cobra el mundo
+            if not c.infectado:
+                del self.contagios[clave]
+
+    def infectar_muerte(self, o):
+        """'o' murio: si tenia Esporas infectadas o el veneno de la nube se convierte en hongo. True si nacio."""
+        c = self.contagios.pop(id(o), None)
+        return c is not None and c.infectado and self._nacer_hongo(o.posicion)
+
+    def _nacer_hongo(self, punto):
+        """Colonia infectada nueva en 'punto' con un hongo despierto, si su clase no ha llegado al tope."""
+        clase = self.clase_hongo()
+        if self._hongos_de(clase) >= clase.MAXIMO:
+            return False
+        colonia = ColoniaMicelio(punto)
+        colonia.clase = clase
+        self.colonias.append(colonia)
+        self._nuevo_hongo(colonia, enterrado=False).alertado = False
+        return True
+
     # ---- Cada fotograma
     def recoger_muertes(self):
         """XP y monedas de los que murieron; los slimes se dividen donde cayeron."""
@@ -2490,6 +3028,12 @@ class SistemaMonstruos:
             terror.actualizar(dt, humanos)
         self.terrores = [t for t in self.terrores if t.activa]
         self._actualizar_proyectiles(dt, objetivos)
+        self._actualizar_colonias(dt, jugador, zona, objetivos)
+        tocables = objetivos + ([] if any(o is jugador for o in objetivos) else [jugador])
+        for nube in self.nubes:
+            nube.actualizar(dt, tocables)
+        self.nubes = [n for n in self.nubes if n.activo]
+        self._actualizar_contagios(dt)
         self._reaparecer(dt, zona)
         self._ajustar_poblacion(dt, zona)
 
@@ -2586,12 +3130,19 @@ class SistemaMonstruos:
         zona = vista.inflate(MARGEN_CULL * 2, MARGEN_CULL * 2)
         return [c for c in self.cabanas if c.vivo and zona.collidepoint(c.posicion)]
 
-    def olvidar_objetivos(self):
+    def olvidar_objetivos(self, objetivos=()):
+        """Nadie persigue a nadie; 'objetivos' (el jugador muerto o salvado y sus sombras) dejan de
+        estar infectados."""
         for m in self.vivos:
             m.alertado = False
+        for o in objetivos:
+            self.contagios.pop(id(o), None)
 
     def dibujar(self, pantalla, vista, desplazamiento):
         zona = vista.inflate(MARGEN_CULL * 2, MARGEN_CULL * 2)
+        for colonia in self.colonias:
+            if zona.collidepoint(colonia.centro):
+                colonia.dibujar(pantalla, desplazamiento)
         for impacto in self.impactos:
             impacto.dibujar(pantalla, desplazamiento)
         for orbe in self.orbes:
@@ -2606,3 +3157,16 @@ class SistemaMonstruos:
             o.dibujar(pantalla, desplazamiento)
         for _, p in self.proyectiles:
             p.dibujar(pantalla, desplazamiento)
+        for nube in self.nubes:
+            if zona.collidepoint(nube.centro):
+                nube.dibujar(pantalla, desplazamiento)
+
+    def dibujar_brillo(self, pantalla, vista, desplazamiento):
+        """De noche, encima de la oscuridad: las colonias infectadas brillan morado azulado y las
+        limpias azul (solo se ven ellas: no iluminan alrededor)."""
+        if not getattr(self.fauna, "noche", False):
+            return
+        zona = vista.inflate(ColoniaMicelio.RADIO * 2, ColoniaMicelio.RADIO * 2)
+        for colonia in self.colonias:
+            if zona.collidepoint(colonia.centro):
+                colonia.dibujar_brillo(pantalla, desplazamiento)

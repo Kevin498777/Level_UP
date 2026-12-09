@@ -485,6 +485,8 @@ CRIATURAS_INVOCABLES = [
     ("armadillo", "Armadillo", 5, "Peligroso"),
     ("planta_carnivora", "Planta carnivora", 5, "Peligroso"),
     ("evertree", "EverTree", 5, "Peligroso"),
+    ("micelio", "Micelio infectado", 1, "Peligroso"),
+    ("abominacion", "Abominacion fungica", 15, "Peligroso"),
     ("cabana_goblin", "Cabana goblin", 5, "Peligroso"),
     ("grupo_ogros", "Grupo de ogros", 12, "Peligroso"),
     ("tigre", "Tigre blanco", 12, "Peligroso"),
@@ -699,6 +701,9 @@ class SistemaFauna:
                 grupo = M.GrupoOgros(pos)
                 self.monstruos.ogros.append(grupo)
                 self.monstruos.vivos += grupo.poblar(max(self.monstruos.nivel, M.Ogro.NIVEL))
+            elif clave in ("micelio", "abominacion"):
+                # colonia infectada en el punto (sus hongos enterrados: se despiertan al pisarla)
+                self.monstruos.invocar_colonia(pos, M.AbominacionFungica if clave == "abominacion" else M.MicelioInfectado)
             elif clave in simples:
                 self.monstruos.vivos.append(simples[clave](x, y))
             else:
@@ -1157,7 +1162,7 @@ class SistemaFauna:
             man.alertada = False
         for ls in self.lobos_solitarios:
             ls.alertada = False
-        self.monstruos.olvidar_objetivos()
+        self.monstruos.olvidar_objetivos(objetivos)
         for oso in self.osos:
             if oso.vivo and oso.estado == "ataca":
                 oso.estado = "regresa"

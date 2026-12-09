@@ -409,6 +409,49 @@ Botánico** dentro de un bosque no te atacan. Plantilla para diseñar más:
   segundo te saca una raíz bajo los pies (aviso de 0.3 s para esquivarla). Te pierde a
   250 px y no se aleja más de 200 px de donde nació; luego vuelve y se duerme.
 
+### Hongos: Micelio infectado y Abominación Fúngica (09/12/2026)
+
+Monstruos florales (`monstruos.MicelioInfectado`, `AbominacionFungica`). A diferencia
+de los otros, **sí les afecta el empuje** (despiertos). Viven en **colonias**
+(`ColoniaMicelio`): manchas de hongos de 60 px de radio en bosques y praderas. Hay
+**13 infectadas** (con hongos enterrados) y **13 de decoración**; de día se ven igual.
+
+| | Micelio infectado | De noche | Abominación Fúngica | De noche |
+|---|---|---|---|---|
+| Aparece | nivel 1 | | nivel 15 (cada colonia pasa a 1 Abominación) | |
+| Población | 40 (3 por colonia, 39 al empezar) | igual | 13 (1 por colonia) | igual |
+| Vida / escudo F / M | 20 / 0 / 10 | 40 / 0 / 10 | 50 / 20 / 20 | 100 / 40 / 40 |
+| Velocidad, radio, masa | 40 px/s, 14, 28 | | 60 px/s, 22, 44 | |
+| Golpe (mágico, cada 1 s) | 12, empuje 10 | 24 | 20, empuje 20 | 40 |
+| Esporas infectadas | 60 %: veneno 2/s 2 s | 4/s 4 s | 80 %: veneno 4/s 4 s | 8/s 4 s |
+| Nube de la trampa | −30 %, veneno 10 s (1/s) | −60 %, 20 s | −40 %, 20 s | −70 %, 30 s |
+| Detección / pierde / casa | 150 / 250 / 300 px | | 200 / 300 / 400 px | |
+| Reaparición en su colonia | 1 cada 20 s | | 1 cada 40 s | |
+| Colonia limpia que se infecta | 1 cada 60 s (si faltan) | | 1 cada 120 s | |
+| Recompensa | 4 XP, 3 monedas | igual | 12 XP, 15 monedas | igual |
+
+- **Trampa**: pisar la mancha despierta a sus hongos (ojos morados y rosas; la Abominación,
+  morados y rojos) y, si estaban todos enterrados, suelta una **nube de esporas** (80 px, 3 s;
+  `NubeEsporas`) una sola vez por despertar. La nube ralentiza mientras sigas dentro y 2 s más
+  y pone su propio veneno (aparte del normal: **se suman**). Enterrados no se les puede tocar.
+  Sin nadie a quien perseguir vuelven a su sitio y a los 5 s se entierran con la vida llena.
+- **Infección de esporas**: el veneno no mata a un personaje, así que quien **muere por
+  cualquier golpe** mientras le duran las Esporas infectadas o el veneno de la nube se
+  convierte: donde cae nace una colonia infectada con un hongo (`SistemaMonstruos.infectar_muerte`).
+  Vale para el jugador (además de su tumba), los NPC y tus sombras; no para la fauna. Si el
+  Tótem o el Anillo Sol y Luna te salvan, no pasa. Si su clase está en el tope, no nace ninguno.
+- **Colonias**: si muere un hongo y quedan otros, vuelve uno cada 20 s; si muere el último, la
+  mancha queda limpia (decoración). Si hay menos de 13 infectadas, cada 60 s se infecta una
+  limpia fuera de la vista.
+- **Abominación**: mientras pelea invoca cada 10 s un Micelio (`MicelioInvocado`) que se deshace
+  a los 20 s (como mucho 2 a la vez; 1 XP y sin monedas si lo matas). Al morir se queda quieta,
+  tiembla 2 s y explota en una nube como la de su trampa.
+- **De noche** las manchas brillan por encima de la oscuridad (no iluminan alrededor): las
+  infectadas morado azulado y las limpias azul (`SistemaMonstruos.dibujar_brillo`).
+- Respetan a elfos, semihumanos y a quien lleva el Pacto Botánico en un bosque (y ellos a los
+  hongos); el anillo fantasma deja pisar la mancha sin despertarlos. Fuego doble, inmunes al
+  veneno; Cortar y Desmantelar los atraviesan (`INMUNE_CORTE`). Sin pixel art: se dibujan por código.
+
 ## Fauna y razas NPC (02/12/2026)
 
 Los personajes NPC (`Razas.md`) cazan la fauna igual que el jugador, con estas excepciones

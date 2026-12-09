@@ -1593,7 +1593,10 @@ def resolver_peleas_lejos(lejos, rng=random):
 def retirar_combatientes_muertos(ctx):
     """Quita del mundo a los combatientes sin vida (y a sus sombras). Devuelve los retirados."""
     muertos = [c for c in ctx.combatientes if c.vida <= 0]
+    monstruos = getattr(ctx.fauna, "monstruos", None)
     for c in muertos:
+        if monstruos is not None:
+            monstruos.infectar_muerte(c)        # murio con esporas: ahi nace un hongo
         sombras = []
         for hab in c.coleccion_habilidades + [c.sombras_anillo]:
             for cr in getattr(hab, "criaturas", ()):
@@ -2997,6 +3000,8 @@ def iniciar_mundo(config):
                 tumba = Tumba(jugador.posicion, guardar_estado(jugador))
                 tumba.hereje = TI.es_hereje(jugador)    # si se pierde, se pierde el titulo
                 inventario_abierto = False   # la pantalla de muerte manda
+            if muerto:
+                fauna.monstruos.infectar_muerte(jugador)    # con esporas: donde caiste nace un hongo
         # ShadowGOD con la vista alejada: hasta ZOOM_LIENZO_MIN el mundo se dibuja de verdad en un
         # lienzo mas grande que se reduce a la pantalla; mas lejos se ve el mapa entero (imagen fija
         # del terreno). Con zoom 1 (siempre, salvo ShadowGOD) todo es exactamente como antes.
@@ -3131,6 +3136,7 @@ def iniciar_mundo(config):
             if alfa_osc > 0:
                 capa_oscuridad.dibujar(pantalla, area_mundo_pantalla, alfa_osc, color_osc,
                                        LUZ.luces_visibles(jugador, npc_cerca, campamento), desplazamiento)
+                fauna.monstruos.dibujar_brillo(pantalla, vista, desplazamiento)   # hongos de noche
             # En el arbusto solo tú ves sus orbes
             if oculto:
                 vegetacion.dibujar_interior(pantalla, desplazamiento, jugador)
