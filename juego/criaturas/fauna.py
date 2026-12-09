@@ -484,6 +484,7 @@ CRIATURAS_INVOCABLES = [
     ("rana", "Rana venenosa", 5, "Peligroso"),
     ("armadillo", "Armadillo", 5, "Peligroso"),
     ("planta_carnivora", "Planta carnivora", 5, "Peligroso"),
+    ("evertree", "EverTree", 5, "Peligroso"),
     ("cabana_goblin", "Cabana goblin", 5, "Peligroso"),
     ("grupo_ogros", "Grupo de ogros", 12, "Peligroso"),
     ("tigre", "Tigre blanco", 12, "Peligroso"),
@@ -631,7 +632,7 @@ class SistemaFauna:
                    "espiritu_tierra": M.EspirituTierra, "dragon": M.Dragon, "golem": M.Golem,
                    "demonio_bajo": M.DemonioBajo, "demonio_superior": M.DemonioSuperior,
                    "slime_umbrio": M.SlimeUmbrio, "espiritu_maligno": M.EspirituMaligno,
-                   "esqueleto": M.Esqueleto}
+                   "esqueleto": M.Esqueleto, "evertree": M.EverTree}
         try:
             if clave == "conejo":
                 mad = Madriguera(pos)
@@ -679,12 +680,15 @@ class SistemaFauna:
                     lago = Charco(x, y, 300)
                 self.monstruos.vivos.append(M.EspirituAgua(x, y, lago))
             elif clave == "planta_carnivora":
-                arbusto = self.vegetacion.crear_carnivoro()
-                if arbusto is None:               # sin sitio: un arbusto carnivoro en el punto
-                    from juego.terreno.vegetacion import Arbusto, TIPO_CARNIVORO
-                    arbusto = Arbusto(x, y, 40, TIPO_CARNIVORO)
-                    self.vegetacion.arbustos.append(arbusto)
-                    self.vegetacion.version += 1
+                from juego.terreno.vegetacion import Arbusto, TIPO_CARNIVORO
+                radio = 40                        # arbusto carnivoro justo en el punto (delante del jugador)
+                arbusto = Arbusto(x, y, radio, TIPO_CARNIVORO)
+                caja = pygame.Rect(0, 0, radio * 2 + 30, radio * 2 + 30)
+                caja.center = (round(x), round(y))
+                arbusto.caja_rejilla = caja
+                self.vegetacion.rejilla.agregar(caja)
+                self.vegetacion.arbustos.append(arbusto)
+                self.vegetacion.version += 1
                 devoradora = self.monstruos.nivel >= M.PlantaCarnivora.NIVEL_DEVORADORA
                 self.monstruos.vivos.append(M.PlantaCarnivora(arbusto, devoradora))
             elif clave == "cabana_goblin":
