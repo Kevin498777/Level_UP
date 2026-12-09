@@ -291,6 +291,67 @@ COLOR_PUERTA_PIEDRA = (120, 112, 100)
 COLOR_PUERTA_BORDE = (70, 64, 58)
 COLOR_PUERTA_HUECO = (20, 16, 14)
 COLOR_PUERTA_TEXTO = (240, 220, 160)
+COLOR_PUERTA_PELIGRO = (255, 120, 100)
+# Mapas (Mapa Elfico, 09/12/2026): las puertas que ya llevan a algun sitio y el aviso de cada una
+MAPA_PRINCIPAL = "principal"
+MAPA_ELFICO = "aldea_elfica"
+DESTINOS_MAPA = (MAPA_PRINCIPAL, MAPA_ELFICO)
+AVISO_PUERTA = {MAPA_ELFICO: "¡Peligro! Criaturas de todos los niveles"}
+LLEGADA_PUERTA = 150            # px delante de la puerta del mapa principal al volver
+
+
+class SinCasa:
+    """El Mapa Elfico no tiene casa del spawn."""
+    radio_jardin = 0
+
+    def dibujar_suelo(self, *args):
+        pass
+
+    def dibujar_techo(self, *args):
+        pass
+
+    def contiene(self, punto):
+        return False
+
+
+class SinManiqui:
+    """Ni maniqui de pruebas."""
+    vivo = False
+    en_agua = False
+
+    def __init__(self):
+        self.posicion = pygame.Vector2(-100000, -100000)
+
+    def actualizar(self, *args):
+        pass
+
+    def dibujar(self, *args):
+        pass
+
+
+class SinVendedores:
+    """Ni vendedores ambulantes."""
+
+    def objetivos(self):
+        return []
+
+    def cercano(self, jugador):
+        return None
+
+    def alguno_cerca(self, jugador):
+        return False
+
+    def actualizar(self, *args):
+        pass
+
+    def tomar_recompensa(self):
+        return 0, 0
+
+    def dibujar(self, *args):
+        pass
+
+    def brujula(self):
+        return []
 
 
 def rect_puerta(puerta):
@@ -311,9 +372,9 @@ def rect_puerta(puerta):
     return r
 
 
-def dibujar_puertas(pantalla, vista, desplazamiento, puertas, jugador, fuente):
-    """Arcos de piedra de las puertas a otros mapas. Al acercarse se ve su nombre (aun no se
-    pueden cruzar: 'Proximamente')."""
+def dibujar_puertas(pantalla, vista, desplazamiento, puertas, jugador, fuente, disponibles=()):
+    """Arcos de piedra de las puertas a otros mapas. Al acercarse se ve su nombre; las que aun
+    no llevan a ningun sitio dicen 'Proximamente' y la del Mapa Elfico avisa del peligro."""
     ox, oy = desplazamiento
     for p in puertas:
         r = rect_puerta(p)
@@ -325,7 +386,11 @@ def dibujar_puertas(pantalla, vista, desplazamiento, puertas, jugador, fuente):
         hueco = rp.inflate(-rp.width * 0.45, -16) if p["lado"] in ("norte", "sur") else rp.inflate(-16, -rp.height * 0.45)
         pygame.draw.rect(pantalla, COLOR_PUERTA_HUECO, hueco, border_radius=4)
         if (pygame.Vector2(r.center) - jugador.posicion).length() < DISTANCIA_AVISO_PUERTA:
-            txt = fuente.render("%s  (Próximamente)" % p["nombre"], True, COLOR_PUERTA_TEXTO)
+            if p["destino"] in disponibles:
+                texto = p["nombre"] + ("  -  " + AVISO_PUERTA[p["destino"]] if p["destino"] in AVISO_PUERTA else "")
+            else:
+                texto = "%s  (Próximamente)" % p["nombre"]
+            txt = fuente.render(texto, True, COLOR_PUERTA_PELIGRO if p["destino"] in AVISO_PUERTA else COLOR_PUERTA_TEXTO)
             pos = (rp.centerx - txt.get_width() // 2, rp.bottom + 6 if p["lado"] == "norte" else rp.top - 22)
             pantalla.blit(txt, pos)
 
@@ -842,7 +907,8 @@ def _invocar_delante(fauna, jugador, clave):
 
 
 TECLAS_PRUEBA = (pygame.K_h, pygame.K_j, pygame.K_k, pygame.K_l, pygame.K_n, pygame.K_p, pygame.K_t, pygame.K_y,
-                 pygame.K_0, pygame.K_f, pygame.K_u, pygame.K_o)
+                 pygame.K_0, pygame.K_f, pygame.K_u, pygame.K_o, pygame.K_z)
+TECLA_CAMBIAR_MAPA = pygame.K_z    # [Z] (shadow498): saltar al otro mapa (principal <-> elfico)
 CORRUPCION_PRUEBA = 25.0           # [U] (prueba): corrupcion que gana Darkness
 LARGO_NOMBRE_ARMA = 20             # desde aqui el nombre del arma va en letra pequeña en el panel
 COLOR_CORRUPCION = (225, 60, 95)
@@ -1190,6 +1256,8 @@ def combatiente_habilidades(c, ctx, dt, enemigos):
                     enemigo.aplicar_empuje(p.direccion, p.puntos_empuje)
                     if aplicado > 0:
                         p.arco.flecha_acierta(p, enemigo)
+                        if getattr(c, "flecha_especial", None):
+                            EL.efecto_flecha(c, enemigo)        # elfos del frio y oscuros
                 elif hasattr(enemigo, "recibir_dano"):
                     tipo_p = getattr(p, "tipo_dano", "magico")
                     dano_p = c.potenciar_magico(p.dano) if tipo_p == "magico" else p.dano
@@ -1344,6 +1412,15 @@ def actualizar_combatiente(c, ctx, dt, jugador, animales=None):
     cerca = pygame.Rect(round(c.posicion.x) - c.radio, round(c.posicion.y) - c.radio, c.radio * 2 + 1, c.radio * 2 + 1)
     ctx.vegetacion.actualizar_personaje(dt, c, ctx.obstaculos.arbustos_en(cerca))
     marcar_autor(antes, True, c)
+    quedarse_en_territorio(c)
+
+
+def quedarse_en_territorio(c):
+    """Los NPC con territorio (elfos del Mapa Elfico: cada uno en su zona) no salen de el."""
+    terr = getattr(c, "territorio", None)
+    if terr is not None and not terr.dentro(c.posicion):
+        c.posicion = terr.acotar(c.posicion)
+        c.hitbox.center = (round(c.posicion.x), round(c.posicion.y))
 
 
 # -----------------------------
@@ -1376,6 +1453,22 @@ def dibujo_del_fondo(casa, charcos, vegetacion, obstaculos):
     def dibujar_fondo(superficie, vista_fondo, desplazamiento_fondo):
         dibujar_suelo(superficie, vista_fondo, desplazamiento_fondo)
         casa.dibujar_suelo(superficie, vista_fondo, desplazamiento_fondo)
+        for charco in charcos:
+            if charco.rect.colliderect(vista_fondo):
+                charco.dibujar(superficie, desplazamiento_fondo)
+        for roca in obstaculos.rocas_en(vista_fondo):
+            roca.dibujar(superficie, desplazamiento_fondo)
+        vegetacion.dibujar_cobertura(superficie, vista_fondo, desplazamiento_fondo)
+        vegetacion.dibujar_arboles_base(superficie, vista_fondo, desplazamiento_fondo)
+        DO.dibujar_quemados(superficie, vista_fondo, desplazamiento_fondo, vegetacion.quemados)
+    return dibujar_fondo
+
+
+def dibujo_del_fondo_elfico(mapa_el, charcos, vegetacion, obstaculos):
+    """Como dibujo_del_fondo, con el suelo de las zonas del Mapa Elfico (sin casa)."""
+    def dibujar_fondo(superficie, vista_fondo, desplazamiento_fondo):
+        dibujar_suelo(superficie, vista_fondo, desplazamiento_fondo)
+        mapa_el.geo.pintar_suelo(superficie, vista_fondo, desplazamiento_fondo, mapa_el)
         for charco in charcos:
             if charco.rect.colliderect(vista_fondo):
                 charco.dibujar(superficie, desplazamiento_fondo)
@@ -1451,6 +1544,7 @@ def simular_resumido(c, t, rng=random):
         nav.objetivo = LIMITE.acotar(c.posicion + pygame.Vector2(math.cos(ang), math.sin(ang)) * rng.uniform(900, 2500), 400)
         nav.puntos = []
     c.posicion = LIMITE.acotar(c.posicion + hacia, c.radio)
+    quedarse_en_territorio(c)
     c.destino = pygame.Vector2(c.posicion)
     # ganar_xp redondea a centesimas: se acumula y se da en centesimas enteras (si no, con poca XP
     # por paso se perderia hasta un 6 % por el redondeo)
@@ -1642,7 +1736,7 @@ def dibujar_mapa_lejano(pantalla, area, imagen, vista, z):
     pantalla.blit(pygame.transform.scale(imagen.subsurface(recorte), destino.size), destino.topleft)
     pygame.draw.rect(pantalla, COLOR_BORDE_MAPA, pygame.Rect(
         area.x + round((LIMITE.rect.x - vista.x) * z), area.y + round((LIMITE.rect.y - vista.y) * z),
-        round(LIMITE.lado * z), round(LIMITE.lado * z)), 2)
+        round(LIMITE.ancho * z), round(LIMITE.alto * z)), 2)
 
 
 # Anillo de mapa (minimapa) y anillo de brujula (flecha a la tumba junto al personaje)
@@ -1700,15 +1794,15 @@ def dibujar_capas(pantalla, area, datos_mapa, rocas, vista, z, fuente):
     puntos de aparicion por raza y cuevas de oso."""
     from juego.terreno import mapa as MAPA
     a_pantalla = lambda p: (round(area.x + (p[0] - vista.x) * z), round(area.y + (p[1] - vista.y) * z))
-    paso = LIMITE.lado / CUADROS_REFERENCIA
+    paso, paso_y = LIMITE.ancho / CUADROS_REFERENCIA, LIMITE.alto / CUADROS_REFERENCIA
     for k in range(CUADROS_REFERENCIA + 1):
         x = LIMITE.rect.x + k * paso
-        y = LIMITE.rect.y + k * paso
+        y = LIMITE.rect.y + k * paso_y
         pygame.draw.line(pantalla, (235, 235, 235), a_pantalla((x, LIMITE.rect.top)), a_pantalla((x, LIMITE.rect.bottom)), 1)
         pygame.draw.line(pantalla, (235, 235, 235), a_pantalla((LIMITE.rect.left, y)), a_pantalla((LIMITE.rect.right, y)), 1)
     for k in range(CUADROS_REFERENCIA):
         for i in range(CUADROS_REFERENCIA):
-            centro = a_pantalla((LIMITE.rect.x + (i + 0.08) * paso, LIMITE.rect.y + (k + 0.08) * paso))
+            centro = a_pantalla((LIMITE.rect.x + (i + 0.08) * paso, LIMITE.rect.y + (k + 0.08) * paso_y))
             if area.collidepoint(centro):
                 txt = fuente.render("%s%d" % ("ABCDEFGHIJ"[i], k + 1), True, (240, 240, 240))
                 pantalla.blit(txt, centro)
@@ -2257,6 +2351,7 @@ def iniciar_mundo(config):
         if jugador.dominio is not None:
             jugador.dominio.interrumpir(jugador)
         fauna.olvidar_objetivos(objetivos_viejos)
+        cambiar_mapa(MAPA_PRINCIPAL)                  # siempre vuelves a la casa del mapa principal
         jugador.posicion = pygame.Vector2(CENTRO_MUNDO)
         jugador.destino = pygame.Vector2(CENTRO_MUNDO)
         jugador.empuje.update(0, 0)
@@ -2284,6 +2379,7 @@ def iniciar_mundo(config):
         radio, dano = TL.LUNA_EXPLOSION
         centro = pygame.Vector2(jugador.posicion)
         crateres.append(CraterLunar(centro))
+        crateres[-1].mapa = mapa_actual
         DO.destruir(ctx, centro, radio, todo=True)
         zona = pygame.Rect(0, 0, radio * 2, radio * 2)
         zona.center = (round(centro.x), round(centro.y))
@@ -2400,6 +2496,7 @@ def iniciar_mundo(config):
                 cr.vivo = False
                 objetivos_viejos.append(cr)
         fauna.olvidar_objetivos(objetivos_viejos)
+        cambiar_mapa(MAPA_PRINCIPAL)                  # reapareces en el mapa principal
         nuevas = []
         for cls, tecla, tecla_str in equipo_inicial[0]:
             nueva = cls()
@@ -2429,6 +2526,8 @@ def iniciar_mundo(config):
         """[G]: junto al campamento de noche, dormir hasta el amanecer (se gasta); si no hay ninguno
         montado, montar uno de los que tienes donde estas."""
         nonlocal campamento
+        if campamento is not None and getattr(campamento, "mapa", MAPA_PRINCIPAL) != mapa_actual:
+            return "Tu campamento está en el otro mapa", (200, 200, 210)
         if campamento is not None and campamento.cerca(jugador):
             if not ciclo.es_noche:
                 return "Solo se puede dormir de noche", (200, 200, 210)
@@ -2440,6 +2539,7 @@ def iniciar_mundo(config):
         if not jugador.talismanes.usar_campamento():
             return "No tienes campamentos rápidos", (200, 200, 210)
         campamento = CD.Campamento(jugador.posicion)
+        campamento.mapa = mapa_actual
         return f"Campamento montado (te quedan {jugador.talismanes.campamentos})", TL.COLOR_CAMPAMENTO
 
     def usar_pluma():
@@ -2452,6 +2552,10 @@ def iniciar_mundo(config):
             return "No tienes ninguna tumba", (200, 200, 210)
         if cuervo is not None:
             return "El cuervo ya está volando", (200, 200, 210)
+        if not tumba_aqui():
+            return "El cuervo no cruza a otro mapa: tu tumba está en el otro", (200, 200, 210)
+        if geo_mapa is not None and geo_mapa.zona_de(tumba.posicion) == "oeste":
+            return "El cuervo no entra en el Bosque Oscuro", (200, 200, 210)
         if jugador.energia < jugador.energia_max:
             return "La pluma necesita toda tu energía", (200, 200, 210)
         jugador.talismanes.usar_pluma()
@@ -2460,6 +2564,106 @@ def iniciar_mundo(config):
         return f"Un cuervo va por tu tumba (te quedan {jugador.talismanes.plumas})", TL.COLOR_PLUMA
 
     npc_cerca = []                  # NPC con simulacion completa o intermedia (se rehace cada fotograma)
+
+    # -----------------------------
+    # MAPAS (Mapa Elfico, 09/12/2026): cada mapa guarda su mundo; el que no se ve queda en pausa
+    # -----------------------------
+    class EstadoMapa:
+        def __init__(self, **datos):
+            self.__dict__.update(datos)
+
+    estados = {MAPA_PRINCIPAL: EstadoMapa(
+        forma=LIMITE.forma(), charcos=charcos, vegetacion=vegetacion, rocas=rocas, datos_mapa=datos_mapa, fauna=fauna,
+        casa=casa, maniqui=maniqui, ctx=ctx, fondo=fondo, poblaciones=poblaciones, vendedores=vendedores,
+        imagen_lejana=imagen_lejana, imagen_minimapa=imagen_minimapa, zona_prohibida=FAUNA.ZONA_PROHIBIDA,
+        geo=None, fondo_previa=None, nombre="Mapa principal")}
+    mapa_actual = MAPA_PRINCIPAL
+    geo_mapa = None                 # zonas del Mapa Elfico (None en el principal)
+    fondo_previa = None             # suelo propio para la vista lejana y el minimapa
+
+    def crear_mapa_elfico():
+        """Genera el Mapa Elfico (la primera vez que se entra; luego se queda en memoria)."""
+        from juego.terreno import mapa_elfico as ME
+        from juego.criaturas.fauna_elfica import SistemaFaunaElfica
+        LIMITE.configurar(ME.ANCHO_ELFICO, ME.ALTO_ELFICO)
+        m = ME.generar()
+        rocas_e = m.rocas + m.estructuras
+        fauna_e = SistemaFaunaElfica(LIMITE, m)
+        ctx_e = Contexto(rocas_e, m.vegetacion, m.charcos, fauna_e, (0, 0, LIMITE.tamano_x, LIMITE.tamano_y))
+        poblaciones_e = []
+        if config.get("npc", NPC_ACTIVOS):
+            r = MAPA.Rejilla(m.charcos, m.vegetacion, rocas_e, MAPA.RADIO_PERSONAJE, casa=False)
+            ctx_e.rejilla_paso = RejillaPaso.desde_rutas(LIMITE.rect.topleft, r.celda, r.ancho, r.alto, r.bloqueo, m.charcos)
+            ctx_e.cola_rutas = ColaRutas(ctx_e.rejilla_paso)
+            semilla = config.get("semilla_npc")
+            poblaciones_e = EL.poblaciones_elficas(ctx_e, m, semilla)
+        return EstadoMapa(
+            forma=LIMITE.forma(), charcos=m.charcos, vegetacion=m.vegetacion, rocas=rocas_e, datos_mapa=m.datos(),
+            fauna=fauna_e, casa=SinCasa(), maniqui=SinManiqui(), ctx=ctx_e,
+            fondo=FondoPorTrozos(dibujo_del_fondo_elfico(m, m.charcos, m.vegetacion, ctx_e.obstaculos)),
+            poblaciones=poblaciones_e, vendedores=SinVendedores(), imagen_lejana=[None], imagen_minimapa=[None],
+            zona_prohibida=None, geo=m.geo, fondo_previa=m.geo.pintar_previa(m), nombre="Aldea Élfica", mapa=m)
+
+    def llegada_a(destino, origen):
+        """Donde apareces al cruzar al mapa 'destino' desde 'origen'."""
+        if destino == MAPA_ELFICO:
+            return pygame.Vector2(estados[MAPA_ELFICO].mapa.llegada)
+        puerta = next((p for p in estados[MAPA_PRINCIPAL].datos_mapa.get("puertas", []) if p["destino"] == origen), None)
+        if puerta is None:
+            return pygame.Vector2(CENTRO_MUNDO)
+        r = rect_puerta(puerta)
+        return pygame.Vector2(r.centerx, r.top - LLEGADA_PUERTA)
+
+    def cambiar_mapa(destino, llegada=None):
+        """Pasa al mapa 'destino' (lo genera la primera vez). El otro mapa se queda en pausa; el
+        dia y la noche y la tumba siguen. Tus sombras te acompañan."""
+        nonlocal charcos, vegetacion, rocas, datos_mapa, fauna, casa, maniqui, ctx, fondo, poblaciones, vendedores
+        nonlocal imagen_lejana, imagen_minimapa, mapa_actual, geo_mapa, fondo_previa, npc_cerca, tienda_abierta, cuervo
+        if destino == mapa_actual:
+            return False
+        origen = mapa_actual
+        if destino not in estados:
+            estados[destino] = crear_mapa_elfico()
+        est = estados[destino]
+        LIMITE.configurar(*est.forma)
+        charcos, vegetacion, rocas, datos_mapa = est.charcos, est.vegetacion, est.rocas, est.datos_mapa
+        fauna, casa, maniqui, ctx, fondo = est.fauna, est.casa, est.maniqui, est.ctx, est.fondo
+        poblaciones, vendedores = est.poblaciones, est.vendedores
+        imagen_lejana, imagen_minimapa = est.imagen_lejana, est.imagen_minimapa
+        geo_mapa, fondo_previa = est.geo, est.fondo_previa
+        FAUNA.ZONA_PROHIBIDA = est.zona_prohibida
+        mapa_actual = destino
+        punto = pygame.Vector2(llegada) if llegada is not None else llegada_a(destino, origen)
+        if jugador.dominio is not None:
+            jugador.dominio.interrumpir(jugador)
+        jugador.objetivo_apuntado = None
+        jugador.proyectiles.clear()
+        for hab in jugador.fuentes_criaturas():         # tus sombras cruzan contigo
+            for i, cr in enumerate(getattr(hab, "criaturas", ())):
+                cr.posicion = punto + pygame.Vector2(60, 0).rotate(i * 47)
+        jugador.posicion = pygame.Vector2(punto)
+        jugador.destino = pygame.Vector2(punto)
+        jugador.empuje.update(0, 0)
+        jugador.hitbox.center = (round(punto.x), round(punto.y))
+        camara.update(punto)
+        tienda_abierta = None
+        cuervo = None
+        npc_cerca = []
+        textos_flotantes.clear()
+        textos_flotantes.append([est.nombre, COLOR_PUERTA_TEXTO, jugador.posicion - pygame.Vector2(0, 60), 0.0])
+        return True
+
+    def tumba_aqui():
+        """Hay tumba y esta en el mapa en el que estas."""
+        return tumba is not None and getattr(tumba, "mapa", MAPA_PRINCIPAL) == mapa_actual
+
+    def cruzar_puertas():
+        """Tocar una puerta que ya lleva a algun sitio te pasa a su mapa."""
+        for p in datos_mapa.get("puertas", []):
+            if p["destino"] in DESTINOS_MAPA and rect_puerta(p).inflate(jugador.radio * 2, jugador.radio * 2).collidepoint(jugador.posicion):
+                return cambiar_mapa(p["destino"])
+        return False
+
     while ejecutando:
         dt = reloj.tick(60) / 1000.0  # Delta time en segundos
         t_inicio_fotograma = time.perf_counter()
@@ -2491,12 +2695,14 @@ def iniciar_mundo(config):
         # Dia y noche: se para con la pantalla de muerte, como el resto del mundo
         if not muerto:
             ciclo.actualizar(dt)
-        fauna.noche = jugador.es_noche = ciclo.es_noche
+        fauna.noche = ciclo.es_noche
+        # En el Bosque Oscuro del Mapa Elfico siempre es de noche
+        jugador.es_noche = ciclo.es_noche or (geo_mapa is not None and geo_mapa.zona_de(jugador.posicion) == "oeste")
         jugador.hora_dia = ciclo.tiempo
         # Bosque (anillo Pacto Botanico: sus bonos y el color del anillo)
         jugador.en_bosque = TL.PACTO_ENCENDIDO = vegetacion.en_bosque(jugador.posicion)
         # Anillo de brujula: el jugador sabe donde esta su tumba (None si no hay)
-        jugador.posicion_tumba = pygame.Vector2(tumba.posicion) if tumba is not None and tumba.vivo else None
+        jugador.posicion_tumba = pygame.Vector2(tumba.posicion) if tumba_aqui() and tumba.vivo else None
 
         # Modo combate de las sombras: mantener la tecla de una invocacion activa pone a
         # sus criaturas en guardia (se dirigen con el clic derecho).
@@ -2509,7 +2715,7 @@ def iniciar_mundo(config):
         enemigos_sin_tumba = (([maniqui] if maniqui.vivo else []) + fauna.animales_con_vida(vista_camara())
                               + vendedores.objetivos() + [c for c in ctx.combatientes if c.vida > 0 and c.modo != "resumido"])
         # La tumba y las cabañas goblin reciben solo los golpes directos (arma, proyectiles, cuchillas...)
-        enemigos = (enemigos_sin_tumba + ([tumba] if tumba is not None and tumba.vivo else [])
+        enemigos = (enemigos_sin_tumba + ([tumba] if tumba_aqui() and tumba.vivo else [])
                     + fauna.monstruos.cabanas_cerca(vista_camara()))
 
         for evento in pygame.event.get():
@@ -2615,6 +2821,10 @@ def iniciar_mundo(config):
                 # [O] (prueba) Siguiente expansión de dominio
                 elif evento.key == pygame.K_o:
                     dominio_prueba()
+
+                # [Z] (shadow498) Saltar al otro mapa (principal <-> Mapa Elfico)
+                elif evento.key == TECLA_CAMBIAR_MAPA:
+                    cambiar_mapa(MAPA_ELFICO if mapa_actual == MAPA_PRINCIPAL else MAPA_PRINCIPAL)
 
                 # [L] (debug) Subir de nivel: otorga PUNTOS_MEJORA_POR_NIVEL puntos de mejora
                 elif evento.key == pygame.K_l:
@@ -2907,7 +3117,7 @@ def iniciar_mundo(config):
             for otro in npc_cerca:
                 cuerpos.extend(cuerpos_de_combatiente(otro))
             cuerpos.extend(fauna.cuerpos_solidos(vista_camara()))
-            if tumba is not None:
+            if tumba_aqui():
                 cuerpos.append(tumba)           # solida: nada la atraviesa ni la mueve
             # Fin del Cuerpo de niebla: si quedo dentro de algo, sale al hueco libre mas cercano
             for c in todos:
@@ -2990,6 +3200,7 @@ def iniciar_mundo(config):
                 muerto = True
                 tumba = None
                 crateres.append(CraterOscuro(jugador.posicion))
+                crateres[-1].mapa = mapa_actual
                 fauna.monstruos.quitar_corrupto()
                 if TI.es_hereje(jugador):
                     TI.quitar_hereje(jugador)
@@ -2998,10 +3209,13 @@ def iniciar_mundo(config):
                 muerto = True
                 # Sin totem: el progreso queda en una tumba donde caiste (sustituye a la anterior)
                 tumba = Tumba(jugador.posicion, guardar_estado(jugador))
+                tumba.mapa = mapa_actual                # se queda en este mapa (reapareces en el principal)
                 tumba.hereje = TI.es_hereje(jugador)    # si se pierde, se pierde el titulo
                 inventario_abierto = False   # la pantalla de muerte manda
             if muerto:
                 fauna.monstruos.infectar_muerte(jugador)    # con esporas: donde caiste nace un hongo
+            elif jugador.vida > 0:
+                cruzar_puertas()                            # puerta a otro mapa
         # ShadowGOD con la vista alejada: hasta ZOOM_LIENZO_MIN el mundo se dibuja de verdad en un
         # lienzo mas grande que se reduce a la pantalla; mas lejos se ve el mapa entero (imagen fija
         # del terreno). Con zoom 1 (siempre, salvo ShadowGOD) todo es exactamente como antes.
@@ -3031,7 +3245,7 @@ def iniciar_mundo(config):
                 fauna.dibujar_peces(pantalla, vista, desplazamiento)
                 fauna.dibujar_ranas(pantalla, vista, desplazamiento)
             fauna.dibujar_entradas_cueva(pantalla, vista, desplazamiento)
-            dibujar_puertas(pantalla, vista, desplazamiento, datos_mapa.get("puertas", []), jugador, fuentes["sub"])
+            dibujar_puertas(pantalla, vista, desplazamiento, datos_mapa.get("puertas", []), jugador, fuentes["sub"], DESTINOS_MAPA)
             fauna.dibujar_madrigueras(pantalla, vista, desplazamiento)
             # Cofres escondidos (a ras de suelo; arboles y arbustos los tapan)
             fauna.dibujar_cofres(pantalla, vista, desplazamiento)
@@ -3044,10 +3258,11 @@ def iniciar_mundo(config):
                         hab.dibujar_suelo(pantalla, desplazamiento)
                 c.combustible.dibujar_suelo(pantalla, desplazamiento)
             for crater in crateres:
-                crater.dibujar(pantalla, desplazamiento)
-            if tumba is not None and tumba.vivo:
+                if getattr(crater, "mapa", MAPA_PRINCIPAL) == mapa_actual:
+                    crater.dibujar(pantalla, desplazamiento)
+            if tumba_aqui() and tumba.vivo:
                 tumba.dibujar(pantalla, desplazamiento, fuentes["mini"])
-            if campamento is not None:
+            if campamento is not None and getattr(campamento, "mapa", MAPA_PRINCIPAL) == mapa_actual:
                 campamento.dibujar(pantalla, desplazamiento, fuentes["mini"], jugador, ciclo.es_noche)
             # Maniqui de pruebas en el centro
             maniqui.dibujar(pantalla, desplazamiento, fuentes["mini"])
@@ -3131,11 +3346,14 @@ def iniciar_mundo(config):
             # una cueva. Las luces (anillo luminoso, hoguera, fuego, electricidad) la aclaran.
             oculto = ((jugador.oculto or jugador.invisible or fauna.jugador_en_cueva(jugador))
                       and not (jugador.inspector or jugador.en_vacio))
-            noche = 0.0 if jugador.inspector else LUZ.oscuridad_con_penumbra(ciclo.oscuridad(), jugador)
+            base_noche = ciclo.oscuridad() if geo_mapa is None else geo_mapa.oscuridad(jugador.posicion, ciclo.oscuridad())
+            noche = 0.0 if jugador.inspector else LUZ.oscuridad_con_penumbra(base_noche, jugador)
             alfa_osc, color_osc = LUZ.alfa_oscuridad(noche, jugador.luz_noche, oculto, OSCURECIMIENTO)
             if alfa_osc > 0:
                 capa_oscuridad.dibujar(pantalla, area_mundo_pantalla, alfa_osc, color_osc,
-                                       LUZ.luces_visibles(jugador, npc_cerca, campamento), desplazamiento)
+                                       LUZ.luces_visibles(jugador, npc_cerca, campamento if campamento is not None
+                                                          and getattr(campamento, "mapa", MAPA_PRINCIPAL) == mapa_actual else None),
+                                       desplazamiento)
                 fauna.monstruos.dibujar_brillo(pantalla, vista, desplazamiento)   # hongos de noche
             # En el arbusto solo tú ves sus orbes
             if oculto:
@@ -3149,7 +3367,7 @@ def iniciar_mundo(config):
                 pantalla.blit(pygame.transform.scale(lienzo, area_mundo_pantalla.size), area_mundo_pantalla.topleft)
             else:
                 if imagen_lejana[0] is None:
-                    imagen_lejana[0] = MAPA.imagen_terreno(charcos, vegetacion, rocas, ESCALA_MAPA_LEJANO)
+                    imagen_lejana[0] = MAPA.imagen_terreno(charcos, vegetacion, rocas, ESCALA_MAPA_LEJANO, fondo_previa)
                 dibujar_mapa_lejano(pantalla, area_mundo_pantalla, imagen_lejana[0], vista, z)
         if mostrar_capas and (jugador.inspector or jugador.es_pruebas):
             dibujar_capas(pantalla, area_mundo_pantalla, datos_mapa, rocas, vista, z, fuentes["mini"])
@@ -3192,7 +3410,7 @@ def iniciar_mundo(config):
         textos_flotantes[:] = [tf for tf in textos_flotantes if tf[3] < DURACION_TEXTO_FLOTANTE]
 
         # Tumba: flecha en el borde hacia ella, con la distancia y el tiempo que le queda
-        if tumba is not None and not muerto:
+        if tumba_aqui() and not muerto:
             tumba.dibujar_indicador(pantalla, area_mundo_pantalla, jugador, fuentes["mini"])
             # Anillo de brujula: flecha junto al personaje (dorada mientras da su velocidad)
             if jugador.bono_brujula > 0 and z == 1.0:
@@ -3201,11 +3419,11 @@ def iniciar_mundo(config):
         # Anillo de mapa: minimapa arriba a la derecha del area del mundo
         if jugador.nivel_mapa > 0 and not muerto and z == 1.0:
             if imagen_minimapa[0] is None:
-                imagen_minimapa[0] = MAPA.imagen_terreno(charcos, vegetacion, rocas, ESCALA_MINIMAPA)
+                imagen_minimapa[0] = MAPA.imagen_terreno(charcos, vegetacion, rocas, ESCALA_MINIMAPA, fondo_previa)
             marcas = []
             if jugador.nivel_mapa >= TL.MAPA_NIVEL_MARCAS:
                 marcas = [(pos_v, color_v) for _, color_v, pos_v in vendedores.brujula()]
-                if tumba is not None and tumba.vivo:
+                if tumba_aqui() and tumba.vivo:
                     marcas.append((pygame.Vector2(tumba.posicion), COLOR_TUMBA_MINIMAPA))
             dibujar_minimapa(pantalla, area_mundo_pantalla, imagen_minimapa[0], jugador.posicion,
                              TL.radio_mapa(jugador.nivel_mapa), marcas)
@@ -3293,8 +3511,13 @@ def iniciar_mundo(config):
         pantalla.set_clip(None)
 
         # Coordenadas del jugador respecto al centro (para ver cuánto avanzas)
-        rel = jugador.posicion - CENTRO_MUNDO
+        rel = jugador.posicion - LIMITE.centro
         al_borde = LIMITE.distancia_al_borde(jugador.posicion)
+        if geo_mapa is not None:
+            from juego.terreno.mapa_elfico import NOMBRES_ZONA
+            txt_mapa = "Aldea Élfica · %s  |  " % NOMBRES_ZONA[geo_mapa.zona_de(jugador.posicion)]
+        else:
+            txt_mapa = ""
         if jugador.en_agua_profunda:
             txt_agua = "  |  LAGO PROFUNDO: -80% Vel, -10 Vida/s"
         elif jugador.en_agua:
@@ -3312,7 +3535,7 @@ def iniciar_mundo(config):
         else:
             color_info = (150, 160, 180)
         txt_coord = fuentes["mini"].render(
-            f"Posición: ({rel.x:.0f}, {rel.y:.0f})  |  Al borde: {al_borde:.0f}  |  Rocas: {len(rocas)}  |  Charcos: {len(charcos)}{txt_agua}{txt_oculto}",
+            f"{txt_mapa}Posición: ({rel.x:.0f}, {rel.y:.0f})  |  Al borde: {al_borde:.0f}  |  Rocas: {len(rocas)}  |  Charcos: {len(charcos)}{txt_agua}{txt_oculto}",
             True, color_info
         )
         pegar_texto(pantalla, txt_coord, (mundo_x + 12, mundo_h - 22))

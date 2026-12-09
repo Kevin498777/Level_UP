@@ -230,6 +230,19 @@ COLOR_FRONDOSO = (64, 132, 62)
 COLOR_FRONDOSO_BORDE = (30, 70, 36)
 COLOR_PINO = (38, 92, 56)
 COLOR_PINO_BORDE = (22, 58, 38)
+# Mapa Elfico (09/12/2026): por codigo hasta que haya pixel art
+TIPO_GIGANTE = "gigante"               # arbol gigante: indestructible (Cortar, fuego y dominios no lo rompen)
+TIPO_PINO_NEVADO = "pino_nevado"       # pino cubierto de nieve (bosque nevado del este)
+COLOR_GIGANTE = (52, 112, 56)
+COLOR_GIGANTE_BORDE = (24, 56, 30)
+COLOR_GIGANTE_BRILLO = (78, 140, 70)
+COLOR_TRONCO_GIGANTE = (78, 54, 36)
+COLOR_NIEVE_COPA = (226, 234, 242)
+COLOR_NIEVE_COPA_BORDE = (40, 78, 62)
+COLOR_NIEVE_SOMBRA = (176, 192, 210)
+LOBULOS_GIGANTE = (9, 13)
+COLORES_COPA = {"pino": (COLOR_PINO, COLOR_PINO_BORDE), TIPO_GIGANTE: (COLOR_GIGANTE, COLOR_GIGANTE_BORDE),
+                TIPO_PINO_NEVADO: (COLOR_NIEVE_COPA, COLOR_NIEVE_COPA_BORDE)}
 
 
 class RejillaEspacial:
@@ -319,10 +332,12 @@ class Arbol:
         self.rect = pygame.Rect(round(x - ext), round(y - ext), ext * 2, ext * 2)
         if tipo in sprites.HOJAS_ARBOL:  # el pixel art se dibuja de frente, con la copa hacia arriba
             self.rect = self.rect.union(sprites.caja_arbol(self.centro, escala))
+        # Gigante (Mapa Elfico): nada lo destruye
+        self.indestructible = tipo == TIPO_GIGANTE
         # Lobulos de copa (estables, precomputados) para frondoso/pino
         self.lobulos = []
         if tipo != "seco":
-            n = random.randint(4, 7)
+            n = random.randint(*LOBULOS_GIGANTE) if tipo == TIPO_GIGANTE else random.randint(4, 7)
             for i in range(n):
                 a = (i / n) * math.tau + random.uniform(-0.3, 0.3)
                 rl = radio_copa * random.uniform(0.45, 0.62)
@@ -367,6 +382,10 @@ class Arbol:
         py = a_pixel(self.centro.y - desplazamiento[1])
         rc, rt = self.radio_copa, self.radio_tronco
         pygame.draw.circle(pantalla, COLOR_SOMBRA_ARBOL, (px + 3, py + 4), rc)
+        if self.tipo == TIPO_GIGANTE:
+            pygame.draw.circle(pantalla, COLOR_TRONCO_BORDE, (px, py), rt + 3)
+            pygame.draw.circle(pantalla, COLOR_TRONCO_GIGANTE, (px, py), rt)
+            return
         pygame.draw.circle(pantalla, COLOR_TRONCO, (px, py), rt)
         if self.tipo == "seco":
             pygame.draw.circle(pantalla, COLOR_TRONCO_BORDE, (px, py), rt, 1)
@@ -377,11 +396,18 @@ class Arbol:
 
     def _pintar_copa(self, target, cx, cy):
         rc = self.radio_copa
-        base, borde = (COLOR_PINO, COLOR_PINO_BORDE) if self.tipo == "pino" else (COLOR_FRONDOSO, COLOR_FRONDOSO_BORDE)
+        base, borde = COLORES_COPA.get(self.tipo, (COLOR_FRONDOSO, COLOR_FRONDOSO_BORDE))
         pygame.draw.circle(target, borde, (cx, cy), rc + 2)
         for ox, oy, rl in self.lobulos:
             pygame.draw.circle(target, base, (cx + int(ox), cy + int(oy)), int(rl))
         pygame.draw.circle(target, base, (cx, cy), int(rc * 0.7))
+        if self.tipo == TIPO_GIGANTE:          # brillo de la copa (arriba a la izquierda)
+            for ox, oy, rl in self.lobulos[::2]:
+                pygame.draw.circle(target, COLOR_GIGANTE_BRILLO, (cx + int(ox * 0.6) - rc // 6, cy + int(oy * 0.6) - rc // 6), int(rl * 0.45))
+        if self.tipo == TIPO_PINO_NEVADO:      # ramas de pino bajo la nieve
+            for i in range(6):
+                a = math.tau * i / 6
+                pygame.draw.line(target, COLOR_NIEVE_SOMBRA, (cx, cy), (cx + int(math.cos(a) * rc * 0.9), cy + int(math.sin(a) * rc * 0.9)), 2)
         if self.tipo == "pino":
             for i in range(6):
                 a = math.tau * i / 6
@@ -532,6 +558,7 @@ class SistemaVegetacion:
             self.rejilla.agregar(z.rect)
         self._idx_pasto = None      # indices de dibujo (se construyen perezosamente)
         self._idx_flores = None
+        self.todo_bosque = False        # True: todo el mapa cuenta como bosque (Mapa Elfico)
         if not generar:
             return
 
@@ -617,9 +644,10 @@ class SistemaVegetacion:
             return arbusto
         return None
 
-    def crear_carnivoro(self, evitar=None, intentos=300):
+    def crear_carnivoro(self, evitar=None, intentos=300, dentro=None):
         """Arbusto de una planta carnivora en un hueco libre (como los demas: sesgado hacia los
         bosques), fuera del rect 'evitar'. Cabe el jugador (diametro minimo de los frutales).
+        'dentro(p)' (opcional): solo donde devuelva True (la zona del Mapa Elfico).
         None si no encuentra sitio."""
         for _ in range(intentos):
             radio = random.randint(DIAMETRO_MIN_FRUTAL, DIAMETRO_MAX) // 2
@@ -630,6 +658,8 @@ class SistemaVegetacion:
             if not self._dentro_del_mapa(x, y, radio) or self._en_agua(x, y, radio):
                 continue
             if evitar is not None and evitar.collidepoint(x, y):
+                continue
+            if dentro is not None and not dentro(pygame.Vector2(x, y)):
                 continue
             caja = pygame.Rect(0, 0, radio * 2 + 30, radio * 2 + 30)
             caja.center = (round(x), round(y))
@@ -650,7 +680,10 @@ class SistemaVegetacion:
             self.liberar_obstaculos([arbusto])
 
     def en_bosque(self, punto):
-        """True si el punto esta dentro de algun bosque (cualquiera, tambien el de los elfos)."""
+        """True si el punto esta dentro de algun bosque (cualquiera, tambien el de los elfos). En un
+        mapa que es todo bosque (todo_bosque: el Mapa Elfico) siempre lo es."""
+        if self.todo_bosque:
+            return self.limite.dentro(punto)
         x, y = punto.x, punto.y
         return any((x - c.x) ** 2 + (y - c.y) ** 2 <= r * r for c, r in self.bosques)
 

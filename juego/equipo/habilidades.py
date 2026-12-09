@@ -1063,9 +1063,14 @@ class CuchillaCortante:
                 if not self.activo:
                     return destruidos
 
+            # Arbol gigante (Mapa Elfico): su tronco para la cuchilla y nada lo rompe
+            if any(getattr(arb, "indestructible", False) and _distancia_punto_segmento(arb.centro, a, b) <= arb.radio_tronco
+                   for arb in arboles_cerca):
+                self._romper()
+                return destruidos
             # Arboles: se rompen al tocar CUALQUIER parte (la copa) y cuentan como un objeto
-            arboles_tocados = [arb for arb in arboles_cerca
-                               if _distancia_punto_segmento(arb.centro, a, b) <= arb.radio_copa]
+            arboles_tocados = [arb for arb in arboles_cerca if not getattr(arb, "indestructible", False)
+                               and _distancia_punto_segmento(arb.centro, a, b) <= arb.radio_copa]
             if arboles_tocados:
                 arbol = min(arboles_tocados, key=lambda arb: (arb.centro - self.posicion).length())
                 self._cortar(arboles, arboles_cerca, arbol, destruidos)
@@ -3127,7 +3132,7 @@ class CargaDeFuego(HabilidadBase):
                 rocas.remove(roca)
                 destruidos.append(roca)
         for arbol in list(arboles):
-            if (arbol.centro - centro).length() <= r + arbol.radio_tronco:
+            if not getattr(arbol, "indestructible", False) and (arbol.centro - centro).length() <= r + arbol.radio_tronco:
                 arboles.remove(arbol)
                 destruidos.append(arbol)
         for arb in list(arbustos):

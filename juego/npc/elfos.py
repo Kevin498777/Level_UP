@@ -37,19 +37,60 @@ EMBOSCADA_ALCANCE = 280         # px: escondido, dispara sin salir (el arco lleg
 CARGA_EMBOSCADA = (5.0, 5.4)    # s de carga del arco desde el arbusto (al 100 %)
 
 
-def crear_elfo(k, punto, rng):
-    """Un elfo de nivel 1 con Arco y 3 habilidades al azar."""
+# Variantes del Mapa Elfico (Notas futuras, 09/12/2026). factor: vida, daño (fuerza) y escudos;
+# recompensa: XP y monedas al matarlo. odio: clave de facciones.ODIO. flecha: efecto de cada flecha
+# que acierta (flecha_especial). aliado_monstruos: ni atacan monstruos ni los monstruos a ellos.
+VARIANTES = {
+    "frio": dict(nombre="Elfo del frío", factor=1.2, recompensa=1.2, odio="Elfos:frio", flecha="hielo",
+                 color=(170, 215, 240), aliado_monstruos=False),
+    "oscuro": dict(nombre="Elfo oscuro", factor=1.6, recompensa=1.6, odio="Elfos:oscuro", flecha="veneno",
+                   color=(78, 70, 110), aliado_monstruos=True),
+}
+HIELO_RALENTIZACION, HIELO_DURACION = 0.20, 2.0     # flecha de hielo: -20 % de velocidad 2 s (no se suma)
+VENENO_TOTAL, VENENO_DURACION = 10, 10.0            # flecha envenenada: 1 por segundo 10 s (no se suma)
+
+
+def crear_elfo(k, punto, rng, variante=None):
+    """Un elfo de nivel 1 con Arco y 3 habilidades al azar ('variante': None, "frio" u "oscuro")."""
     e = ESTADISTICAS
+    v = VARIANTES.get(variante)
+    f = v["factor"] if v else 1.0
     habs = [H.crear_habilidad(n) for n in rng.sample(H.HABILIDADES_NPC, 3)]
     for h, (tecla, texto) in zip(habs, TECLAS):
         h.asignar_tecla(tecla, texto)
-    p = Personaje("Elfo %d" % (k + 1), punto[0], punto[1], 1, e["velocidad"], e["vida"], e["fuerza"], e["energia"],
-                  e["escudo"], COLOR_ELFO, habs, T.crear_herramienta("Arco"), e["escudo"])
+    nombre = "%s %d" % (v["nombre"] if v else "Elfo", k + 1)
+    p = Personaje(nombre, punto[0], punto[1], 1, e["velocidad"], round(e["vida"] * f), e["fuerza"] * f,
+                  e["energia"], e["escudo"] * f, v["color"] if v else COLOR_ELFO, habs, T.crear_herramienta("Arco"),
+                  e["escudo"] * f)
     p.raza = "Elfos"
     p.cadencia = e["cadencia"]
     p.nivel_maximo = NIVEL_MAXIMO_ELFO
     p.toma_objetos = False
+    p.variante = variante
+    if v:
+        p.clave_odio = v["odio"]
+        p.factor_recompensa = v["recompensa"]
+        p.flecha_especial = v["flecha"]
+        p.aliado_monstruos = v["aliado_monstruos"]
     return p
+
+
+def creador(variante):
+    """crear(k, punto, rng) de una variante (para PoblacionHumanos)."""
+    return lambda k, punto, rng: crear_elfo(k, punto, rng, variante)
+
+
+def efecto_flecha(autor, objetivo):
+    """Lo que hace una flecha de un elfo del frio (hielo) o de un elfo oscuro (veneno) al acertar."""
+    efecto = getattr(autor, "flecha_especial", None)
+    if efecto == "hielo":
+        activa = getattr(objetivo, "tiempo_ralentizacion", 0.0) > 0
+        objetivo.ralentizacion = max(HIELO_RALENTIZACION, getattr(objetivo, "ralentizacion", 0.0) if activa else 0.0)
+        objetivo.tiempo_ralentizacion = max(HIELO_DURACION, objetivo.tiempo_ralentizacion if activa else 0.0)
+    elif efecto == "veneno" and hasattr(objetivo, "veneno"):
+        actual = getattr(objetivo, "veneno", None)
+        if actual is None or not getattr(actual, "activo", True):
+            H.aplicar_veneno(objetivo, VENENO_TOTAL, VENENO_DURACION)
 
 
 def es_escondite(arbusto, radio_personaje=20):
@@ -150,3 +191,69 @@ class CerebroElfo(CerebroBot):
         super().fotograma(c, ctx, dt)
         if self.estado == EXPLORAR and self.escondido(c) and self.t_escondido > 0:
             self.t_escondido -= dt
+
+
+# -----------------------------
+# MAPA ELFICO (Notas futuras, 09/12/2026)
+# -----------------------------
+# 12 elfos normales (4 en el patio del castillo, 8 en las aldeas y el circulo elfico), 6 elfos del
+# frio en el este y 6 elfos oscuros junto a sus cabañas del oeste. Cada grupo se queda en su zona.
+ELFOS_MAPA_ELFICO = (("normal", None, 12), ("frio", "frio", 6), ("oscuro", "oscuro", 6))
+ZONA_VARIANTE = {None: "medio", "frio": "este", "oscuro": "oeste"}
+ELFOS_EN_CASTILLO = 4
+MARGEN_TERRITORIO = 80
+
+
+class Territorio:
+    """Zona del Mapa Elfico de la que un elfo no sale (mundo.quedarse_en_territorio)."""
+
+    def __init__(self, geo, zona):
+        self.geo, self.zona = geo, zona
+        self.centro = geo.centro_zona(zona)
+
+    def dentro(self, p):
+        x0, x1 = self.geo.limites_x(self.zona, p[1], MARGEN_TERRITORIO)
+        return x0 <= p[0] <= x1
+
+    def acotar(self, p):
+        return self.geo.acotar(self.zona, p, MARGEN_TERRITORIO)
+
+
+def _puntos_elficos(mapa, variante):
+    """Funcion (k, rng) -> punto de nacimiento de un elfo del Mapa Elfico."""
+    geo = mapa.geo
+
+    def cerca(centro, rng, radio=160):
+        return pygame.Vector2(centro) + pygame.Vector2(rng.uniform(0, radio), 0).rotate(rng.uniform(0, 360))
+
+    def elegir(k, rng):
+        if variante is None:
+            if k < ELFOS_EN_CASTILLO:
+                return cerca(mapa.patio_puntos[k % len(mapa.patio_puntos)], rng, 80)
+            return cerca(rng.choice(mapa.aldeas + [mapa.circulo]), rng)
+        if variante == "oscuro":
+            r = rng.choice(mapa.cabanas_oscuras)
+            return cerca((r.centerx, r.bottom + 90), rng, 60)
+        for _ in range(40):
+            p = geo.punto("este", rng)
+            if mapa.libre(p, 60) and not mapa.en_agua(p, 60):
+                return p
+        return geo.centro_zona("este")
+    return elegir
+
+
+def poblaciones_elficas(ctx, mapa, semilla=None):
+    """Las tres poblaciones de elfos del Mapa Elfico (con su cerebro de elfo y su territorio)."""
+    from juego.npc.humanos import PoblacionHumanos             # aqui: humanos.py no depende de este modulo
+    res = []
+    for i, (_, variante, cantidad) in enumerate(ELFOS_MAPA_ELFICO):
+        territorio = Territorio(mapa.geo, ZONA_VARIANTE[variante])
+
+        def crear(k, punto, rng, variante=variante, territorio=territorio):
+            elfo = crear_elfo(k, punto, rng, variante)
+            elfo.territorio = territorio
+            return elfo
+        rng = random.Random(None if semilla is None else semilla + 10 + i)
+        res.append(PoblacionHumanos(ctx, [], rng, cantidad=cantidad, crear=crear, reaparicion=REAPARICION,
+                                    clase_cerebro=CerebroElfo, elegir_punto=_puntos_elficos(mapa, variante)))
+    return res

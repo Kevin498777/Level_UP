@@ -11,6 +11,10 @@ fotograma (logica + dibujo) en una pantalla de 1920x1080:
   resumida) o con 8 paseando alrededor del jugador (Fase 3; sin inteligencia).
 - pelea4 / pelea6 / pelea8: 4, 6 u 8 humanos de verdad (Fase 4, con cerebro, nivel 15) en pantalla
   cazando lobos solitarios que se reponen; presupuesto del p95 del Anexo B.
+- elfico_medio / elfico_oeste / elfico_este (Mapa Elfico, 09/12/2026): se cruza al Mapa Elfico (se
+  genera fuera de la medida) y se mide en una aldea elfica del centro, en un campamento goblin del
+  Bosque Oscuro (monstruos, hongos y 60 % de oscuridad) y junto a las cuevas del este nevado, con
+  sus 24 elfos; presupuesto del p95 como en las peleas.
 El reloj del juego se simula a 60 fps (dt fijo de 16 ms), asi cada ejecucion hace exactamente el
 mismo trabajo y solo cambia lo que tarda tu equipo en hacerlo.
 
@@ -42,13 +46,17 @@ from juego.npc import cerebro as CB
 from juego.npc import humanos as HU
 from juego.terreno.navegacion import Navegador
 from juego.personajes.personaje import Personaje
+from juego.terreno.mapa_elfico import CAMPAMENTO_RADIO as ME_CAMPAMENTO
 
 ARCHIVO_BASE = os.path.join(CARPETA, "rendimiento_base.json")
 SEMILLA_RENDIMIENTO = 2026          # fauna, cofres y botin repetibles entre ejecuciones
 ANCHO, ALTO = 1920, 1080
 DT_MS = 16
 CALENTAMIENTO = 60                  # fotogramas que no se miden al empezar cada escenario
-ESCENARIOS = ("centro", "npc_lejos", "npc_cerca", "bosque", "lago", "pelea0", "pelea4", "pelea6", "pelea8", "caos")
+ESCENARIOS = ("centro", "npc_lejos", "npc_cerca", "bosque", "lago", "pelea0", "pelea4", "pelea6", "pelea8", "caos",
+              "elfico_medio", "elfico_oeste", "elfico_este")
+ELFICOS = ("elfico_medio", "elfico_oeste", "elfico_este")
+PRESUPUESTO_ELFICO_P95 = 16.7       # ms: como las peleas del Anexo B
 # Fase 3: NPC de prueba (sin inteligencia, solo pasean) y su presupuesto frente a "centro"
 NPC_LEJOS, NPC_CERCA = 19, 8
 PRESUPUESTO_NPC = {"npc_lejos": 1.0, "npc_cerca": 3.0}       # ms de mas como mucho (Anexo B)
@@ -90,7 +98,16 @@ class Guion:
                           for e in ESCENARIOS}
         self.rng_pelea = random.Random(7)
         self.mantenidas = set()
-        self.j = self.fauna = self.camara = None
+        self.j = self.camara = self.loc = None
+
+    # el mapa puede cambiar (Mapa Elfico): fauna y contexto se leen del bucle cada vez
+    @property
+    def fauna(self):
+        return self.loc["fauna"]
+
+    @property
+    def ctx(self):
+        return self.loc["ctx"]
 
     # --- utilidades del juego
     def colocar(self, punto):
@@ -178,6 +195,17 @@ class Guion:
             self.fauna.lobos_solitarios.append(F.LoboSolitario(p.x, p.y))
 
     def iniciar_escenario(self, nombre):
+        if nombre in ELFICOS:
+            if self.loc["mapa_actual"] != "aldea_elfica":
+                self.loc["cambiar_mapa"]("aldea_elfica")
+            m = self.loc["estados"]["aldea_elfica"].mapa
+            if nombre == "elfico_medio":
+                self.colocar(m.aldeas[0])
+            elif nombre == "elfico_oeste":
+                self.colocar(m.campamentos[1] + pygame.Vector2(ME_CAMPAMENTO + 150, 0))
+            else:
+                self.colocar(pygame.Vector2(m.ovalo_cuevas.midleft) - pygame.Vector2(150, 0))
+            return
         self.ctx.combatientes.clear()
         if nombre in HUMANOS_PELEA:
             self.poner_humanos_peleando(HUMANOS_PELEA[nombre])
@@ -234,6 +262,10 @@ class Guion:
         heridos = sum(1 for e in self.fauna.animales_con_vida(self.vista()) if e.vida < e.vida_max or not e.vivo)
         a["enemigos_heridos"] = max(a["enemigos_heridos"], heridos)
         a["habilidades"] = [h.nombre_mostrado for h in self.j.habilidades]
+        if nombre in ELFICOS:
+            vivos = sum(1 for c in self.ctx.combatientes if c.vida > 0)
+            if a["npc_vivos_min"] is None or vivos < a["npc_vivos_min"]:
+                a["npc_vivos_min"] = vivos
         if nombre in HUMANOS_PELEA:
             humanos = [c for c in self.ctx.combatientes if getattr(c, "raza", None) == "Humanos" and c.vida > 0]
             peleando = sum(1 for c in humanos if c.cerebro.estado in (CB.CAZAR, CB.DEFENDERSE, CB.HUIR))
@@ -247,8 +279,8 @@ class Guion:
         real_get()                          # vacia la cola de eventos de SDL (no se usa)
         if self.j is None:
             # El bucle del juego es quien llama: sus variables locales dan acceso a todo
-            loc = sys._getframe(2).f_locals
-            self.j, self.fauna, self.camara, self.ctx = loc["jugador"], loc["fauna"], loc["camara"], loc["ctx"]
+            self.loc = sys._getframe(2).f_locals
+            self.j, self.camara = self.loc["jugador"], self.loc["camara"]
         indice, f = divmod(self.f, self.por_escenario)
         self.f += 1
         if indice >= len(ESCENARIOS):
@@ -313,6 +345,8 @@ def main():
         a = resultados[e]["actividad"]
         print("  %-7s enemigos heridos %d, proyectiles %d, invocaciones %d | %s" % (
             e, a["enemigos_heridos"], a["proyectiles_max"], a["criaturas_max"], ", ".join(a["habilidades"])))
+        if e in ELFICOS:
+            print("          elfos vivos en el Mapa Elfico: %s" % a["npc_vivos_min"])
         if e in HUMANOS_PELEA:
             print("          humanos peleando a la vez (max) %d de %d, vivos como minimo %s (se reponen)" % (
                 a["npc_peleando_max"], HUMANOS_PELEA[e], a["npc_vivos_min"]))
@@ -325,6 +359,11 @@ def main():
         extra = resultados[e]["media_ms"] - resultados["pelea0"]["media_ms"]
         print("  %-9s p95 %.2f ms (presupuesto <= %.1f ms): %s   (%+.2f ms de media frente a pelea0)" % (
             e, p95, maximo, "OK" if p95 <= maximo else "EXCEDE", extra))
+    for e in ELFICOS:
+        p95 = resultados[e]["p95_ms"]
+        print("  %-12s p95 %.2f ms (presupuesto <= %.1f ms): %s   (%+.2f ms de media frente a centro)" % (
+            e, p95, PRESUPUESTO_ELFICO_P95, "OK" if p95 <= PRESUPUESTO_ELFICO_P95 else "EXCEDE",
+            resultados[e]["media_ms"] - resultados["centro"]["media_ms"]))
     print("Duracion total: %.0f s" % total)
     if "--base" in args:
         datos = {"fecha": time.strftime("%Y-%m-%d"), "segundos_por_escenario": segundos,

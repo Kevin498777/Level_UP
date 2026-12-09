@@ -113,7 +113,7 @@ class Diseno:
         return limite.punto_al_azar(margen, rng)
 
     def absoluto(self, limite, u, v):
-        return pygame.Vector2(limite.centro.x + u * limite.mitad, limite.centro.y + v * limite.mitad)
+        return pygame.Vector2(limite.centro.x + u * limite.mitad_x, limite.centro.y + v * limite.mitad_y)
 
     def rect_absoluto(self, limite, rel):
         u0, v0, u1, v1 = rel

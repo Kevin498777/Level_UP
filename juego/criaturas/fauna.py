@@ -545,18 +545,24 @@ class SistemaFauna:
         self.madrigueras = []
         self.conejos = []
         self._zonas_madriguera = list(getattr(vegetacion, "pastizales", [])) or list(getattr(vegetacion, "praderas", []))
+        # Cuantos hay de cada especie: los de siempre; otro mapa (fauna_elfica.py) pone los suyos
+        self.venado_max = getattr(self, "VENADOS", VENADO_MAX)
+        self.jabali_max = getattr(self, "JABALIES", JABALI_MAX)
+        self.zorro_max = getattr(self, "ZORROS", ZORRO_MAX)
+        self.n_manadas = getattr(self, "MANADAS", LOBO_MANADAS)
+        self.n_lobos_solitarios = getattr(self, "LOBOS_SOLITARIOS", LOBO_SOL_CANTIDAD)
         if self._zonas_madriguera:
-            for _ in range(random.randint(MADRIGUERAS_MIN, MADRIGUERAS_MAX)):
+            for _ in range(random.randint(*getattr(self, "MADRIGUERAS", (MADRIGUERAS_MIN, MADRIGUERAS_MAX)))):
                 self._nueva_madriguera()
 
         # Venados: poblacion global repartida por el mundo (hasta VENADO_MAX).
-        self.venados = [self._nuevo_venado() for _ in range(VENADO_MAX)]
+        self.venados = [self._nuevo_venado() for _ in range(self.venado_max)]
         self._t_repro_venado = 0.0
 
         # Jabalies y zorros: poblacion global repartida por el mundo.
-        self.jabalies = [self._nuevo_jabali() for _ in range(JABALI_MAX)]
+        self.jabalies = [self._nuevo_jabali() for _ in range(self.jabali_max)]
         self._t_repro_jabali = 0.0
-        self.zorros = [self._nuevo_zorro() for _ in range(ZORRO_MAX)]
+        self.zorros = [self._nuevo_zorro() for _ in range(self.zorro_max)]
         self._t_reap_zorro = 0.0
         self._t_repro_zorro = 0.0
 
@@ -596,11 +602,14 @@ class SistemaFauna:
                         break
                 self.cofres.append(Cofre(p.x, p.y))
 
-        from juego.criaturas.monstruos import SistemaMonstruos      # aqui: monstruos.py importa este modulo
-        self.monstruos = SistemaMonstruos(self)
+        self.monstruos = self.crear_monstruos()
         self.nivel = 0
         if nivel_mundo is not None:
             self.subir_nivel(nivel_mundo)
+
+    def crear_monstruos(self):
+        from juego.criaturas.monstruos import SistemaMonstruos      # aqui: monstruos.py importa este modulo
+        return SistemaMonstruos(self)
 
     # ---- Aparicion por nivel ----
     def subir_nivel(self, nivel, evitar=None):
@@ -713,7 +722,7 @@ class SistemaFauna:
         return True, "Invocada"
 
     def _crear_manadas(self, evitar=None):
-        for _ in range(LOBO_MANADAS):
+        for _ in range(self.n_manadas):
             self.manadas.append(Manada(self._centro_manada(evitar)))
 
     def _crear_cocodrilos(self):
@@ -723,7 +732,7 @@ class SistemaFauna:
                 self.cocodrilos.extend(Cocodrilo(c) for _ in range(n))
 
     def _crear_lobos_solitarios(self, evitar=None):
-        self.lobos_solitarios = [self._nuevo_lobo_solitario(evitar) for _ in range(LOBO_SOL_CANTIDAD)]
+        self.lobos_solitarios = [self._nuevo_lobo_solitario(evitar) for _ in range(self.n_lobos_solitarios)]
 
     def _crear_oso_blanco(self, evitar=None):
         """Sustituye para siempre a un oso al azar, en su misma cueva y fuera de la vista."""
@@ -732,6 +741,10 @@ class SistemaFauna:
         if lejos:
             i = random.choice(lejos)
             self.osos[i] = self.osos[i].renacer(OsoBlanco)
+
+    def luciernagas_ahora(self):
+        """De noche luciernagas; de dia mariposas (otro mapa puede cambiarlo)."""
+        return self.noche
 
     def _punto_mariposa(self, zona):
         """Punto para generar una mariposa: sesgado hacia flores visibles."""
@@ -765,8 +778,9 @@ class SistemaFauna:
         NOCHE = self.noche
         # Mariposas (de dia) o luciernagas (de noche): cull de las que se alejan o ya no tocan
         # a esta hora y repoblado alrededor de la camara.
+        luciernagas = self.luciernagas_ahora()
         self.mariposas = [m for m in self.mariposas
-                          if zona.collidepoint(m.centro.x, m.centro.y) and m.luciernaga == self.noche]
+                          if zona.collidepoint(m.centro.x, m.centro.y) and m.luciernaga == luciernagas]
         for m in self.mariposas:
             m.actualizar(dt)
         intentos = 0
@@ -774,7 +788,7 @@ class SistemaFauna:
             intentos += 1
             p = self._punto_mariposa(zona)
             if p is not None:
-                self.mariposas.append(Mariposa(p.x, p.y, self.noche))
+                self.mariposas.append(Mariposa(p.x, p.y, luciernagas))
 
         # Pajaros: solo los cercanos (por su arbol o en pleno vuelo).
         for pj in self.pajaros:
@@ -843,7 +857,7 @@ class SistemaFauna:
         self._t_repro_venado += dt * self._ritmo("Venado")
         if self._t_repro_venado >= VENADO_REPRO_INTERVALO:
             self._t_repro_venado -= VENADO_REPRO_INTERVALO
-            if 2 <= len(self.venados) < VENADO_MAX:
+            if 2 <= len(self.venados) < self.venado_max:
                 padre = random.choice(self.venados)
                 off = pygame.Vector2(random.uniform(-45, 45), random.uniform(-45, 45))
                 self.venados.append(Venado(padre.posicion.x + off.x, padre.posicion.y + off.y))
@@ -857,7 +871,7 @@ class SistemaFauna:
         self._t_repro_jabali += dt * self._ritmo("Jabali")
         if self._t_repro_jabali >= JABALI_REPRO_INTERVALO:
             self._t_repro_jabali -= JABALI_REPRO_INTERVALO
-            if 2 <= len(self.jabalies) < JABALI_MAX:
+            if 2 <= len(self.jabalies) < self.jabali_max:
                 padre = random.choice(self.jabalies)
                 off = pygame.Vector2(random.uniform(-45, 45), random.uniform(-45, 45))
                 self.jabalies.append(Jabali(padre.posicion.x + off.x, padre.posicion.y + off.y))
@@ -872,13 +886,13 @@ class SistemaFauna:
         self._t_reap_zorro += dt * self._ritmo("Zorro")
         if self._t_reap_zorro >= ZORRO_REAPARICION:
             self._t_reap_zorro -= ZORRO_REAPARICION
-            if len(self.zorros) < ZORRO_MAX:
+            if len(self.zorros) < self.zorro_max:
                 self.zorros.append(self._nuevo_zorro(evitar=zona))
                 self._pagar("Zorro")
         self._t_repro_zorro += dt * self._ritmo("Zorro")
         if self._t_repro_zorro >= ZORRO_REPRO_INTERVALO:
             self._t_repro_zorro -= ZORRO_REPRO_INTERVALO
-            if 2 <= len(self.zorros) < ZORRO_MAX:
+            if 2 <= len(self.zorros) < self.zorro_max:
                 padre = random.choice(self.zorros)
                 off = pygame.Vector2(random.uniform(-45, 45), random.uniform(-45, 45))
                 self.zorros.append(Zorro(padre.posicion.x + off.x, padre.posicion.y + off.y))

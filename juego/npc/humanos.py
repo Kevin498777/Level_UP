@@ -110,4 +110,5 @@ class PoblacionHumanos:
 
 def recompensa_por_humano(humano):
     """(XP, monedas) que gana el jugador al matar a un humano (y a cualquier otro NPC de raza)."""
-    return XP_POR_NIVEL_HUMANO * humano.nivel, MONEDAS_BASE_HUMANO + humano.nivel
+    f = getattr(humano, "factor_recompensa", 1.0)     # elfos del frio y oscuros: mas
+    return round(XP_POR_NIVEL_HUMANO * humano.nivel * f), round((MONEDAS_BASE_HUMANO + humano.nivel) * f)

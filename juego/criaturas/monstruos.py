@@ -58,6 +58,7 @@ class Monstruo(AnimalCombatible):
     DESANGRADO = 0.0            # probabilidad de desangrar con cada golpe
     en_agua = False
     invisible = False           # nadie lo ve ni puede tocarlo
+    es_monstruo = True          # los elfos oscuros no los atacan (facciones.puede_atacar_animal)
 
     def __init__(self, x, y):
         self.posicion = pygame.Vector2(x, y)
@@ -564,6 +565,7 @@ class CabanaGoblin(AnimalCombatible):
     """Casa de un grupo de goblins. Es solida, no se mueve y, como la tumba, solo la destruyen los
     golpes directos del jugador."""
     es_tumba = True             # el combustible, las palabras y los efectos por segundo la ignoran
+    es_monstruo = True
     VIDA = 100
     RADIO = 26
     MONEDAS = (1.0, 1, 1)
@@ -2299,7 +2301,7 @@ class MicelioInfectado(Monstruo):
 
     def actualizar(self, dt, jugador, amenazas, sistema):
         self._sistema = sistema
-        self.aplicar_hora(getattr(sistema.fauna, "noche", False))
+        self.aplicar_hora(sistema.es_noche())
         if self.enterrado:
             return
         super().actualizar(dt, jugador, [o for o in amenazas if self.ataca_a(o)], sistema)
@@ -2460,7 +2462,7 @@ class ColoniaMicelio:
                     h.despertar()
             if self.armada:
                 self.armada = False
-                ralent, veneno = self.clase.NUBE_NOCHE if getattr(sistema.fauna, "noche", False) else self.clase.NUBE
+                ralent, veneno = self.clase.NUBE_NOCHE if sistema.es_noche() else self.clase.NUBE
                 sistema.nubes.append(NubeEsporas(sistema, self.centro, ralent, veneno))
             return
 
@@ -2592,31 +2594,43 @@ class SistemaMonstruos:
         self._t_reaparicion = {c: 0.0 for c in ESPECIES}
         self._noche = None              # fase de la ultima vez que se ajusto la poblacion
         self._t_poblacion = 0.0
+        # Lo que cambia en otro mapa (Mapa Elfico, monstruos_elficos.py): especies, topes y cuantas
+        # cabañas y grupos de ogros puede haber
+        self.especies, self.nocturnos = ESPECIES, NOCTURNOS
+        self.maximos = {}               # clase -> tope fijo (sin el factor de dia y noche)
+        self.max_cabanas, self.max_grupos_ogros = CABANAS, GRUPOS_OGROS
+        self.colonias_infectadas, self.colonias_decorativas = COLONIAS_INFECTADAS, COLONIAS_DECORATIVAS
+        self.evolucionan_hongos = True  # Micelio -> Abominacion al llegar a su nivel (no en el Mapa Elfico)
+        self.evolucionan_plantas = True # plantas carnivoras -> devoradoras al llegar a su nivel (idem)
+
+    def es_noche(self):
+        """Hora de los monstruos: la de la fauna (en el Bosque Oscuro del Mapa Elfico, siempre noche)."""
+        return getattr(self.fauna, "noche", False)
 
     # ---- Aparicion
     def subir_nivel(self, nivel, evitar=None):
         """El mundo llego a 'nivel': aparecen las especies nuevas, fuera de 'evitar' (la vista)."""
         antes, self.nivel = self.nivel, nivel
-        for clase in ESPECIES:
+        for clase in self.especies:
             if antes < clase.NIVEL <= nivel:
                 for _ in range(self.tope_de(clase)):
                     self._aparecer(clase, evitar)
-        if getattr(self.fauna, "noche", False):
-            for clase in NOCTURNOS:
+        if self.es_noche():
+            for clase in self.nocturnos:
                 if antes < clase.NIVEL <= nivel:
-                    for _ in range(clase.MAXIMO):
+                    for _ in range(self.maximos.get(clase, clase.MAXIMO)):
                         self._aparecer(clase, evitar)
         if antes < MicelioInfectado.NIVEL <= nivel:
-            for i in range(COLONIAS_INFECTADAS + COLONIAS_DECORATIVAS):
+            for i in range(self.colonias_infectadas + self.colonias_decorativas):
                 colonia = self._nueva_colonia(evitar)
-                if colonia is not None and i < COLONIAS_INFECTADAS:
+                if colonia is not None and i < self.colonias_infectadas:
                     self._poblar_colonia(colonia)
-        if antes < PlantaCarnivora.NIVEL_DEVORADORA <= nivel:
+        if antes < PlantaCarnivora.NIVEL_DEVORADORA <= nivel and self.evolucionan_plantas:
             for m in self.vivos:                # evolucionan (salvo la que tenga a alguien dentro)
                 if isinstance(m, PlantaCarnivora) and m.victima is None:
                     m.evolucionar()
         if antes < Goblin.NIVEL <= nivel:
-            for _ in range(self.tope(CABANAS)):
+            for _ in range(self.tope(self.max_cabanas)):
                 self._nueva_cabana(evitar)
         elif any(antes < c.NIVEL <= nivel for c in (GoblinMago, GoblinGeneral)):
             for cabana in self.cabanas:         # grupos nuevos, que ya pueden traer mago o general
@@ -2625,7 +2639,7 @@ class SistemaMonstruos:
                     self.vivos = [m for m in self.vivos if m not in cabana.goblins]
                     self.vivos += cabana.poblar(nivel)
         if antes < Ogro.NIVEL <= nivel:
-            for _ in range(self.tope(GRUPOS_OGROS)):
+            for _ in range(self.tope(self.max_grupos_ogros)):
                 self._nuevo_grupo_ogros(evitar)
         elif antes < OgroGeneral.NIVEL <= nivel:
             for grupo in self.ogros:            # el tercer ogro evoluciona a General
@@ -2640,33 +2654,35 @@ class SistemaMonstruos:
         tope 1 no cambian)."""
         if maximo <= 1:
             return maximo
-        return max(1, round(maximo * (FACTOR_NOCHE if getattr(self.fauna, "noche", False) else FACTOR_DIA)))
+        return max(1, round(maximo * (FACTOR_NOCHE if self.es_noche() else FACTOR_DIA)))
 
     def tope_de(self, clase):
         """Tope de una especie suelta ahora (las de POBLACION_FIJA no cambian con la hora)."""
+        if clase in self.maximos:
+            return self.maximos[clase]
         return clase.MAXIMO if getattr(clase, "POBLACION_FIJA", False) else self.tope(clase.MAXIMO)
 
     def _ajustar_poblacion(self, dt, zona):
         """Al anochecer salen los nocturnos y las especies llegan a su tope de noche; al amanecer
         desaparecen los nocturnos. Cada AJUSTE_POBLACION_CADA s se quitan los que sobran, fuera de
         'zona' y sin estar peleando."""
-        noche = getattr(self.fauna, "noche", False)
+        noche = self.es_noche()
         if noche != self._noche:
             self._noche = noche
             if noche:
-                for clase in NOCTURNOS:
+                for clase in self.nocturnos:
                     if self.nivel >= clase.NIVEL:
-                        for _ in range(clase.MAXIMO - sum(type(m) is clase for m in self.vivos)):
+                        for _ in range(self.maximos.get(clase, clase.MAXIMO) - sum(type(m) is clase for m in self.vivos)):
                             self._aparecer(clase, zona)
-                for clase in ESPECIES:
+                for clase in self.especies:
                     if self.nivel >= clase.NIVEL:
                         for _ in range(self.tope_de(clase) - sum(type(m) is clase for m in self.vivos)):
                             self._aparecer(clase, zona)
                 if self.nivel >= Goblin.NIVEL:
-                    for _ in range(self.tope(CABANAS) - len(self.cabanas)):
+                    for _ in range(self.tope(self.max_cabanas) - len(self.cabanas)):
                         self._nueva_cabana(zona)
                 if self.nivel >= Ogro.NIVEL:
-                    for _ in range(self.tope(GRUPOS_OGROS) - len(self.ogros)):
+                    for _ in range(self.tope(self.max_grupos_ogros) - len(self.ogros)):
                         self._nuevo_grupo_ogros(zona)
             else:
                 self.vivos = [m for m in self.vivos if not getattr(m, "NOCTURNO", False)]
@@ -2676,7 +2692,7 @@ class SistemaMonstruos:
             return
         self._t_poblacion = 0.0
         fuera = lambda m: not zona.collidepoint(m.posicion) and not m.alertado
-        for clase in ESPECIES:
+        for clase in self.especies:
             sobran = sum(type(m) is clase for m in self.vivos) - self.tope_de(clase)
             if sobran > 0:
                 candidatas = [m for m in self.vivos if type(m) is clase and fuera(m)]
@@ -2690,13 +2706,13 @@ class SistemaMonstruos:
                     quitar = candidatas[:sobran]
                 self.vivos = [m for m in self.vivos if m not in quitar]
         for cabana in list(self.cabanas):
-            if len(self.cabanas) <= self.tope(CABANAS):
+            if len(self.cabanas) <= self.tope(self.max_cabanas):
                 break
             if not zona.collidepoint(cabana.posicion) and all(fuera(g) for g in cabana.goblins):
                 self.cabanas.remove(cabana)
                 self.vivos = [m for m in self.vivos if m not in cabana.goblins]
         for grupo in list(self.ogros):
-            if len(self.ogros) <= self.tope(GRUPOS_OGROS):
+            if len(self.ogros) <= self.tope(self.max_grupos_ogros):
                 break
             if all(fuera(m) for m in grupo.miembros):
                 self.ogros.remove(grupo)
@@ -2817,11 +2833,11 @@ class SistemaMonstruos:
         self.vivos += cabana.poblar(self.nivel)
 
     def _reaparecer(self, dt, zona):
-        for clase in ESPECIES:
+        for clase in self.especies:
             if self.nivel < clase.NIVEL:
                 continue
             nombre = clase.__name__
-            self._t_reaparicion[clase] += dt * self.fauna._ritmo(nombre)
+            self._t_reaparicion[clase] = self._t_reaparicion.get(clase, 0.0) + dt * self.fauna._ritmo(nombre)
             if self._t_reaparicion[clase] < clase.REAPARICION:
                 continue
             self._t_reaparicion[clase] = 0.0
@@ -2872,7 +2888,7 @@ class SistemaMonstruos:
     def _nuevo_hongo(self, colonia, enterrado=True):
         p = colonia.punto_hongo()
         hongo = colonia.clase(p.x, p.y, colonia, enterrado)
-        hongo.aplicar_hora(getattr(self.fauna, "noche", False))
+        hongo.aplicar_hora(self.es_noche())
         colonia.hongos = colonia.hongos_vivos() + [hongo]
         self.vivos.append(hongo)
         return hongo
@@ -2907,7 +2923,7 @@ class SistemaMonstruos:
             if not vivos:
                 continue
             infectadas += 1
-            if (colonia.clase is MicelioInfectado and clase is AbominacionFungica
+            if (self.evolucionan_hongos and colonia.clase is MicelioInfectado and clase is AbominacionFungica
                     and all(h.enterrado for h in vivos)):
                 self.vivos = [m for m in self.vivos if m not in vivos]
                 colonia.hongos = []
@@ -2923,7 +2939,7 @@ class SistemaMonstruos:
                 colonia.t_reaparicion = 0.0
             if zona.collidepoint(colonia.centro):
                 colonia.actualizar(jugador, objetivos, self)
-        if infectadas >= COLONIAS_INFECTADAS:
+        if infectadas >= self.colonias_infectadas:
             self._t_infeccion = 0.0
             return
         self._t_infeccion += dt
@@ -3006,8 +3022,9 @@ class SistemaMonstruos:
                 self.vivos.append(hijo)
 
     def actualizar(self, dt, jugador, zona, hostiles):
-        # no pelean con los demas animales (los zorros hambrientos van en 'hostiles')
-        objetivos = [o for o in hostiles if not isinstance(o, AnimalCombatible)]
+        # no pelean con los demas animales (los zorros hambrientos van en 'hostiles') ni con los
+        # elfos oscuros (Mapa Elfico)
+        objetivos = [o for o in hostiles if not isinstance(o, AnimalCombatible) and not getattr(o, "aliado_monstruos", False)]
         for m in list(self.vivos):              # el tigre añade sus clones
             if zona.collidepoint(m.posicion):
                 m.actualizar(dt, jugador, objetivos, self)
@@ -3164,7 +3181,7 @@ class SistemaMonstruos:
     def dibujar_brillo(self, pantalla, vista, desplazamiento):
         """De noche, encima de la oscuridad: las colonias infectadas brillan morado azulado y las
         limpias azul (solo se ven ellas: no iluminan alrededor)."""
-        if not getattr(self.fauna, "noche", False):
+        if not self.es_noche():
             return
         zona = vista.inflate(ColoniaMicelio.RADIO * 2, ColoniaMicelio.RADIO * 2)
         for colonia in self.colonias:

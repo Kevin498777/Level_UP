@@ -35,7 +35,8 @@ def destruir(ctx, centro, radio, todo=False):
     rocas = [r for r in ctx.obstaculos.rocas_en(zona)
              if not getattr(r, "indestructible", False) and (todo or not getattr(r, "es_cueva", False))
              and _distancia_rect(centro, r.rect) <= radio]
-    arboles = [a for a in ctx.obstaculos.arboles_en(zona) if (a.centro - centro).length() <= radio + a.radio_tronco]
+    arboles = [a for a in ctx.obstaculos.arboles_en(zona) if not getattr(a, "indestructible", False)
+               and (a.centro - centro).length() <= radio + a.radio_tronco]
     arbustos = [a for a in ctx.obstaculos.arbustos_en(zona) if any((c - centro).length() <= radio + r for c, r in a.circulos)]
     rotos = rocas + arboles + arbustos
     if rotos:

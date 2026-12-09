@@ -24,6 +24,8 @@ ODIO = {
     "Semihumanos:oso": {HUMANOS: 0.20, ELFOS: 0.0, ENANOS: 0.05},
     "Semihumanos:cocodrilo": {HUMANOS: 0.20, ELFOS: 0.0, ENANOS: 0.05},
     ELFOS: {HUMANOS: 0.30, ENANOS: 0.20, SEMIHUMANOS: 0.0},
+    "Elfos:frio": {HUMANOS: 0.60, ENANOS: 0.20, SEMIHUMANOS: 0.0},     # Mapa Elfico (09/12/2026)
+    "Elfos:oscuro": {HUMANOS: 1.00, ENANOS: 0.20, SEMIHUMANOS: 0.0},
     ENANOS: {HUMANOS: 0.10, ELFOS: 0.30, SEMIHUMANOS: 0.10},
     HUMANOS: {},
     GUARDIAN: {},
@@ -49,6 +51,8 @@ def raza_de(p):
 
 
 def clave_odio(p):
+    if getattr(p, "clave_odio", None):          # variantes de elfo del Mapa Elfico
+        return p.clave_odio
     raza = raza_de(p)
     if raza == SEMIHUMANOS:
         return "%s:%s" % (raza, getattr(p, "tipo_raza", "lobo"))
@@ -75,6 +79,8 @@ def puede_atacar_animal(p, animal):
     """¿Este personaje ataca (o hiere) a este animal?"""
     raza = raza_de(p)
     especie = type(animal).__name__
+    if getattr(p, "aliado_monstruos", False) and getattr(animal, "es_monstruo", False):
+        return False                            # elfos oscuros: ni atacan monstruos ni ellos a ellos
     if raza in RESPETO_FLORAL.get(especie, ()):
         return False
     if raza == ELFOS:

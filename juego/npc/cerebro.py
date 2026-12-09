@@ -274,6 +274,7 @@ class CerebroBot:
         """Explorar: casi siempre hacia una presa de su nivel que "rastrea" (a RASTREO px como
         mucho); si no hay, o el resto de las veces, a un punto al azar."""
         limite = ctx.limite
+        terr = getattr(c, "territorio", None)       # elfos del Mapa Elfico: solo por su zona
         if self.rng.random() < PROB_RASTREAR:
             a_distancia = puede_atacar_a_distancia(c)
             presas = [a for a in self._animales_cerca(c, ctx, RASTREO)
@@ -287,10 +288,10 @@ class CerebroBot:
             ang = self.rng.uniform(0, math.tau)
             d = self.rng.uniform(*DISTANCIA_EXPLORAR)
             p = c.posicion + pygame.Vector2(math.cos(ang), math.sin(ang)) * d
-            if limite.dentro(p, 400):
+            if limite.dentro(p, 400) and (terr is None or terr.dentro(p)):
                 self.nav.ir_a(c, p, forzar=True)
                 return
-        self.nav.ir_a(c, limite.centro, forzar=True)
+        self.nav.ir_a(c, terr.centro if terr is not None else limite.centro, forzar=True)
 
     def _pelear(self, c, ctx, objetivo, herido):
         d = (objetivo.posicion - c.posicion).length()

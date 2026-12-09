@@ -79,7 +79,8 @@ def limpiar():
 print("--- Probabilidades de la matriz")
 for clave, fila in FC.ODIO.items():
     raza, _, tipo = clave.partition(":")
-    de = type("P", (), {"raza": raza, "tipo_raza": tipo or None})()
+    de = type("P", (), {"raza": raza, "tipo_raza": tipo or None,
+                        "clave_odio": clave if raza == FC.ELFOS and tipo else None})()   # variantes del Mapa Elfico
     for hacia_raza, p in fila.items():
         hacia = type("P", (), {"raza": hacia_raza})()
         r = random.Random(hash(clave + hacia_raza) & 0xffff)

@@ -248,7 +248,7 @@ class Rejilla:
     def __init__(self, charcos, veg, rocas, holgura, casa=True):
         self.celda = CELDA_RUTAS
         self.origen = pygame.Vector2(LIMITE.rect.topleft)
-        self.ancho = self.alto = math.ceil(LIMITE.lado / CELDA_RUTAS)
+        self.ancho, self.alto = math.ceil(LIMITE.ancho / CELDA_RUTAS), math.ceil(LIMITE.alto / CELDA_RUTAS)
         self.bloqueo = bytearray(self.ancho * self.alto)
         h = holgura
         solidos = rocas + (Casa(mundo.CENTRO_MUNDO).paredes if casa else [])
@@ -500,14 +500,17 @@ def dibujar_terreno(img, a_img, r_img, charcos, veg, rocas):
             pygame.draw.circle(img, (255, 255, 255), rect.center, max(6, rect.width), 2)
 
 
-def imagen_terreno(charcos, veg, rocas, escala):
-    """Superficie con todo el mapa a 'escala' (la cuadricula y la leyenda no van)."""
-    lado = round(LIMITE.lado * escala)
-    img = pygame.Surface((lado, lado))
+def imagen_terreno(charcos, veg, rocas, escala, fondo=None):
+    """Superficie con todo el mapa a 'escala' (la cuadricula y la leyenda no van). 'fondo(img,
+    a_img, r_img)' (opcional) pinta antes el suelo propio de un mapa (las zonas del Mapa Elfico)."""
+    img = pygame.Surface((round(LIMITE.ancho * escala), round(LIMITE.alto * escala)))
     img.fill(COLOR_TERRENO_PREVIA)
     x0, y0 = LIMITE.rect.topleft
-    dibujar_terreno(img, lambda p: (round((p[0] - x0) * escala), round((p[1] - y0) * escala)),
-                    lambda r: max(1, round(r * escala)), charcos, veg, rocas)
+    a_img = lambda p: (round((p[0] - x0) * escala), round((p[1] - y0) * escala))
+    r_img = lambda r: max(1, round(r * escala))
+    if fondo is not None:
+        fondo(img, a_img, r_img)
+    dibujar_terreno(img, a_img, r_img, charcos, veg, rocas)
     return img
 
 

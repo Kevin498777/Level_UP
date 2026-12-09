@@ -11,6 +11,7 @@ el mapa del código está en `../CLAUDE.md`.
 | `Diseno/Level_UP_Especificaciones.md` | Especificaciones de juego (no técnico): mundo, terreno, vegetación, personaje, progresión, armas, habilidades, interfaz y controles. Se actualiza cada 3 cambios grandes (ver `reglas.md`, regla 3). |
 | `Diseno/Razas.md` | Fichas de las razas NPC (humanos, semihumanos, elfos, enanos y guardianes): estadísticas, armas, odio entre razas, relación con la fauna y el título Hereje. |
 | `Diseno/Fauna.md` | Fauna del mundo por fases: ambiental, pasiva, neutral y hostil (conejos, venados, jabalíes, zorros, lobos, lobos solitarios, osos, cocodrilos) y cofres, con sus valores y notas de diseño. |
+| `Diseno/Mapa_Elfico.md` | Mapa Élfico (09/12/2026): puertas, tres zonas (Bosque Oscuro, Bosque Élfico, bosque nevado) con su oscuridad, muro, río, castillo, árboles gigantes, fauna y monstruos por zona, elfos del frío y oscuros, muerte y pluma, pruebas. |
 | `Diseno/sistema_xp.md` | Sistema de experiencia (XP por nivel hasta el 50 y por animal, cofres), monedas por animal, reaparición de la fauna y muerte del jugador. |
 | `Diseno/Gacha_Talismanes.md` | Gacha (por fases, regla proporcional, legendario garantizado, Gacha mejorado con habilidades potenciadas) y talismanes: anillos por rareza con sus efectos y niveles, Tótem de vida, huecos de equipo. |
 | `Diseno/Plantilla_Habilidad` | Plantilla para describir una habilidad nueva. |
@@ -36,7 +37,7 @@ el mapa del código está en `../CLAUDE.md`.
 
 | Documento | Contenido |
 |---|---|
-| `PixelArt/Medidas_PixelArt.md` | Guía de pixel art por fases (todo el juego menos los anillos): lo terminado y, de cada objeto, lienzo, número de PNG, colores y notas. |
+| `PixelArt/Medidas_PixelArt.md` | Guía de pixel art por fases (todo el juego menos los anillos): lo terminado y, de cada objeto, lienzo, número de PNG, colores y notas. Actualizada el 09/12/2026 con los monstruos nuevos y el Mapa Élfico. |
 | `PixelArt/Medidas_PixelArt.docx` | La misma guía en Word, con miniaturas de cómo se ve hoy cada objeto y casillas para marcar el avance. |
 | `PixelArt/Sprits_PixelArt/` | Dibujos originales del usuario por tema (`Personaje_Principal_Shadow/`, `Flora/`, `Fauna/`, `Bosetos_fALLIDOS/`). El juego no lee esta carpeta: lo que se usa se copia a `assets/sprites/`. |
 

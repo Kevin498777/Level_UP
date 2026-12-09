@@ -53,6 +53,8 @@ como humano.** Cualquier personaje golpeado se defiende de su agresor.
 | Semihumano oso | 20 % | 0 % | 5 % | — |
 | Semihumano cocodrilo | 20 % | 0 % | 5 % | — |
 | Elfos | 30 % | — | 20 % | 0 % |
+| Elfos del frío (Mapa Élfico) | 60 % | — | 20 % | 0 % |
+| Elfos oscuros (Mapa Élfico) | 100 % | — | 20 % | 0 % |
 | Enanos | 10 % | 30 % | — | 10 % |
 | Guardianes | 0 % | 0 % | 0 % | 0 % |
 
@@ -91,6 +93,11 @@ Los escudos de la tabla valen tanto para el escudo físico como para el mágico.
     280 px, sin salir del arbusto. Es una emboscada.
   - Huyendo buscan el arbusto más cercano; dentro, los animales les pierden la pista.
 - El 80 % nace (y reaparece) escondido en un arbusto de un bosque.
+- **Mapa Élfico (09/12/2026)**: 12 elfos normales en el centro (4 en el castillo), 6 **elfos del frío**
+  en el este (×1.2 estadísticas y recompensa, 60 % de odio a los humanos, flecha de hielo: −20 % de
+  velocidad 2 s sin sumarse) y 6 **elfos oscuros** en el Bosque Oscuro (×1.6, 100 % de odio a los
+  humanos, flecha envenenada de 1 por segundo 10 s; ellos y los monstruos se ignoran). Cada uno se
+  queda en su zona. Detalle en `Mapa_Elfico.md`.
 
 ## Enanos
 

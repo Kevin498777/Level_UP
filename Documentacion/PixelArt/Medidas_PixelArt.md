@@ -1,6 +1,7 @@
 # LEVEL_UP — Medidas para pixel art
 
 > Medidas y colores sacados del código el 04/12/2026, con el personaje de tamaño 1 (40 × 40 px). Incluye todo el juego menos los anillos.
+> Actualizada el 09/12/2026: monstruos de noche, planta carnívora, esqueleto, hongos, cuervo de la tumba y todo el Mapa Élfico (árboles gigantes, nieve y hielo, construcciones élficas, animales blancos y elfos del frío y oscuros). Lo nuevo va marcado con **(nuevo)**. El `.docx` todavía no tiene estas filas ni sus miniaturas.
 > La misma guía, con miniaturas de cómo se ve hoy cada objeto: `Medidas_PixelArt.docx`.
 
 ## Reglas para todos los dibujos
@@ -17,16 +18,16 @@
 | Fase | Contenido | PNG |
 |---|---|---|
 | — | Terminado | 12 |
-| 1 | Flora | 14 |
-| 2 | Suelos, lagos, rocas y construcciones | 29 |
-| 3 | Personaje y razas | 10 |
-| 4 | Animales | 16 |
-| 5 | Enemigos | 23 |
+| 1 | Flora | 17 |
+| 2 | Suelos, lagos, rocas y construcciones | 43 |
+| 3 | Personaje y razas | 13 |
+| 4 | Animales | 22 |
+| 5 | Enemigos | 31 |
 | 6 | Herramientas (armas) | 20 |
 | 7 | Habilidades | 54 |
-| 8 | Gacha y objetos | 11 |
+| 8 | Gacha y objetos | 12 |
 | 9 | Paneles e interfaz | 15 |
-| | **Total pendiente** | **192** |
+| | **Total pendiente** | **227** (192 + 35 nuevos) |
 
 ## Terminado (ya está en el juego)
 
@@ -58,6 +59,9 @@ Vista frontal, con la base del tronco abajo y en el centro. El tronco y la copa 
 | Pino grande | 112 × 144 | 1 PNG de 224 × 144: [pino completo \| tronco solo], como el frondoso grande | Los del pino pequeño | Escala 1.45 a 1.9; centro del tronco en el píxel (56, 129). Hecho (08/12/2026): el original (`Pino_Grande.png`, 224 × 144, venía como [tronco \| pino sin tronco]) se reacomodó a [completo \| tronco] |
 | Árbol seco pequeño | 80 × 112 | 1 PNG | `#B58A55` `#8A6240` `#5C4030` | Sin copa, una sola capa. 216 secos |
 | Árbol seco grande | 112 × 144 | 1 PNG | `#B58A55` `#8A6240` `#5C4030` | Sin copa, una sola capa |
+| **(nuevo)** Árbol gigante | 336 × 432 | 1 PNG de 672 × 432: [árbol completo \| tronco solo] | `#347038` `#18381E` `#4E8C46` `#4E3624` | Mapa Élfico: 40 en el centro y 15 en el Bosque Oscuro. Escala 5.7 (3 veces el frondoso grande). Tronco de 72 px; centro del tronco en el píxel (168, 387). Indestructible: que se note más viejo y robusto que los demás |
+| **(nuevo)** Pino nevado pequeño | 80 × 112 | 1 PNG de 160 × 112: [pino completo \| tronco solo] | `#E2EAF2` `#284E3E` `#B0C0D2` + los del pino | Bosque nevado del este (700). Como el pino pequeño, con las ramas cubiertas de nieve. Contorno verde oscuro: el suelo también es blanco |
+| **(nuevo)** Pino nevado grande | 112 × 144 | 1 PNG de 224 × 144: [pino completo \| tronco solo] | Los del pino nevado pequeño | Como el pino grande, nevado |
 
 ### 1.2 Arbustos y frutas
 
@@ -97,6 +101,12 @@ Ninguno más oscuro que el del bosque: el personaje es casi negro y se perdería
 | Montaña | 64 × 64 | 1 PNG | `#9A9488` `#7C766C` `#B8B2A6` | Gran Montaña Antigua. Tierra gris y piedrecitas |
 | Camino | 64 × 64 | 1 PNG | `#B79B6C` `#967C52` `#D0B88A` | Jardín de la casa. Tierra pisada |
 | Piso de la casa | 64 × 64 | 1 PNG | `#A87B50` `#8A6240` `#C29A6C` | Tablas de madera |
+| **(nuevo)** Bosque élfico (centro) | 64 × 64 | 1 PNG | `#64B240` `#3C6E2C` `#8FDE5D` | Mapa Élfico, zona central: el campo un poco más oscuro (hoy es el pasto × `#B2CCB0`) |
+| **(nuevo)** Bosque Oscuro (oeste) | 64 × 64 | 1 PNG | `#284D1B` `#18301A` `#3C5A30` | Mapa Élfico, oeste. Casi negro: es la única excepción a la regla de arriba, porque allí siempre hay al menos 60 % de oscuridad y el personaje se ve por su contorno |
+| **(nuevo)** Nieve | 64 × 64 | 1 PNG | `#E2E9F2` `#CED8E6` | Mapa Élfico, este. Blanco azulado con motas |
+| **(nuevo)** Zona de cuevas del este | 64 × 64 | 1 PNG | `#9698A0` `#7E8088` `#B0B2BA` | Óvalo gris de 2600 × 1800 px alrededor de las cuevas de los osos blancos; el contorno lo hace el código |
+| **(nuevo)** Campamento goblin | 64 × 64 | 1 PNG | `#705C40` `#5A4A34` `#8A7456` | Tierra pisada, círculo de 430 px de radio (3 en el Bosque Oscuro) |
+| **(nuevo)** Círculo élfico | 64 × 64 | 1 PNG | `#96AA78` `#7C9060` `#B4C496` | Claro de 300 px de radio en el centro del mapa, rodeado de 10 piedras |
 
 ### 2.2 Lagos
 
@@ -109,6 +119,9 @@ La forma la recorta el código: solo dibujas las texturas. Hay 27 lagos.
 | Orilla | 64 × 64 | 1 PNG | `#D9C48A` `#B8A06A` `#806242` | Arena o barro |
 | Nenúfar | 20 × 20 | 1 PNG de 40 × 20 (2 casillas en fila) | `#468C46` `#2E7846` `#1C5030` `#EB96B9` | 2 variantes: sin flor y con flor |
 | Juncos | 16 × 20 | 1 PNG de 32 × 20 (2 casillas en fila) | `#5DBB63` `#468C46` `#785532` | 2 variantes |
+| **(nuevo)** Hielo | 64 × 64 | 1 PNG | `#B2D4E8` `#78A0BE` `#DCEEFA` | Lagos helados del este (5) y mitad norte del río: se camina encima. Grietas o brillos claros. El borde (`#78A0BE`) lo hace el código |
+
+En el Mapa Élfico el río del borde este usa el agua normal y el agua profunda de arriba: su mitad sur es agua con el centro profundo.
 
 ### 2.3 Rocas
 
@@ -140,6 +153,20 @@ La colisión es cuadrada: llena casi todo el lienzo. 1364 rocas en el mapa.
 | Cráter oscuro | 120 × 120 | 1 PNG | `#871218` `#46080E` `#3C040A` | Marca en el suelo; la explosión la hace el código |
 | Maniquí de pruebas | 40 × 72 | 1 PNG | `#C8B48C` `#786446` `#C8463C` `#5A4632` | Saco con diana sobre un poste. El saco va en el centro |
 
+### 2.5 Construcciones élficas (nuevo)
+
+Todas son sólidas, indestructibles y sin interior: no se entra en ellas. Vista desde arriba, como el techo de la casa. Las piezas largas (muro y murallas) son texturas repetibles; el tamaño exacto de cada bloque lo pone el código.
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Muro de enredaderas | 72 × 72 | 1 PNG de 144 × 72 (2 variantes) | `#2C4628` `#182816` `#466E38` | Separa el centro del Bosque Oscuro. Bloques de 72 px cada 48 px a lo largo de una curva (se solapan): que no se note la unión. Tiene un hueco de 300 px a media altura |
+| Casa élfica | 190 × 150 | 1 PNG | `#D6C4A0` `#78644A` `#5C8054` | Pared clara, borde de madera y tejado verde. 16 casas en 4 aldeas |
+| Muralla del castillo | 64 × 64 | 1 PNG | `#969EAA` `#585E6C` `#B0B8C4` | Repetible. Murallas de 70 px de grosor; el castillo mide 3500 × 1500 con la puerta (320 px) al norte |
+| Torre | 190 × 190 | 1 PNG | `#8C94A2` `#505664` `#5A78A0` | Una en cada esquina del castillo; las 2 de la puerta son más pequeñas (115 × 115, el mismo dibujo reducido) |
+| Torreón | 900 × 420 | 1 PNG | `#A0A6B2` `#585E6C` `#506E96` | Al fondo del patio del castillo |
+| Cabaña de elfos oscuros | 130 × 100 | 1 PNG | `#46362C` `#241C18` `#2E2834` | 8 en el Bosque Oscuro |
+| Piedra del círculo élfico | 44 × 32 | 1 PNG | `#B0B6A8` `#6E7468` `#CED4C6` | 10 alrededor del círculo élfico |
+
 ## Fase 3. Personaje y razas
 
 Tu personaje ya está en el juego; aquí va lo que le falta y las demás razas, que pueden partir de él.
@@ -166,6 +193,9 @@ Misma plantilla que tu personaje (8 poses de 40 × 40 en 120 × 120). Las armas 
 | Semihumano oso | 40 × 40 | 1 PNG de 120 × 120 (8 poses) | `#6E4E34` `#4A3422` `#966E4C` `#272736` | Orejas redondas, robusto |
 | Semihumano cocodrilo | 40 × 40 | 1 PNG de 120 × 120 (8 poses) | `#547846` `#385230` `#7CA068` `#272736` | Hocico y escamas |
 | Guardián | 80 × 80 | 1 PNG de 240 × 240 (8 poses) | `#D4AF37` `#9A7C20` `#F5DC82` `#272736` | El doble de grande que tú. 2 en el mapa |
+| **(nuevo)** Elfo del frío | 40 × 40 | 1 PNG de 120 × 120 (8 poses) | `#AAD7F0` + los del elfo | Mapa Élfico, este (6). El elfo recoloreado en azul hielo |
+| **(nuevo)** Elfo oscuro | 40 × 40 | 1 PNG de 120 × 120 (8 poses) | `#4E466E` + los del elfo | Mapa Élfico, Bosque Oscuro (6). El elfo recoloreado en morado oscuro: dale ojos o contorno claros, el suelo es casi negro |
+| **(nuevo)** Flechas especiales | 24 × 8 | 1 PNG de 48 × 8 (2 casillas en fila) | `#AAD7F0` `#DCEEFA` / `#4E466E` `#78FF96` | Hielo (elfo del frío) y veneno (elfo oscuro). Apuntan a la derecha |
 | Vendedor ambulante | 40 × 68 | 1 PNG de 160 × 204 (4 columnas × 3 filas) | `#C4A070` `#785C3C` `#C83232` `#F5F5F5` `#468C46` | Gorro rojo y mochila verde. 3 vistas × 4 fotogramas |
 
 ## Fase 4. Animales
@@ -187,6 +217,13 @@ Se dibujan de lado mirando a la derecha; para la izquierda el juego los voltea. 
 | Oso blanco | 48 × 32 | 1 PNG de 192 × 64 (4 columnas × 2 filas) | `#E8ECF0` `#36281E` `#3C2C22` `#E64637` | Igual que el oso, recoloreado. Uno en el mapa |
 | Cocodrilo | 56 × 20 | 1 PNG de 224 × 20 (4 casillas en fila) | `#465C3C` `#3C5034` `#34462E` `#F0F0E6` `#E1E1AA` | Cuerpo de 26 px más la cola. Fuera del agua o atacando |
 | Cocodrilo sumergido | 24 × 8 | 1 PNG de 48 × 8 (2 casillas en fila) | `#283E38` `#E1E1BE` | Solo la sombra y los ojos |
+| **(nuevo)** Conejo blanco | 20 × 28 | 1 PNG de 80 × 28 | `#ECECF0` `#141210` | Este nevado del Mapa Élfico. Mismo dibujo que el conejo; contorno oscuro (la nieve es blanca) |
+| **(nuevo)** Zorro blanco | 28 × 20 | 1 PNG de 112 × 20 | `#F2F2F6` `#14100C` | Mismo dibujo que el zorro |
+| **(nuevo)** Lobo blanco | 36 × 24 | 1 PNG de 144 × 24 | `#DEE2EA` `#3A3C44` | Mismo dibujo que el lobo |
+| **(nuevo)** Lobo alfa blanco | 44 × 32 | 1 PNG de 176 × 32 | `#F8F8FC` `#EBC83C` | El más blanco de la manada, con la marca amarilla |
+| **(nuevo)** Lobo solitario blanco | 44 × 32 | 1 PNG de 176 × 32 | `#D4D8E2` `#AA3237` `#E62828` | Conserva los ojos y la marca rojos |
+
+El oso blanco de arriba vive ahora en las 3 cuevas del este del Mapa Élfico.
 
 ### 4.2 De ambiente
 
@@ -199,6 +236,7 @@ No chocan ni pelean.
 | Pájaro | 24 × 20 | 1 PNG de 72 × 20 (3 casillas en fila) | `#5F412D` `#2D2826` `#1C1C22` | 3 casillas: posado y 2 de vuelo |
 | Pez | 16 × 8 | 1 PNG de 32 × 8 (2 casillas en fila) | `#0A1928` `#1C3C5A` | Sombra bajo el agua. 2 fotogramas |
 | Rana | 12 × 12 | 1 PNG de 24 × 12 (2 casillas en fila) | `#5A9B48` `#46823C` `#3A6E37` `#0F140F` | 2 casillas: quieta y saltando |
+| **(nuevo)** Pájaros del este | 24 × 20 | 1 PNG de 72 × 40 (3 columnas × 2 filas) | `#ECECF0` `#1E1E24` | Fila blanca y fila negra. En el Bosque Oscuro no hay pájaros |
 
 ## Fase 5. Enemigos
 
@@ -243,7 +281,23 @@ Los verdes se confunden con el campo: ponles contorno oscuro.
 | Dragón | 100 × 100 | 1 PNG de 400 × 300 (4 columnas × 3 filas) | `#B93228` `#6E1C1A` `#EB963C` `#EBDCBE` `#FFE150` | Nivel 30. Cuerpo de 52 px con alas y cola. 3 filas (frente, derecha y espalda) × 4 fotogramas |
 | Gólem | 80 × 80 | 1 PNG de 320 × 240 (4 columnas × 3 filas) | `#807E84` `#4E4C54` `#5AAAFF` | Nivel 30. Núcleo azul. 3 filas (frente, derecha y espalda) × 4 fotogramas |
 
-### 5.4 Ataques de los enemigos
+### 5.4 De noche, del bosque y hongos (nuevo)
+
+Todos son de nivel 1 o más (en el Mapa Élfico salen todos desde el principio).
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Slime umbrío | 32 × 28 | 1 PNG de 128 × 28 (4 casillas en fila) | `#362848` `#E6282D` | Solo de noche. Cuerpo de 28 px, ojos rojos. Contorno claro: es casi negro |
+| Espíritu maligno | 36 × 44 | 1 PNG de 144 × 44 (4 casillas en fila) | `#E1E8FF` `#7896E1` | Solo de noche. Flota: una vista. Su onda de terror la hace el código |
+| Esqueleto | 28 × 32 | 1 PNG de 112 × 96 (4 columnas × 3 filas) | `#E8E6DA` `#6E6C64` | Cuerpo de 22 px. 3 filas (frente, derecha y espalda) |
+| Planta carnívora | 64 a 144 | 1 PNG por tamaño de arbusto, 2 filas: normal y devoradora | `#963CBE` `#6E1A2C` + los del arbusto | Es un arbusto con fauces: usa el mismo lienzo que el arbusto en el que vive. La devoradora, más grande y oscura |
+| EverTree | — | Sin PNG nuevo | — | Usa el dibujo del árbol frondoso; los ojos rojos del tronco los pone el código |
+| Micelio infectado | 32 × 32 | 1 PNG de 128 × 32 (4 casillas en fila) | `#CDBEA0` `#734830` `#8C46AF` `#3C261C` `#963CDC` `#F582C8` | Hongo de pie y sombrero café con manchas moradas. Ojos morados |
+| Abominación fúngica | 48 × 48 | 1 PNG de 192 × 48 (4 casillas en fila) | `#CDBEA0` `#5C3626` `#7832A5` `#120C10` `#963CDC` `#E62828` | La evolución del micelio: más grande y oscura, ojos rojos. Tiembla 2 s antes de explotar (código) |
+| Hongo de colonia | 16 × 16 | 1 PNG de 48 × 16 (3 casillas en fila) | `#CDBEA0` `#734830` | Decoración de las colonias. De noche brillan (`#AF6EFF` las infectadas, `#5AAFFF` las normales; el halo lo pone el código). La nube de esporas (`#966EAA`, Ø 160) es por código |
+| Cuervo de la tumba | 24 × 20 | 1 PNG de 72 × 20 (3 casillas en fila) | `#18141E` `#966ED2` `#D2B45A` `#C878FF` | Lo manda la pluma de cuervo a por tu tumba: posado y 2 de vuelo |
+
+### 5.5 Ataques de los enemigos
 
 | Objeto | Lienzo (px) | PNG | Colores | Notas |
 |---|---|---|---|---|
@@ -410,7 +464,13 @@ Se ven dentro de una casilla de 88 × 98.
 | Casilla | 88 × 98 | 1 PNG de 176 × 98 (2 casillas en fila) | `#1E222E` `#342E18` `#FFD700` | 2 casillas: normal y premio |
 | Marcador | 16 × 12 | 1 PNG | `#FFD700` `#B4821E` | Triángulo hacia abajo; el de abajo sale en espejo |
 
-### 8.3 Orbes de la cueva del oso
+### 8.3 Objetos nuevos (nuevo)
+
+| Objeto | Lienzo (px) | PNG | Colores | Notas |
+|---|---|---|---|---|
+| Pluma de cuervo | 24 × 24 | 1 PNG | `#18141E` `#966ED2` | Icono del inventario. No funciona en el Bosque Oscuro ni entre mapas |
+
+### 8.4 Orbes de la cueva del oso
 
 | Objeto | Lienzo (px) | PNG | Colores | Notas |
 |---|---|---|---|---|

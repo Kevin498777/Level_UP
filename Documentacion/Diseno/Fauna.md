@@ -452,6 +452,23 @@ de los otros, **sí les afecta el empuje** (despiertos). Viven en **colonias**
   hongos); el anillo fantasma deja pisar la mancha sin despertarlos. Fuego doble, inmunes al
   veneno; Cortar y Desmantelar los atraviesan (`INMUNE_CORTE`). Sin pixel art: se dibujan por código.
 
+## Mapa Élfico (09/12/2026)
+
+Todo existe desde el principio y los monstruos van al nivel 50 (detalle en `Mapa_Elfico.md`):
+
+- **Bosque Oscuro (oeste)**: sin animales ni pájaros; para sus monstruos siempre es de noche (60
+  EverTree, 12 plantas carnívoras —la mitad devoradoras—, 14 slimes umbríos, 10 espíritus malignos,
+  12 esqueletos, 2 tigres, 2 minotauros, 2 demonios bajos, 2 grupos de ogros, 3 campamentos goblin con
+  2 cabañas cada uno y 3 + 3 colonias de Micelio y Abominación). Los nocturnos vuelven cada 90 s. Los
+  hongos y las plantas no evolucionan: ya salen como son.
+- **Centro**: venados, jabalíes, zorros y manadas (cuántos: los del mapa principal por superficie),
+  3 osos con cueva, cocodrilos en los lagos (no en el río), 12 ranas venenosas, 10 armadillos y los 4
+  espíritus elementales; luciérnagas también de día.
+- **Este nevado**: variantes **blancas** de conejo, zorro, lobo de manada, alfa y lobo solitario
+  (al menos 2), 3 osos blancos en sus cuevas, pájaros blancos y negros, 2 tigres, 2 minotauros y 2
+  grupos de ogros. Sin mariposas ni luciérnagas.
+- Ningún animal ni monstruo sale de su zona; los monstruos del oeste no cruzan el muro.
+
 ## Fauna y razas NPC (02/12/2026)
 
 Los personajes NPC (`Razas.md`) cazan la fauna igual que el jugador, con estas excepciones
