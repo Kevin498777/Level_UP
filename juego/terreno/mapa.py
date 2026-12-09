@@ -469,7 +469,8 @@ COLOR_TERRENO_PREVIA = (52, 60, 50)
 CUADROS = 10                    # cuadricula de referencia A-J / 1-10
 COLORES_RAZA = {"Guardian": (255, 215, 0), "Humanos": (90, 170, 255), "Semihumanos": (255, 150, 60),
                 "Elfos": (120, 255, 140), "Enanos": (230, 90, 230)}
-COLORES_ARBUSTO = {V.TIPO_ESCONDITE: (110, 200, 110), V.TIPO_VENENOSO: (190, 110, 220), V.TIPO_FRUTAL: (240, 90, 90)}
+COLORES_ARBUSTO = {V.TIPO_ESCONDITE: (110, 200, 110), V.TIPO_VENENOSO: (190, 110, 220), V.TIPO_FRUTAL: (240, 90, 90),
+                   V.TIPO_CARNIVORO: (255, 60, 200)}
 
 
 def dibujar_terreno(img, a_img, r_img, charcos, veg, rocas):
@@ -490,7 +491,7 @@ def dibujar_terreno(img, a_img, r_img, charcos, veg, rocas):
     for a in veg.arboles:
         pygame.draw.circle(img, (30, 110, 45) if a.tipo != "seco" else (120, 96, 60), a_img(a.centro), 2)
     for a in veg.arbustos:
-        pygame.draw.circle(img, COLORES_ARBUSTO[a.tipo], a_img(a.centro), max(2, r_img(a.radio)))
+        pygame.draw.circle(img, COLORES_ARBUSTO.get(a.tipo, (110, 200, 110)), a_img(a.centro), max(2, r_img(a.radio)))
     for r in rocas:
         rect = pygame.Rect(a_img(r.rect.topleft), (max(2, r_img(r.rect.width)), max(2, r_img(r.rect.height))))
         color = (90, 60, 40) if getattr(r, "es_cueva", False) else (125, 130, 145) if getattr(r, "indestructible", False) else (175, 160, 135)
