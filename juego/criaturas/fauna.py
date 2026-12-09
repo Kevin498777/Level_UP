@@ -455,35 +455,52 @@ NIVEL_OSO_BLANCO = 10
 
 
 # Criaturas que shadow498 puede invocar desde el inventario: (clave, nombre, nivel_mundo, categoria).
+# Familias de peligro para la zona de invocacion (shadow498): nombre -> color.
+FAMILIAS_INVOCABLES = {
+    "Pasiva":    (90, 200, 110),    # fauna que huye
+    "Neutral":   (240, 170, 70),    # territorial: solo ataca si la provocan
+    "Peligroso": (230, 95, 80),     # hostil: caza al jugador
+    "Letal":     (185, 110, 235),   # extremadamente peligroso (jefes, Nv 30+)
+    "Nocturno":  (120, 70, 175),    # no muertos / solo de noche
+}
+
+# Catalogo de invocacion de shadow498, agrupado por familia (clave, nombre, nivel, familia).
 CRIATURAS_INVOCABLES = [
-    ("conejo", "Conejo", 1, "Fauna"),
-    ("venado", "Venado", 1, "Fauna"),
-    ("jabali", "Jabali", 1, "Fauna"),
-    ("zorro", "Zorro", 1, "Fauna"),
-    ("oso", "Oso", 1, "Fauna"),
-    ("cocodrilo", "Cocodrilo", 5, "Fauna"),
-    ("manada", "Manada de lobos", 5, "Fauna"),
-    ("lobo_solitario", "Lobo solitario", 7, "Fauna"),
-    ("oso_blanco", "Oso blanco", 10, "Fauna"),
-    ("slime_pequeno", "Slime pequeno", 1, "Monstruo"),
-    ("slime", "Slime", 5, "Monstruo"),
-    ("gran_slime", "Gran slime", 5, "Monstruo"),
-    ("rana", "Rana venenosa", 5, "Monstruo"),
-    ("armadillo", "Armadillo", 5, "Monstruo"),
-    ("slime_umbrio", "Slime umbrio", 1, "Monstruo"),
-    ("espiritu_maligno", "Espiritu maligno", 1, "Monstruo"),
-    ("cabana_goblin", "Cabana goblin", 5, "Monstruo"),
-    ("grupo_ogros", "Grupo de ogros", 12, "Monstruo"),
-    ("tigre", "Tigre blanco", 12, "Monstruo"),
-    ("espiritu_fuego", "Espiritu de fuego", 12, "Monstruo"),
-    ("espiritu_viento", "Espiritu de viento", 12, "Monstruo"),
-    ("espiritu_agua", "Espiritu de agua", 12, "Monstruo"),
-    ("espiritu_tierra", "Espiritu de tierra", 12, "Monstruo"),
-    ("minotauro", "Minotauro", 15, "Monstruo"),
-    ("dragon", "Dragon", 30, "Monstruo"),
-    ("golem", "Golem", 30, "Monstruo"),
-    ("demonio_bajo", "Demonio bajo", 30, "Monstruo"),
-    ("demonio_superior", "Demonio superior", 35, "Monstruo"),
+    # --- Pasiva (huye) ---
+    ("conejo", "Conejo", 1, "Pasiva"),
+    ("venado", "Venado", 1, "Pasiva"),
+    ("zorro", "Zorro", 1, "Pasiva"),
+    # --- Neutral (territorial) ---
+    ("jabali", "Jabali", 1, "Neutral"),
+    ("oso", "Oso", 1, "Neutral"),
+    # --- Peligroso (hostil) ---
+    ("cocodrilo", "Cocodrilo", 5, "Peligroso"),
+    ("manada", "Manada de lobos", 5, "Peligroso"),
+    ("lobo_solitario", "Lobo solitario", 7, "Peligroso"),
+    ("oso_blanco", "Oso blanco", 10, "Peligroso"),
+    ("slime_pequeno", "Slime pequeno", 1, "Peligroso"),
+    ("slime", "Slime", 5, "Peligroso"),
+    ("gran_slime", "Gran slime", 5, "Peligroso"),
+    ("rana", "Rana venenosa", 5, "Peligroso"),
+    ("armadillo", "Armadillo", 5, "Peligroso"),
+    ("planta_carnivora", "Planta carnivora", 5, "Peligroso"),
+    ("cabana_goblin", "Cabana goblin", 5, "Peligroso"),
+    ("grupo_ogros", "Grupo de ogros", 12, "Peligroso"),
+    ("tigre", "Tigre blanco", 12, "Peligroso"),
+    ("espiritu_fuego", "Espiritu de fuego", 12, "Peligroso"),
+    ("espiritu_viento", "Espiritu de viento", 12, "Peligroso"),
+    ("espiritu_agua", "Espiritu de agua", 12, "Peligroso"),
+    ("espiritu_tierra", "Espiritu de tierra", 12, "Peligroso"),
+    ("minotauro", "Minotauro", 15, "Peligroso"),
+    # --- Letal (extremadamente peligroso) ---
+    ("dragon", "Dragon", 30, "Letal"),
+    ("golem", "Golem", 30, "Letal"),
+    ("demonio_bajo", "Demonio bajo", 30, "Letal"),
+    ("demonio_superior", "Demonio superior", 35, "Letal"),
+    # --- Nocturno / no muerto (solo de noche) ---
+    ("slime_umbrio", "Slime umbrio", 1, "Nocturno"),
+    ("espiritu_maligno", "Espiritu maligno", 1, "Nocturno"),
+    ("esqueleto", "Esqueleto", 1, "Nocturno"),
 ]
 
 
@@ -613,7 +630,8 @@ class SistemaFauna:
                    "espiritu_fuego": M.EspirituFuego, "espiritu_viento": M.EspirituViento,
                    "espiritu_tierra": M.EspirituTierra, "dragon": M.Dragon, "golem": M.Golem,
                    "demonio_bajo": M.DemonioBajo, "demonio_superior": M.DemonioSuperior,
-                   "slime_umbrio": M.SlimeUmbrio, "espiritu_maligno": M.EspirituMaligno}
+                   "slime_umbrio": M.SlimeUmbrio, "espiritu_maligno": M.EspirituMaligno,
+                   "esqueleto": M.Esqueleto}
         try:
             if clave == "conejo":
                 mad = Madriguera(pos)
@@ -660,6 +678,15 @@ class SistemaFauna:
                     from juego.nucleo.mundo import Charco
                     lago = Charco(x, y, 300)
                 self.monstruos.vivos.append(M.EspirituAgua(x, y, lago))
+            elif clave == "planta_carnivora":
+                arbusto = self.vegetacion.crear_carnivoro()
+                if arbusto is None:               # sin sitio: un arbusto carnivoro en el punto
+                    from juego.terreno.vegetacion import Arbusto, TIPO_CARNIVORO
+                    arbusto = Arbusto(x, y, 40, TIPO_CARNIVORO)
+                    self.vegetacion.arbustos.append(arbusto)
+                    self.vegetacion.version += 1
+                devoradora = self.monstruos.nivel >= M.PlantaCarnivora.NIVEL_DEVORADORA
+                self.monstruos.vivos.append(M.PlantaCarnivora(arbusto, devoradora))
             elif clave == "cabana_goblin":
                 cabana = M.CabanaGoblin(pos)
                 self.monstruos.cabanas.append(cabana)

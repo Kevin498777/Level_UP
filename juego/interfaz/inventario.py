@@ -1024,13 +1024,19 @@ TECLAS_GUIA = [
 
 def _pestana_invocar(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, ancho, y_fin, estado):
     """Botones para invocar cualquier criatura delante del jugador (solo shadow498). Con scroll."""
-    from juego.criaturas.fauna import CRIATURAS_INVOCABLES
+    from juego.criaturas.fauna import CRIATURAS_INVOCABLES, FAMILIAS_INVOCABLES
     f_sub = fuentes["hab_nom"]
     f_txt = fuentes["hab_det"]
     f_mini = fuentes["hab_mini"]
     _texto(pantalla, f_sub, "Invocar criatura", COLOR_TEXTO, (x0, y))
     _texto(pantalla, f_mini, "Aparece 100px delante - sube tu nivel si hace falta", COLOR_TEXTO_SUAVE, (x0 + 160, y + 4))
-    y += 28
+    y += 24
+    lx = x0                                         # leyenda: un color por familia de peligro
+    for fam, col in FAMILIAS_INVOCABLES.items():
+        pygame.draw.rect(pantalla, col, pygame.Rect(lx, y + 2, 10, 10), border_radius=2)
+        _texto(pantalla, f_mini, fam, COLOR_TEXTO_SUAVE, (lx + 14, y))
+        lx += 24 + f_mini.size(fam)[0] + 12
+    y += 24
     cols = 3
     ancho_c = (ancho - (cols - 1) * 8) // cols
     alto_c = 52
@@ -1044,7 +1050,7 @@ def _pestana_invocar(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, 
     area = pygame.Rect(x0, y, ancho, alto_area)
     clip_prev = pantalla.get_clip()
     pantalla.set_clip(area)
-    for k, (clave, nombre, nivel, cat) in enumerate(CRIATURAS_INVOCABLES):
+    for k, (clave, nombre, nivel, familia) in enumerate(CRIATURAS_INVOCABLES):
         fila, colm = divmod(k, cols)
         ry = y + fila * paso - scroll
         r = pygame.Rect(x0 + colm * (ancho_c + 8), ry, ancho_c, alto_c)
@@ -1053,9 +1059,10 @@ def _pestana_invocar(pantalla, jugador, fuentes, botones, raton, tiempo, x0, y, 
         visible = r.top >= y and r.bottom <= y_fin
         hover = visible and r.collidepoint(raton)
         _tarjeta(pantalla, r, hover)
-        col_cat = (120, 200, 255) if cat == "Fauna" else (255, 150, 120)
-        _texto(pantalla, f_txt, _recortar(f_txt, nombre, ancho_c - 24), (255, 255, 255), (r.x + 10, r.y + 7))
-        _texto(pantalla, f_mini, f"{cat} - Nv {nivel}", col_cat, (r.x + 10, r.y + 29))
+        col_fam = FAMILIAS_INVOCABLES.get(familia, (200, 200, 200))
+        pygame.draw.rect(pantalla, col_fam, pygame.Rect(r.x, r.y + 4, 4, alto_c - 8), border_radius=2)
+        _texto(pantalla, f_txt, _recortar(f_txt, nombre, ancho_c - 26), (255, 255, 255), (r.x + 12, r.y + 7))
+        _texto(pantalla, f_mini, f"{familia} - Nv {nivel}", col_fam, (r.x + 12, r.y + 29))
         rb = pygame.Rect(r.right - 78, r.bottom - 22, 70, 18)
         if visible:
             _boton_texto(pantalla, f_mini, rb, "Invocar", True, botones, f"__inv__invocar__{clave}", color=(120, 200, 140))
