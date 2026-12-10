@@ -222,6 +222,14 @@ ARBOL_COPA_BASE = 34           # radio de la copa a escala 1 (solo visual)
 ARBOL_TRONCO_BASE = 7          # radio del tronco (solido) a escala 1
 ARBOL_ESPACIADO = 110          # separacion objetivo entre arboles de un bosque
 
+# Madera muerta repartida por los bosques: tocones (solidos, bloquean como un tronco) y lenos
+# caidos (decorativos, se pasa por encima). Cada uno tiene variante con musgo.
+DENSIDAD_MADERA_MUERTA = 0.05  # fraccion de la densidad de arboles (ralo)
+TOCON_RADIO_CHOQUE = 13        # radio solido del tocon
+PROB_TOCON = 0.5               # del total de madera, parte que son tocones (el resto, lenos)
+PROB_MADERA_MUSGO = 0.5        # parte de las piezas que llevan musgo
+COLOR_MADERA_MUERTA = (92, 66, 44)   # fallback si falta el PNG
+
 COLOR_SOMBRA_ARBOL = (84, 148, 62)     # hierba en sombra
 COLOR_TRONCO = (92, 66, 44)
 COLOR_TRONCO_BORDE = (60, 42, 28)
@@ -444,6 +452,36 @@ class Arbol:
         self.dibujar_copa(pantalla, desplazamiento)
 
 
+class PropMadera:
+    """Madera muerta apoyada en el suelo: tocon (solido, bloquea el paso) o leno caido (decorativo).
+    Pixel art de una sola capa; se dibuja en la capa base (bajo las entidades). El ancla del dibujo
+    es su borde inferior-centro, asi la pieza se apoya en el punto del mundo."""
+    def __init__(self, x, y, nombre, solido, radio_choque=0):
+        self.centro = pygame.Vector2(x, y)
+        self.nombre = nombre
+        self.solido = solido
+        self.radio = radio_choque          # 0 en los lenos (no chocan)
+        self.sprite = sprites.prop_madera(nombre)
+        if self.sprite is not None:
+            w, h = self.sprite.get_size()
+            self.ancla = (w // 2, h - 1)
+            self.rect = pygame.Rect(round(x) - self.ancla[0], round(y) - self.ancla[1], w, h)
+        else:                              # sin PNG: un ovalo marron del tamano del choque
+            r = max(radio_choque, 10)
+            self.ancla = (r, r)
+            self.rect = pygame.Rect(round(x) - r, round(y) - r, r * 2, r * 2)
+
+    def dibujar(self, pantalla, desplazamiento):
+        ox, oy = desplazamiento
+        if self.sprite is not None:
+            pantalla.blit(self.sprite, (round(self.centro.x - ox) - self.ancla[0],
+                                        round(self.centro.y - oy) - self.ancla[1]))
+        else:
+            r = self.ancla[0]
+            pygame.draw.ellipse(pantalla, COLOR_MADERA_MUERTA,
+                                (round(self.centro.x - ox) - r, round(self.centro.y - oy) - r // 2, r * 2, r))
+
+
 # -----------------------------
 # PASTO (hierba) Y FLORES — cobertura de suelo decorativa (bajo las entidades)
 # -----------------------------
@@ -541,6 +579,8 @@ class SistemaVegetacion:
         self.charcos = [z for z in zonas_ocupadas if hasattr(z, "circulos")]
         self.arbustos = []
         self.arboles = []
+        self.tocones = []               # madera muerta solida (bloquea el paso)
+        self.lenos = []                 # lenos caidos decorativos (sin colision)
         self.bosques = []               # (centro, radio) de cada bosque/bioma
         self.praderas = []              # (centro, radio) de cada pradera (pasto/flores)
         self.pastizales = []            # (centro, radio) de cada zona de pasto alto (visual)
@@ -567,6 +607,7 @@ class SistemaVegetacion:
         self._generar_praderas()
         self._generar_pastizales()
         self._generar_arboles()
+        self._generar_madera_muerta()
         self._generar_pasto()
         self._generar_pasto_alto()
         self._generar_flores()
@@ -802,10 +843,47 @@ class SistemaVegetacion:
             return True
         return False
 
+    def _generar_madera_muerta(self):
+        """Tocones (solidos) y lenos (decorativos) repartidos por todos los bosques, ralos."""
+        for (centro, radio), region in zip(self.bosques, self.regiones_bosques):
+            n = int(math.pi * radio * radio / (ARBOL_ESPACIADO ** 2) * DENSIDAD_MADERA_MUERTA)
+            for _ in range(n):
+                self._crear_madera((centro, radio), region=region)
+
+    def _crear_madera(self, zona, region=None, intentos=10):
+        for _ in range(intentos):
+            x, y = self._punto_en_bosque(zona)
+            if region is not None and not any(r.collidepoint(x, y) for r in region):
+                continue
+            if not self._dentro_del_mapa(x, y, 20) or self._en_agua(x, y, MARGEN_COBERTURA_AGUA):
+                continue
+            musgo = random.random() < PROB_MADERA_MUSGO
+            if random.random() < PROB_TOCON:       # tocon: solido, reserva su espacio
+                nombre = "tocon_musgo" if musgo else "tocon"
+                caja = pygame.Rect(0, 0, TOCON_RADIO_CHOQUE * 2 + 12, TOCON_RADIO_CHOQUE * 2 + 12)
+                caja.center = (round(x), round(y))
+                if self.rejilla.hay_colision(caja):
+                    continue
+                self.rejilla.agregar(caja)
+                prop = PropMadera(x, y, nombre, solido=True, radio_choque=TOCON_RADIO_CHOQUE)
+                prop.caja_rejilla = caja
+                self.tocones.append(prop)
+            else:                                  # leno: decorativo, se pasa por encima
+                nombre = "leno_musgo" if musgo else "leno"
+                self.lenos.append(PropMadera(x, y, nombre, solido=False))
+            return True
+        return False
+
     def dibujar_arboles_base(self, pantalla, vista, desplazamiento):
+        for l in self.lenos:                       # lenos caidos: planos en el suelo (primero)
+            if l.rect.colliderect(vista):
+                l.dibujar(pantalla, desplazamiento)
         for a in self.arboles:
             if a.rect.colliderect(vista):
                 a.dibujar_base(pantalla, desplazamiento)
+        for t in self.tocones:                     # tocones encima del pasto y los lenos
+            if t.rect.colliderect(vista):
+                t.dibujar(pantalla, desplazamiento)
 
     def dibujar_arboles_copas(self, pantalla, vista, desplazamiento, entidades=(), arboles=None):
         """Copas encima de todo. Si alguna entidad (jugador, maniqui, invocaciones) esta
@@ -889,6 +967,7 @@ class SistemaVegetacion:
         solidos = [(a.centro, a.radio) for a in self.arbustos if not a.puede_entrar(personaje)]
         if con_troncos:
             solidos.extend((t.centro, t.radio_tronco) for t in self.arboles)
+            solidos.extend((t.centro, t.radio) for t in self.tocones)
         return solidos
 
     def obstaculos_cerca(self, personaje, zona, con_troncos=True):
@@ -901,6 +980,9 @@ class SistemaVegetacion:
             solidos.extend((t.centro, t.radio_tronco) for t in self.arboles
                            if x0 - t.radio_tronco <= t.centro.x <= x1 + t.radio_tronco
                            and y0 - t.radio_tronco <= t.centro.y <= y1 + t.radio_tronco)
+            solidos.extend((t.centro, t.radio) for t in self.tocones
+                           if x0 - t.radio <= t.centro.x <= x1 + t.radio
+                           and y0 - t.radio <= t.centro.y <= y1 + t.radio)
         return solidos
 
     def actualizar(self, dt, jugador):

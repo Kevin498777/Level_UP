@@ -72,6 +72,8 @@ def generar(nombre="principal", semilla=mundo.SEMILLA_MUNDO):
         "arboles": [[r1(a.centro.x), r1(a.centro.y), a.tipo, round(a.escala, 3), a.radio_tronco, a.radio_copa, s()]
                     for a in veg.arboles],
         "arbustos": [[r1(a.centro.x), r1(a.centro.y), a.radio, a.tipo, s()] for a in veg.arbustos],
+        "tocones": [[r1(t.centro.x), r1(t.centro.y), t.nombre] for t in veg.tocones],
+        "lenos": [[r1(l.centro.x), r1(l.centro.y), l.nombre] for l in veg.lenos],
         "bosques": [[r1(c.x), r1(c.y), r, d, int(reg)] for (c, r), d, reg in zip(veg.bosques, veg.densidad_bosques, veg.de_region)],
         "praderas": [[r1(c.x), r1(c.y), r] for c, r in veg.praderas],
         "pastizales": [[r1(c.x), r1(c.y), r] for c, r in veg.pastizales],
@@ -154,6 +156,14 @@ def construir(datos):
             arbusto.caja_rejilla.center = (round(x), round(y))
             veg.rejilla.agregar(arbusto.caja_rejilla)
             veg.arbustos.append(arbusto)
+        for x, y, nombre in datos.get("tocones", []):   # .get: mapas viejos sin esta clave
+            tocon = V.PropMadera(x, y, nombre, solido=True, radio_choque=V.TOCON_RADIO_CHOQUE)
+            tocon.caja_rejilla = pygame.Rect(0, 0, V.TOCON_RADIO_CHOQUE * 2 + 12, V.TOCON_RADIO_CHOQUE * 2 + 12)
+            tocon.caja_rejilla.center = (round(x), round(y))
+            veg.rejilla.agregar(tocon.caja_rejilla)
+            veg.tocones.append(tocon)
+        for x, y, nombre in datos.get("lenos", []):
+            veg.lenos.append(V.PropMadera(x, y, nombre, solido=False))
         for x, y, escala, s in datos["pasto"]:
             random.seed(s)
             veg.pasto.append(V.Pasto(x, y, escala))
@@ -187,7 +197,7 @@ def cargar_terreno(nombre="principal"):
 # ------------------------------------------------------------------ Puntos de aparicion
 def _obstaculos(charcos, veg, rocas):
     return rocas + Casa(mundo.CENTRO_MUNDO).paredes, [(a.centro, a.radio_tronco) for a in veg.arboles] + \
-        [(a.centro, a.radio) for a in veg.arbustos]
+        [(a.centro, a.radio) for a in veg.arbustos] + [(t.centro, t.radio) for t in veg.tocones]
 
 
 def punto_transitable(p, charcos, rocas, circulares, holgura=HOLGURA_APARICION):

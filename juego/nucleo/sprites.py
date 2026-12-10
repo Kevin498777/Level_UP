@@ -211,12 +211,15 @@ def cargar_guerrero():
     return SpritePersonaje(direcciones, caminar)
 
 
-# --- Arboles con pixel art (frondoso y pino, vista de frente). Cada hoja trae 2 casillas pegadas:
+# --- Arboles con pixel art (frondoso, pino y seco, vista de frente). Cada hoja trae 2 casillas pegadas:
 # [arbol completo | tronco solo]. La copa sale restando el tronco al arbol completo. Si falta la hoja
-# grande, se hace ampliando la pequena. Los dos tipos usan los mismos lienzos y anclas.
+# grande, se hace ampliando la pequena. Todos usan los mismos lienzos y anclas.
+# El arbol seco no tiene copa: su hoja trae las 2 casillas IGUALES (arbol entero), asi la copa sale
+# vacia y solo se dibuja el "tronco" (el arbol muerto completo).
 HOJAS_ARBOL = {
     "frondoso": {"pequeno": "arbol_frondoso_pequeno.png", "grande": "arbol_frondoso_grande.png"},
     "pino": {"pequeno": "pino_pequeno.png", "grande": "pino_grande.png"},
+    "seco": {"pequeno": "arbol_seco_pequeno.png", "grande": "arbol_seco_grande.png"},
 }
 ARBOL_HOJAS = HOJAS_ARBOL["frondoso"]
 ARBOL_LIENZO = {"pequeno": (80, 112), "grande": (112, 144)}
@@ -293,3 +296,16 @@ def caja_arbol(centro, escala):
     tam = tamano_arbol(escala)
     ax, ay = ARBOL_ANCLA[tam]
     return pygame.Rect(round(centro.x) - ax, round(centro.y) - ay, *ARBOL_LIENZO[tam])
+
+
+# --- Props de madera muerta (tocones y lenos): un solo PNG cada uno, sin capas ni copa. Se apoyan
+# en el suelo: el ancla del dibujo es su borde inferior-centro. Si falta el PNG, se dibuja por codigo.
+PROPS_MADERA = ("tocon", "tocon_musgo", "leno", "leno_musgo")
+_props_madera = {}                               # {nombre: Surface o None si falta}
+
+
+def prop_madera(nombre):
+    """Superficie del prop de madera muerta (tocon/leno...), o None si falta su PNG."""
+    if nombre not in _props_madera:
+        _props_madera[nombre] = _leer("flora", nombre + ".png")
+    return _props_madera[nombre]
