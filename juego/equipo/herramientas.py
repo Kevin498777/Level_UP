@@ -38,6 +38,7 @@ class HerramientaBase:
 
     rareza = COMUN
     DURACION_VENTANA_GOLPE = 0.18    # s del golpe/animacion; la hitbox esta activa todo ese tiempo
+    AVANCE_HACHAZO = 0.5             # avance de la hoja al frente a mitad del hachazo (en radios del portador)
     # Extras del portador con el arma en la mano
     bono_magico = 0.0            # daño magico (Baculo y Orbe magico)
     bono_energia = 0             # energia maxima (Orbe magico)
@@ -75,9 +76,9 @@ class HerramientaBase:
         self.tiempo_desde_golpe = 999.0             # Tiempo desde el ultimo golpe (recarga)
         self.golpeando = False                      # True durante la ventana activa del golpe
         self.tiempo_ventana_golpe = 0.0             # Cuenta atras de la ventana activa
-        self.angulo_swing = 0.0                     # Grados de barrido del arco durante el golpe (0 = reposo)
-        self.SWING_INICIO = 70.0                    # Angulo inicial del arco (grados)
-        self.SWING_FIN = -40.0                      # Angulo final del arco (grados)
+        self.angulo_swing = 0.0                     # Grados de la hoja respecto al frente durante el hachazo (0 = al frente)
+        self.SWING_INICIO = 55.0                    # Amague: la hoja arranca echada hacia el flanco
+        self.SWING_FIN = -12.0                      # Seguimiento: cruza el frente y cae al lado opuesto
         self.enemigos_golpeados = set()             # ids de enemigos ya tocados en este golpe
 
         # Geometría y colores de la hoja
@@ -256,7 +257,10 @@ class HerramientaBase:
     # GEOMETRÍA DE LA HOJA (común a todas las espadas)
     # -----------------------------
     def obtener_segmento(self, jugador, lado=1):
-        """Calcula los extremos (pomo y punta) de la hoja en el flanco indicado (lado=1 derecha, -1 izquierda)."""
+        """Extremos (pomo y punta) de la hoja. En reposo descansa en el flanco (lado=1 derecha,
+        -1 izquierda). Durante el golpe hace un HACHAZO FRONTAL: la hoja nace delante del personaje,
+        en la direccion a la que mira, con un amague corto, una bajada que cruza el frente y un
+        pequeno avance. El 'lado' espeja el hachazo (las dagas pegan en 'V')."""
         pos_x = jugador.posicion.x
         pos_y = jugador.posicion.y
         radio = jugador.radio
@@ -267,17 +271,34 @@ class HerramientaBase:
         derecha_x = math.cos(rad)
         derecha_y = math.sin(rad)
 
-        # Barrido del arco (Fase 2): rota posicion y orientacion de la hoja durante el golpe
-        if self.angulo_swing:
+        largo_hoja = max(24.0, radio * 1.35) * self.factor_largo * getattr(jugador, "escala_arma", 1.0)
+        mitad_largo = largo_hoja / 2.0
+
+        # ---- HACHAZO FRONTAL (mientras dura el golpe) ----
+        if self.golpeando:
+            # Direccion de la hoja: el frente girado por el swing (espejado por 'lado')
             sw = math.radians(self.angulo_swing * lado)
             cos_s, sin_s = math.cos(sw), math.sin(sw)
-            frente_x, frente_y, derecha_x, derecha_y = (
-                frente_x * cos_s + derecha_x * sin_s,
-                frente_y * cos_s + derecha_y * sin_s,
-                derecha_x * cos_s - frente_x * sin_s,
-                derecha_y * cos_s - frente_y * sin_s,
-            )
+            hoja_x = frente_x * cos_s + derecha_x * sin_s
+            hoja_y = frente_y * cos_s + derecha_y * sin_s
+            perp_x, perp_y = -hoja_y, hoja_x            # perpendicular a la hoja (para la guarda)
 
+            # Avance: empujon al frente a mitad del golpe (0 -> 1 -> 0)
+            if self.DURACION_VENTANA_GOLPE > 0:
+                t = max(0.0, min(1.0, self.tiempo_ventana_golpe / self.DURACION_VENTANA_GOLPE))
+                avance = math.sin(math.pi * t)
+            else:
+                avance = 0.0
+
+            # El pomo sale justo delante del cuerpo y avanza; la hoja se extiende al frente
+            base = radio + 4.0 + radio * self.AVANCE_HACHAZO * avance
+            pomo_x = pos_x + frente_x * base
+            pomo_y = pos_y + frente_y * base
+            punta_x = pomo_x + hoja_x * largo_hoja
+            punta_y = pomo_y + hoja_y * largo_hoja
+            return (pomo_x, pomo_y), (punta_x, punta_y), (hoja_x, hoja_y), (perp_x, perp_y), largo_hoja
+
+        # ---- REPOSO: la hoja descansa en el flanco ----
         distancia_flanco = radio + 6.0
         centro_esp_x = pos_x + (derecha_x * distancia_flanco * lado)
         centro_esp_y = pos_y + (derecha_y * distancia_flanco * lado)
@@ -291,10 +312,6 @@ class HerramientaBase:
             derecha_x * cos_i - frente_x * sin_i,
             derecha_y * cos_i - frente_y * sin_i,
         )
-
-        # El largo depende del factor de cada espada (Ligera=1.0, Larga=1.5, Mandoble=2.2)
-        largo_hoja = max(24.0, radio * 1.35) * self.factor_largo * getattr(jugador, "escala_arma", 1.0)
-        mitad_largo = largo_hoja / 2.0
 
         punta_x = centro_esp_x + (frente_x * mitad_largo)
         punta_y = centro_esp_y + (frente_y * mitad_largo)
